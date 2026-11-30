@@ -20375,7 +20375,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "TABLE VII — continued\n\nYear\tCondemned\tExecuted\tPardoned, etc.\n1756 (peace and war)\t30\t13\t17\n1757 (war)\t37\t26\t11\n1758\t32\t20\t12\n1759\t15\t6\t9\n1760\t14\t10\t4\n1761\t22\t17\t5\n1762\t25\t15\t10\n1763 (peace and war)\t61\t32\t29\n1756–1763 total\t236\t139\t97\n1764 (peace)\t52\t31\t21\n1765\t41\t26\t15\n1766\t39\t20\t19\n1767\t49\t22\t27\n1768\t54\t27\t27\n1769\t71\t24\t47\n1770\t91\t49\t42\n1771\t60\t34\t26\n1764–1771 total\t457\t233\t224\nTOTAL (1749–1771)\t1121\t678\t443\n\nTHE RESPECTIVE OFFENCES\n\n\tMurder\tHouse-breaking\tHighway\tHorse-stealing\tForgery\tCoining\tReturning from Transportation\tDefrauding Creditors\tShop-lifting, Riot, and 12 other Crimes\tTotal\nSentenced to Death\t81\t208\t362\t90\t95\t11\t31\t3\t240\t1121\nExecuted\t72\t118\t251\t22\t71\t10\t22\t3\t109\t678\nPardoned, transported, or died in gaol\t9\t90\t111\t68\t24\t1\t9\t0\t131\t443\n\nOf the hundred and twenty sessions in the fifteen years of peace (eight in a year) only one was maiden, in 1749. Of the sixty-four sessions in the eight years of war, nine were maiden.\n\nSir Stephen intending a list only of those who were condemned to die, has not in his table a column for transport convicts. But at the bottom of the sheet he notes that there were\nTransported for seven or fourteen years\t5199\nTo which number he adds\nTransported by the king’s mercy (after receiving sentence of death)\t401\nTotal transports\t5600\nThe second number of transports 401 is, doubtless, part of the number 443, the last of the three totals above.",
@@ -20391,6 +20391,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:24:26+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:32:18+00:00"
           }
         ],
         "after": {
