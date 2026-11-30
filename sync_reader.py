@@ -63,6 +63,16 @@ class ReaderSync:
                             self.git('add', '-u', '--', *missing)
                         diff = self.git('diff', '--cached', '--quiet', '--', *paths, check=False)
                         if diff.returncode == 1:
+                            if self.root.resolve() == Path(__file__).resolve().parent:
+                                try:
+                                    import export_epub
+                                    epub_name = 'John_Howard_The_State_of_the_Prisons_EN.epub'
+                                    (self.root / epub_name).write_bytes(export_epub.build_epub_bytes())
+                                    self.git('add', '-f', '--', epub_name)
+                                    if epub_name not in paths:
+                                        paths.append(epub_name)
+                                except Exception as epub_exc:
+                                    print(f'EPUB rebuild during sync skipped: {epub_exc}', flush=True)
                             self.git('commit', '--only', '-m', 'Save reader changes and review decisions', '--', *paths)
                         elif diff.returncode != 0:
                             raise RuntimeError('Не удалось проверить изменения')
