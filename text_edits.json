@@ -20752,7 +20752,15 @@
         "s1": ""
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:43:46+00:00"
+          }
+        ]
+      }
     }
   }
 }
