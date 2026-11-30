@@ -16908,7 +16908,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "CORNWALL",
           "s1": "allowance, have only one-sixth of what they earn. Clauses against spirituous liquors are hung up. The Act for preserving the health of prisoners is not hung up, but the gaol is now kept very neat and clean.",
@@ -17023,6 +17023,10 @@
           {
             "action": "finish",
             "time": "2026-11-30T12:29:49+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T12:55:41+00:00"
           }
         ],
         "after": {
