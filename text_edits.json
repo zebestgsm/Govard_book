@@ -20191,7 +20191,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "Place\tDebtors Men\tWom.\tFelons etc.\tPetty Offenders\nBrought forward\t771\t35\t79\t225\nMarshalsea\t65\t6\t0\t0\nNewgate\t101\t12\t224\t0\nNew Ludgate\t14\t1\t0\t0\nPoultry Compter\t30\t0\t19\t0\nSavoy\t0\t0\t0\t56\nTothill-Fields Bridewell\t4\t2\t0\t86\nWood-Street Compter\t34\t0\t36\t0\nIn the hulks\t0\t0\t194\t0\nTotal\t1019\t56\t552\t367\n\nTABLE II\n\nAn account of the number of prisoners in the gaols and prisons of Ireland at the times they were visited in 1787 and 1788.\n\nIn this table I have omitted mentioning those prisons in which, at the times of my visiting in those two years, there were no persons confined.\n\nN.B. Where ciphers are opposite a name, it signifies that the prison was not visited that year.\n\nPlace\t1787 Debts.\t1787 Crim.\t1788 Debts.\t1788 Crim.\nArmagh\t2\t18\t0\t0\nCarlow\t0\t0\t4\t5\nCarrickfergus\t5\t21\t0\t0\nTown\t0\t1\t0\t0\nCarrick on Shannon\t0\t0\t2\t4\nCastlebar\t0\t0\t4\t6\nCavan\t1\t36\t0\t0\nClonmell\t10\t51\t19\t62\nCork\t31\t64\t23\t73\nCity\t67\t45\t76\t49\nBridewell\t2\t7\t4\t5\nDownpatrick\t9\t26\t0\t0\nDublin Bridewell\t0\t6\t0\t12\nCity Marshalsea\t92\t0\t66\t0\nFour C. Marshalsea\t150\t0\t180\t0\nNewgate\t1\t190\t0\t220\nPolice Prison\t0\t32\t0\t12\nThos. Court & Donor\t2\t0\t0\t0\nDundalk\t5\t8\t0\t0\nEnnis\t0\t0\t6\t19\nEnniskillen\t3\t15\t0\t0\nGalway\t4\t14\t0\t0\nCity\t7\t12\t0\t0\nKilkenny\t2\t13\t0\t0\nCity\t3\t7\t0\t0\nKilmainham\t7\t27\t8\t47\nLifford\t12\t20\t0\t0\nLimerick\t6\t19\t0\t0\nCity\t12\t26\t7\t10\nLondonderry\t12\t23\t0\t0\nLongford\t8\t8\t12\t20\nLoughrea Bridewell\t0\t0\t0\t3\nMaryborough\t2\t11\t1\t7\nMonaghan\t13\t33\t0\t0\nMullingar\t2\t24\t1\t19\nNaas\t3\t19\t0\t0\nOmagh\t16\t19\t0\t0\nPhilipstown\t0\t0\t3\t3\nRoscommon\t1\t33\t3\t13\nSligo\t0\t0\t2\t19\nTralee\t0\t0\t5\t35\nTrim\t0\t0\t5\t25\nWaterford\t2\t6\t2\t4\nCity\t3\t7\t4\t7\nWexford\t0\t0\t7\t12\nWicklow\t0\t0\t1\t9\n\nI have visited all the county gaols, and almost all the other prisons; yet, as there are some few of the town prisons which I did",
@@ -20207,6 +20207,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:42:58+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:30:03+00:00"
           }
         ],
         "after": {
