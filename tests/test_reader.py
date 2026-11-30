@@ -1959,9 +1959,10 @@ class EpubExportTests(unittest.TestCase):
             self.assertIn('CUSTOM_EPUB_EDIT_MARKER paragraph.', ch3)
 
         spread_html = reader.reader_page(1)
-        self.assertIn('href="/export/epub"', spread_html)
+        self.assertIn('id="epub-download-link" href="/export/epub" target="_blank"', spread_html)
+        self.assertIn('id="epub-iframe-helper"', spread_html)
         parallel_html = reader.parallel_page(1)
-        self.assertIn('href="/export/epub"', parallel_html)
+        self.assertIn('id="epub-download-link" href="/export/epub" target="_blank"', parallel_html)
 
         srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
         t = threading.Thread(target=srv.serve_forever, daemon=True)
