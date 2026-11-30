@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–50 переведены; разворот 55 ещё не переведён заново: текста быть не должно.
-        self.assertTrue(translation.current_text(50).strip())
-        self.assertEqual(translation.current_text(55), '')
-        self.assertIn('перевод готовится', reader.reader_page(55))
+        # Развороты 1–67 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(67).strip())
+        self.assertEqual(translation.current_text(68), '')
+        self.assertIn('перевод готовится', reader.reader_page(68))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2218,6 +2218,32 @@ class Reader2ParallelBookTests(unittest.TestCase):
                         srv.shutdown()
                         srv.server_close()
                         t.join()
+
+    def test_section_4_foreign_prisons_part_2_and_variants(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(83, 113):
+            expected = {b.block_id for b in corpus.pages[page - 1].blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in corpus.pages[page - 1].footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(51, 68):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        # The last spread also contains the beginning of page 112.
+        self.assertIn('САН-ФЕРНАНДО', translation.BASE_TRANSLATIONS[67])
+        self.assertIn('Тюрьму обслуживают терапевт,', translation.BASE_TRANSLATIONS[67])
+        self.assertNotIn('хирург и капеллан; имеется также', translation.BASE_TRANSLATIONS[67])
+        self.assertIn('АВСТРИЙСКАЯ ФЛАНДРИЯ', translation.BASE_TRANSLATIONS[62])
+        for item in book_document.load_translation_variants():
+            if 83 <= item['page'] <= 112:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                self.assertIn(item['id'], reader.parallel_page(item['page']))
+                self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+        # Page 112 contains only the footnote heading in the page corpus;
+        # the table itself is present in spread 68 and is not invented here.
+        self.assertEqual(base['112']['fn-1'], 'ТАБЕЛЬ ПИТАНИЯ В САН-ФЕРНАНДО.')
 
     def test_section_4_foreign_prisons_part_1_and_variants(self):
         import book_document
