@@ -1433,8 +1433,12 @@ class SequentialProofreadTests(unittest.TestCase):
         h103, _ = reader.segment_state(103)
         self.assertIn('class="shared-brace"', h103)
         h119, _ = reader.segment_state(119)
+        self.assertIn('class="restored-heading">A TABLE of FEES AND RATES', h119)
+        self.assertIn('class="fee-subheading">From Debtors, First Class', h119)
         self.assertIn('class="fee-subheading">Second Class', h119)
+        self.assertIn('class="restored-heading">ARTICLES, REGULATIONS, and ALLOWANCES', h119)
         self.assertIn('class="book-list">I. No garnish', h119)
+        self.assertIn('class="book-list">VIII. The head gaoler', h119)
         h116, _ = reader.segment_state(116)
         self.assertIn('class="book-signature">FRANCIS NORMAN.', h116)
 

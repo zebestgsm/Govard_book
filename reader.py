@@ -387,6 +387,8 @@ STYLE = '''
 .spread-140:nth-child(2) .running-head{display:none}
 .spread-140:nth-child(2)::after{content:"267";display:block;text-align:center;font:14px Georgia,serif;margin-top:1.5em}
 .spread-138:nth-child(2) .restored-heading{font-size:15px;line-height:1.35;margin:2em 0 1em}
+.spread-119 .restored-heading{font-size:15px;line-height:1.35;letter-spacing:.04em;max-width:30em;margin:1em auto .55em}
+.spread-119 .book-list{padding-left:0;font-size:.88em;line-height:1.55}
 .spread-140:nth-child(2) .restored-heading:first-child{margin-top:2em}
 
 /* Full-workspace scan viewer. The original image link remains usable without JS. */

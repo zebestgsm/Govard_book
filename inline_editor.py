@@ -480,6 +480,7 @@ def render_verified_block(value, spread, segment_id, query):
               or (spread == 116 and segment_id == 's11' and chunk in ('WESTERN CIRCUIT', 'HAMPSHIRE', 'COUNTY GAOL AT WINCHESTER', 'WILTSHIRE', 'SALISBURY COUNTY GAOL'))
               or (spread == 117 and ((segment_id == 's1' and chunk == 'COUNTY BRIDEWELL') or (segment_id == 's4' and chunk in ('DORSETSHIRE', 'COUNTY BRIDEWELL', 'DEVONSHIRE', 'HIGH GAOL AT EXETER'))))
               or (spread == 118 and ((segment_id == 's1' and chunk == 'PLYMOUTH TOWN GAOL') or (segment_id == 's5' and chunk in ('CORNWALL', 'COUNTY GAOL AT LAUNCESTON FOR FELONS', 'COUNTY GAOL AT BODMIN'))))
+              or (spread == 119 and ((segment_id == 's3' and chunk.lstrip('\u2003 ').startswith('A TABLE of FEES AND RATES')) or (segment_id == 's9' and chunk.lstrip('\u2003 ').startswith('ARTICLES, REGULATIONS, and ALLOWANCES'))))
               or (spread == 120 and ((segment_id == 's1' and chunk == 'PENZANCE') or (segment_id == 's5' and chunk in ('SOMERSETSHIRE', 'BRISTOL NEWGATE'))))
               or (spread == 121 and ((segment_id == 's1' and chunk == 'BRIDGEWATER TOWN GAOL') or (segment_id == 's2' and chunk in ('NORTHERN CIRCUIT', 'YORKSHIRE', 'COUNTY GAOL, YORK CASTLE'))))
               or (spread == 122 and ((segment_id == 's1' and chunk == 'KNARESBOROUGH PRISON, FOR TOWN DEBTORS') or (segment_id == 's2' and chunk in ('ROTHWELL PRISON, FOR DEBTORS', 'HALIFAX PRISON¹')) or (segment_id == 's4' and chunk in ('DURHAM', 'COUNTY GAOL AT DURHAM'))))
@@ -506,9 +507,9 @@ def render_verified_block(value, spread, segment_id, query):
               or (spread == 122 and ((segment_id == 's2' and chunk.startswith('When any felon was here')) or (segment_id == 's4' and chunk.startswith(('not, then before his face', 'If it was a horse')))))
               or (spread == 124 and ((segment_id == 's1' and chunk.startswith('“By a letter dated 14 October')) or (segment_id == 's7' and chunk.startswith('of spinning, at which employment'))))):
             output.append('<span class="book-footnote verified-footnote footnote-continuation">' + text_html(chunk) + '</span>')
-        elif spread == 119 and segment_id in ('s3', 's4', 's5', 's8') and chunk in ('From Debtors, First Class', 'Second Class', 'Debtors in General', 'From Felons', 'From Persons Committed to Bridewell'):
+        elif spread == 119 and segment_id in ('s3', 's4', 's5', 's8') and chunk.lstrip('\u2003 ') in ('From Debtors, First Class', 'Second Class', 'Debtors in General', 'From Felons', 'From Persons Committed to Bridewell'):
             output.append('<span class="fee-subheading">' + text_html(chunk) + '</span>')
-        elif spread == 119 and segment_id == 's9' and chunk.startswith('I. No garnish'):
+        elif spread == 119 and segment_id in ('s9', 's10', 's11') and chunk.lstrip('\u2003 ').startswith(('I. No garnish', 'The stated time of labouring', 'VIII. The head gaoler')):
             output.append('<span class="book-list">' + text_html(chunk) + '</span>')
         elif spread == 92 and segment_id == 's7' and chunk.startswith('Ed. Bellamy.'):
             output.append('<span class="book-signatures">' + text_html(chunk) + '</span>')
