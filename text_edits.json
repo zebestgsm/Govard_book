@@ -20682,7 +20682,15 @@
         "s0": "Everyman, I will go with thee, and be thy guide,\nIn thy most need to go by thy side."
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:41:04+00:00"
+          }
+        ]
+      }
     },
     "162": {
       "segments": {
