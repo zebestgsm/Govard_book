@@ -169,8 +169,59 @@ def _table_html(chunk, query, index):
             f'aria-label="{label}">' + ''.join(rows) + '</span>')
 
 
-def render_translation(text, query=''):
+def _highlight_spread_chunk(text, query, spread_variants=None, var_choices=None):
+    if query or not spread_variants:
+        return highlight(text, query)
+    import book_document
+    spans = []
+    cmap = var_choices or {}
+    for idx, item in spread_variants:
+        phrase, is_chosen = book_document.resolve_variant_in_text(item, text, cmap)
+        if not phrase:
+            continue
+        pos = text.find(phrase)
+        if pos < 0:
+            continue
+        end = pos + len(phrase)
+        if any(not (end <= s or pos >= e) for s, e, *_ in spans):
+            continue
+        spans.append((pos, end, idx, item, phrase, is_chosen))
+    if not spans:
+        return highlight(text, query)
+    spans.sort(key=lambda t: t[0])
+    out = []
+    cur = 0
+    for start, end, idx, item, phrase, is_chosen in spans:
+        if start > cur:
+            out.append(escape(text[cur:start]))
+        vid = str(item.get('id', ''))
+        en_src = str(item.get('en', ''))
+        opts_preview = ' / '.join(str(o) for o in item.get('options', [])[:4])
+        tip = f'Спорное место #{idx} (ориг.: {en_src}). Варианты: {opts_preview}'
+        cls = 'doc2-variant-hl is-chosen' if is_chosen else 'doc2-variant-hl'
+        badge = f'✓{idx}' if is_chosen else f'?{idx}'
+        out.append(
+            f'<a class="{cls}" id="spread-var-{escape(vid)}" '
+            f'href="#spread-var-card-{escape(vid)}" title="{escape(tip, quote=True)}">'
+            f'{escape(phrase)}<sup class="doc2-var-badge">{badge}</sup></a>'
+        )
+        cur = end
+    if cur < len(text):
+        out.append(escape(text[cur:]))
+    return ''.join(out)
+
+
+def render_translation(text, query='', spread_number=None):
     """Render the editable plain text without changing its source string."""
+    spread_variants = None
+    var_choices = None
+    if spread_number is not None and not query:
+        try:
+            import book_document
+            spread_variants = book_document.variants_for_spread(int(spread_number))
+            var_choices = book_document.load_variant_choices() if spread_variants else None
+        except Exception:
+            spread_variants = None
     out = []
     table_index = 0
     for chunk in re.split(r'(\n\n)', text):
@@ -179,13 +230,83 @@ def render_translation(text, query=''):
         elif '\t' in chunk:
             table_index += 1
             out.append(_table_html(chunk, query, table_index))
-        elif re.match(r'^(?:[¹²³]\s|\[Сноска \d+, продолжение\])', chunk):
-            out.append('<span class="book-footnote verified-footnote">' + highlight(chunk, query) + '</span>')
+        elif re.match(r'^(?:[¹²³⁴⁵⁶⁷⁸⁹]\s|\[Сноска \d+, продолжение\])', chunk):
+            out.append('<span class="book-footnote verified-footnote">' + _highlight_spread_chunk(chunk, query, spread_variants, var_choices) + '</span>')
         elif len(chunk) < 120 and '\n' not in chunk and re.fullmatch(r'[A-ZА-ЯЁ0-9IVX .,—–-]+', chunk) and any(c.isalpha() for c in chunk):
             out.append('<h3 class="chapter-heading">' + highlight(chunk, query) + '</h3>')
         else:
-            out.append('<span class="verified-paragraph">' + highlight(chunk, query) + '</span>')
+            out.append('<span class="verified-paragraph">' + _highlight_spread_chunk(chunk, query, spread_variants, var_choices) + '</span>')
     return ''.join(out)
+
+
+def spread_variants_html(number, current_txt):
+    """Interactive selector of translation variants for disputed moments on a spread."""
+    if not current_txt:
+        return ''
+    try:
+        import book_document
+        svars = book_document.variants_for_spread(int(number))
+        if not svars:
+            return ''
+        choices = book_document.load_variant_choices()
+    except Exception:
+        return ''
+
+    cards = []
+    pending_cnt = 0
+    for idx, item in svars:
+        matched, is_chosen = book_document.resolve_variant_in_text(item, current_txt, choices)
+        if not matched:
+            continue
+        if not is_chosen:
+            pending_cnt += 1
+        vid = str(item.get('id', ''))
+        en_src = str(item.get('en', ''))
+        note = str(item.get('note', ''))
+        opts = [str(o).strip() for o in item.get('options', []) if str(o).strip()]
+        badge_cls = ' is-chosen' if is_chosen else ''
+        badge_lbl = f'✓{idx} Выбрано' if is_chosen else f'?{idx} На выбор'
+        btns = []
+        for o_i, opt in enumerate(opts, 1):
+            active = (opt == matched)
+            act_cls = ' is-active' if active else ''
+            btns.append(
+                f'<button type="submit" name="chosen_text" value="{escape(opt, quote=True)}" '
+                f'class="doc2-var-opt-btn{act_cls}">'
+                f'<span class="doc2-var-opt-num">{o_i}.</span> {escape(opt)}'
+                f'{" ✓" if (active and is_chosen) else (" (в тексте)" if active else "")}</button>'
+            )
+        reset_btn = (
+            '<button type="submit" name="action" value="unresolve" class="button" style="font-size:12px;padding:4px 9px">Сбросить выбор</button>'
+            if is_chosen else ''
+        )
+        cards.append(
+            f'<div class="doc2-var-card{badge_cls}" id="spread-var-card-{escape(vid)}">'
+            f'<div class="doc2-var-head">'
+            f'<a class="doc2-var-jump" href="#spread-var-{escape(vid)}">{escape(badge_lbl)}</a> '
+            f'<span class="doc2-var-en">Оригинал: <b lang="en">“{escape(en_src)}”</b></span>'
+            f'</div>'
+            f'{f"""<p class="doc2-var-note">{escape(note)}</p>""" if note else ""}'
+            f'<form method="post" action="/spread-variant/{number}" class="doc2-var-form">'
+            f'<input type="hidden" name="variant_id" value="{escape(vid, quote=True)}">'
+            f'<div class="doc2-var-opts">{"".join(btns)}</div>'
+            f'<div class="doc2-var-custom">'
+            f'<input class="input" type="text" name="custom_text" placeholder="Или введите свой вариант…" style="max-width:280px;font-size:13px;padding:4px 8px">'
+            f'<button class="button" type="submit" name="action" value="custom" style="font-size:12px;padding:4px 10px">Применить свой</button>'
+            f'{reset_btn}'
+            f'</div></form></div>'
+        )
+    if not cards:
+        return ''
+    sub = f'ожидают выбора: {pending_cnt}' if pending_cnt else 'все варианты проверены ✓'
+    return (
+        f'<details class="doc2-variants-panel" open>'
+        f'<summary class="doc2-variants-summary">Спорные моменты в переводе · {len(cards)} ({sub})</summary>'
+        f'<p class="small" style="margin:6px 0 10px">Спорные места подсвечены прямо в тексте выше '
+        f'(значки <b>?1</b>, <b>?2</b>…). Нажмите на любой готовый вариант или введите свой — текст разворота сразу обновится.</p>'
+        f'<div class="doc2-var-list">{"".join(cards)}</div>'
+        f'</details>'
+    )
 
 
 def context_notes_html(number):
@@ -207,7 +328,7 @@ def panel(number, query='', english_verified=False, edits=None):
     if text and not user and not english_verified:
         status = 'перевод по черновому английскому тексту'
     if text:
-        body = '<div class="translation-text book-text" lang="ru">' + render_translation(text, query) + '</div>'
+        body = '<div class="translation-text book-text" lang="ru">' + render_translation(text, query, spread_number=number) + '</div>'
         if not user and not english_verified:
             body += ('<p class="notice translation-source-note">Русский текст подготовлен, но английский источник этого разворота '
                      'ещё не полностью сверен со сканом. Возможные ошибки распознавания могли перейти в перевод.</p>')
@@ -231,6 +352,6 @@ def panel(number, query='', english_verified=False, edits=None):
                 'показано «перевод готовится».')
     return (f'<section class="panel translation-panel" id="translation"><div class="panel-header">'
             f'<span class="panel-title">Русский перевод</span><span class="panel-subtitle">{escape(status)}</span></div>'
-            f'{body}{context_notes_html(number)}<div class="translation-tools">{edit}'
+            f'{body}{spread_variants_html(number, text)}{context_notes_html(number)}<div class="translation-tools">{edit}'
             f'<a class="button" href="/translation-history/{number}">История перевода</a></div>'
             f'<p class="small translation-coverage">{coverage}</p></section>')

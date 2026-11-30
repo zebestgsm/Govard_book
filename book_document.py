@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent
 BOOK_TRANSLATIONS_PATH = ROOT / 'book_translations_ru.json'
 BOOK_EDITS_PATH = ROOT / 'book_translation_edits.json'
 BOOK_STATUS_PATH = ROOT / 'book_translation_status.json'
+BOOK_VARIANTS_PATH = ROOT / 'book_translation_variants.json'
 
 XHTML_NS = 'http://www.w3.org/1999/xhtml'
 EPUB_NS = 'http://www.idpf.org/2007/ops'
@@ -725,16 +726,167 @@ def load_user_page_edits() -> dict[str, dict[str, str]]:
     return {str(k): dict(v) for k, v in pages.items() if isinstance(v, dict)}
 
 
+def load_translation_variants() -> list[dict]:
+    """Список спорных/неоднозначных мест перевода с предлагаемыми вариантами."""
+    raw = _read_json_dict(BOOK_VARIANTS_PATH)
+    items = raw.get('items', [])
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    for it in items:
+        if isinstance(it, dict) and it.get('id') and isinstance(it.get('options'), list) and it['options']:
+            out.append(it)
+    return out
+
+
+def variants_for_page(page_num: int) -> list[tuple[int, dict]]:
+    """Return [(1-based_idx_on_page, item_dict), ...] for a BookPage."""
+    matched = [it for it in load_translation_variants() if it.get('page') == page_num]
+    return list(enumerate(matched, 1))
+
+
+def variants_for_spread(spread_num: int) -> list[tuple[int, dict]]:
+    """Return [(1-based_idx_on_spread, item_dict), ...] for a scan spread."""
+    matched = [it for it in load_translation_variants() if it.get('spread') == spread_num]
+    return list(enumerate(matched, 1))
+
+
+def load_variant_choices() -> dict[str, str]:
+    """Выбранные пользователем варианты для спорных мест (хранятся в book_translation_edits.json)."""
+    raw = _read_json_dict(BOOK_EDITS_PATH)
+    vc = raw.get('variant_choices', {})
+    if not isinstance(vc, dict):
+        return {}
+    return {str(k): str(v) for k, v in vc.items() if isinstance(v, str) and v.strip()}
+
+
+def resolve_variant_in_text(item: dict, text: str, choices: dict[str, str]) -> tuple[str | None, bool]:
+    """Return (matched_phrase_in_text, is_confirmed_by_user)."""
+    if not text:
+        return None, False
+    vid = str(item.get('id', ''))
+    chosen = choices.get(vid, '').strip()
+    if chosen and chosen in text:
+        return chosen, True
+    opts = [str(o).strip() for o in item.get('options', []) if str(o).strip()]
+    if not opts:
+        return None, False
+    default_opt = opts[0]
+    # Check longer options first so a shorter prefix option never shadows a longer option
+    for opt in sorted(opts, key=len, reverse=True):
+        if opt in text:
+            is_chosen = (vid in choices and choices[vid] == opt) or (opt != default_opt)
+            return opt, is_chosen
+    return None, False
+
+
+def apply_variant_choice(
+    variant_id: str,
+    chosen_text: str = '',
+    unresolve: bool = False,
+) -> tuple[bool, dict | None]:
+    """Apply or reset a translation variant choice in book_translation_edits.json (and spread layer if present)."""
+    target = None
+    for it in load_translation_variants():
+        if str(it.get('id')) == str(variant_id):
+            target = it
+            break
+    if target is None:
+        return False, None
+
+    page_num = int(target.get('page', 0) or 0)
+    block_id = str(target.get('block_id', ''))
+    opts = [str(o).strip() for o in target.get('options', []) if str(o).strip()]
+    if not opts:
+        return False, target
+
+    raw = _read_json_dict(BOOK_EDITS_PATH)
+    pages = raw.setdefault('pages', {})
+    vc = raw.setdefault('variant_choices', {})
+    if not isinstance(vc, dict):
+        vc = {}
+        raw['variant_choices'] = vc
+
+    new_phrase = opts[0] if unresolve else chosen_text.replace('\r\n', ' ').replace('\n', ' ').strip()
+    if not new_phrase:
+        return False, target
+
+    old_recorded = str(vc.get(variant_id, '')).strip()
+    candidates = []
+    if old_recorded:
+        candidates.append(old_recorded)
+    for o in sorted(opts, key=len, reverse=True):
+        if o not in candidates:
+            candidates.append(o)
+
+    if page_num > 0 and block_id:
+        pkey = str(page_num)
+        base_page = load_base_translations().get(pkey, {})
+        user_page = dict(pages.get(pkey, {})) if isinstance(pages.get(pkey), dict) else {}
+        cur_val = user_page.get(block_id, base_page.get(block_id, ''))
+        if cur_val:
+            replaced_val = cur_val
+            for cand in candidates:
+                if cand and cand in cur_val:
+                    replaced_val = cur_val.replace(cand, new_phrase, 1)
+                    break
+            base_val = base_page.get(block_id, '').strip()
+            if replaced_val.strip() != base_val:
+                user_page[block_id] = replaced_val.strip()
+            else:
+                user_page.pop(block_id, None)
+            if user_page:
+                pages[pkey] = user_page
+            else:
+                pages.pop(pkey, None)
+
+    if unresolve:
+        vc.pop(variant_id, None)
+    else:
+        vc[variant_id] = new_phrase
+    _write_json_atomic(BOOK_EDITS_PATH, raw)
+
+    # Also keep /spread/<N> layer in sync if this variant maps to a translated spread
+    spread_num = int(target.get('spread', 0) or 0)
+    if spread_num > 0:
+        try:
+            import translation
+            if spread_num in translation.BASE_TRANSLATIONS:
+                tdata = translation.load_edits()
+                cur_spread_txt = translation.current_text(spread_num, tdata)
+                new_spread_txt = cur_spread_txt
+                for cand in candidates:
+                    if cand and cand in cur_spread_txt:
+                        new_spread_txt = cur_spread_txt.replace(cand, new_phrase, 1)
+                        break
+                if new_spread_txt != cur_spread_txt:
+                    translation.record_change(tdata, spread_num, new_spread_txt, 'edit')
+                    translation.save_edits(tdata)
+        except Exception:
+            pass
+
+    return True, target
+
+
 def save_user_page_edits(page_num: int, new_blocks: dict[str, str], reset: bool = False) -> bool:
     raw = _read_json_dict(BOOK_EDITS_PATH)
     pages = raw.setdefault('pages', {})
     key = str(page_num)
     if reset:
+        changed = False
         if key in pages:
             del pages[key]
+            changed = True
+        vc = raw.get('variant_choices')
+        if isinstance(vc, dict):
+            page_vids = {str(it['id']) for _, it in variants_for_page(page_num)}
+            for vid in list(vc.keys()):
+                if vid in page_vids:
+                    del vc[vid]
+                    changed = True
+        if changed:
             _write_json_atomic(BOOK_EDITS_PATH, raw)
-            return True
-        return False
+        return changed
 
     base = load_base_translations().get(key, {})
     overrides: dict[str, str] = {}
@@ -804,29 +956,129 @@ def _highlight_escaped(text: str, query_re: re.Pattern[str] | None, lang: str = 
     return _linkify_fn_markers(esc, lang=lang)
 
 
-def highlight_en_html(en_html: str, query_re: re.Pattern[str] | None) -> str:
-    if query_re is None:
-        return en_html
-    tokens = re.split(r'(<[^>]+>)', en_html)
+def highlight_with_variants(
+    text: str,
+    query_re: re.Pattern[str] | None,
+    block_variants: list[tuple[int, dict]] | None = None,
+    choices: dict[str, str] | None = None,
+    lang: str = 'ru',
+    card_prefix: str = 'var-card',
+    inline_prefix: str = 'ru-var',
+) -> str:
+    """Escape text, linkify footnote markers, and highlight disputed translation spans inline."""
+    if query_re is not None or not block_variants:
+        return _highlight_escaped(text, query_re, lang=lang)
+    cmap = choices or {}
+    spans: list[tuple[int, int, int, dict, str, bool]] = []
+    for idx, item in block_variants:
+        phrase, is_chosen = resolve_variant_in_text(item, text, cmap)
+        if not phrase:
+            continue
+        pos = text.find(phrase)
+        if pos < 0:
+            continue
+        end = pos + len(phrase)
+        # Skip if overlapping with an already matched span
+        if any(not (end <= s or pos >= e) for s, e, *_ in spans):
+            continue
+        spans.append((pos, end, idx, item, phrase, is_chosen))
+    if not spans:
+        return _highlight_escaped(text, None, lang=lang)
+    spans.sort(key=lambda t: t[0])
     out: list[str] = []
-    from html import unescape
-    for tok in tokens:
-        if tok.startswith('<'):
-            out.append(tok)
-        elif tok:
-            raw = unescape(tok)
-            parts: list[str] = []
-            last = 0
-            for m in query_re.finditer(raw):
-                parts.append(escape(raw[last:m.start()]))
-                parts.append(f'<mark>{escape(m.group(0))}</mark>')
-                last = m.end()
-            parts.append(escape(raw[last:]))
-            out.append(''.join(parts))
+    cur = 0
+    for start, end, idx, item, phrase, is_chosen in spans:
+        if start > cur:
+            out.append(_linkify_fn_markers(escape(text[cur:start]), lang=lang))
+        vid = str(item.get('id', ''))
+        en_src = str(item.get('en', ''))
+        opts_preview = ' / '.join(str(o) for o in item.get('options', [])[:4])
+        tip = f'Спорное место #{idx} (ориг.: {en_src}). Варианты: {opts_preview}'
+        cls = 'doc2-variant-hl is-chosen' if is_chosen else 'doc2-variant-hl'
+        badge = f'✓{idx}' if is_chosen else f'?{idx}'
+        inner = _linkify_fn_markers(escape(phrase), lang=lang)
+        out.append(
+            f'<a class="{cls}" id="{inline_prefix}-{escape(vid)}" '
+            f'href="#{card_prefix}-{escape(vid)}" title="{escape(tip, quote=True)}">'
+            f'{inner}<sup class="doc2-var-badge">{badge}</sup></a>'
+        )
+        cur = end
+    if cur < len(text):
+        out.append(_linkify_fn_markers(escape(text[cur:]), lang=lang))
     return ''.join(out)
 
 
-def render_ru_block_html(blk: DocBlock, ru_text: str, query_re: re.Pattern[str] | None = None) -> str:
+def highlight_en_html(
+    en_html: str,
+    query_re: re.Pattern[str] | None,
+    block_variants: list[tuple[int, dict]] | None = None,
+    choices: dict[str, str] | None = None,
+) -> str:
+    from html import unescape
+    if query_re is not None:
+        tokens = re.split(r'(<[^>]+>)', en_html)
+        out: list[str] = []
+        for tok in tokens:
+            if tok.startswith('<'):
+                out.append(tok)
+            elif tok:
+                raw = unescape(tok)
+                parts: list[str] = []
+                last = 0
+                for m in query_re.finditer(raw):
+                    parts.append(escape(raw[last:m.start()]))
+                    parts.append(f'<mark>{escape(m.group(0))}</mark>')
+                    last = m.end()
+                parts.append(escape(raw[last:]))
+                out.append(''.join(parts))
+        return ''.join(out)
+
+    if not block_variants:
+        return en_html
+
+    cmap = choices or {}
+    result = en_html
+    for idx, item in block_variants:
+        en_phrase = str(item.get('en', '')).strip()
+        if not en_phrase:
+            continue
+        vid = str(item.get('id', ''))
+        is_chosen = vid in cmap
+        cls = 'doc2-en-variant-hl is-chosen' if is_chosen else 'doc2-en-variant-hl'
+        badge = f'✓{idx}' if is_chosen else f'?{idx}'
+        tip = f'Спорное место #{idx}: нажмите, чтобы посмотреть варианты перевода'
+        tokens = re.split(r'(<[^>]+>)', result)
+        replaced = False
+        new_tokens: list[str] = []
+        pat = re.compile(re.escape(en_phrase), re.IGNORECASE)
+        for tok in tokens:
+            if replaced or tok.startswith('<') or not tok:
+                new_tokens.append(tok)
+                continue
+            raw = unescape(tok)
+            m = pat.search(raw)
+            if m:
+                replaced = True
+                before = escape(raw[:m.start()])
+                hit = escape(raw[m.start():m.end()])
+                after = escape(raw[m.end():])
+                new_tokens.append(
+                    f'{before}<a class="{cls}" href="#var-card-{escape(vid)}" '
+                    f'title="{escape(tip, quote=True)}">{hit}<sup class="doc2-var-badge">{badge}</sup></a>{after}'
+                )
+            else:
+                new_tokens.append(tok)
+        result = ''.join(new_tokens)
+    return result
+
+
+def render_ru_block_html(
+    blk: DocBlock,
+    ru_text: str,
+    query_re: re.Pattern[str] | None = None,
+    block_variants: list[tuple[int, dict]] | None = None,
+    choices: dict[str, str] | None = None,
+) -> str:
     if blk.tag == 'hr':
         return '<hr class="doc-section-rule">'
     if not ru_text.strip():
@@ -839,7 +1091,7 @@ def render_ru_block_html(blk: DocBlock, ru_text: str, query_re: re.Pattern[str] 
     if blk.tag in ('div', 'blockquote'):
         cls_attr = f' class="{escape(blk.css_class, quote=True)}"' if blk.css_class else ''
         paras = [
-            f'<p>{_highlight_escaped(ln.strip(), query_re, lang="ru")}</p>'
+            f'<p>{highlight_with_variants(ln.strip(), query_re, block_variants=block_variants, choices=choices, lang="ru")}</p>'
             for ln in ru_text.splitlines()
             if ln.strip()
         ]
@@ -847,7 +1099,7 @@ def render_ru_block_html(blk: DocBlock, ru_text: str, query_re: re.Pattern[str] 
 
     cls_attr = f' class="{escape(blk.css_class, quote=True)}"' if blk.css_class else ''
     inner = '<br>'.join(
-        _highlight_escaped(ln, query_re, lang='ru')
+        highlight_with_variants(ln, query_re, block_variants=block_variants, choices=choices, lang='ru')
         for ln in ru_text.splitlines()
     )
     return f'<{blk.tag}{cls_attr}>{inner}</{blk.tag}>'

@@ -590,6 +590,30 @@ STYLE = '''
 .doc2-edit-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid #e7e3d9;align-items:start}
 @media(max-width:860px){.doc2-edit-item{grid-template-columns:minmax(0,1fr)}}
 .doc2-edit-en{font:13.5px/1.55 Georgia,serif;color:#3d3b36;background:#f8f6ef;padding:10px 12px;border-radius:6px;border:1px solid #e4dfd3;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc2-variant-hl{background:#fff3c4;border-bottom:2px dashed #c47e09;border-radius:3px;padding:0 3px;color:inherit;text-decoration:none;cursor:pointer;transition:background-color .15s ease}
+.doc2-variant-hl:hover{background:#ffe694}
+.doc2-variant-hl.is-chosen{background:#e7f3e4;border-bottom:1.5px solid #558b4d}
+.doc2-en-variant-hl{background:#f7efd6;border-bottom:1.5px dotted #b68425;border-radius:3px;padding:0 2px;color:inherit;text-decoration:none;cursor:pointer}
+.doc2-en-variant-hl.is-chosen{background:#eef5ec;border-bottom:1px dotted #689460}
+.doc2-var-badge{font:700 10px/1 Arial,sans-serif;color:#8c5400;margin-left:2px;letter-spacing:0}
+.doc2-variant-hl.is-chosen .doc2-var-badge,.doc2-en-variant-hl.is-chosen .doc2-var-badge{color:#2f6829}
+.doc2-variants-panel{margin:14px 0;padding:14px 16px;background:#fffdf6;border:1.5px solid #dfc98b;border-radius:9px;box-shadow:0 3px 10px rgba(80,60,15,.05)}
+.doc2-variants-summary{cursor:pointer;font:600 15px/1.4 Arial,sans-serif;color:#4a3810}
+.doc2-var-list{display:grid;gap:10px;margin-top:8px}
+.doc2-var-card{padding:11px 13px;background:#ffffff;border:1px solid #e5d8b0;border-left:4px solid #d18d17;border-radius:7px;scroll-margin-top:24px}
+.doc2-var-card.is-chosen{border-color:#c6dcc2;border-left-color:#4e8646;background:#fbfefb}
+.doc2-var-head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:5px;font:13.5px/1.4 Arial,sans-serif}
+.doc2-var-jump{font-weight:700;font-size:12px;padding:2px 7px;border-radius:5px;background:#fff1bf;color:#6e4200;text-decoration:none;border:1px solid #e0be67}
+.doc2-var-card.is-chosen .doc2-var-jump{background:#e4f2e1;color:#275822;border-color:#9fc599}
+.doc2-var-en{color:#3c3932}
+.doc2-var-note{margin:4px 0 8px;font:13px/1.48 Arial,sans-serif;color:#575247}
+.doc2-var-form{margin:0;display:grid;gap:7px}
+.doc2-var-opts{display:flex;flex-wrap:wrap;gap:6px}
+.doc2-var-opt-btn{appearance:none;border:1px solid #cfc8b6;background:#faf8f2;color:#23211d;border-radius:6px;padding:5px 10px;font:13.5px/1.35 Georgia,serif;cursor:pointer;text-align:left;transition:all .12s ease}
+.doc2-var-opt-btn:hover{border-color:#9e7b2f;background:#fff7df}
+.doc2-var-opt-btn.is-active{border-color:#4e7348;background:#eaf3e7;font-weight:600;color:#1d351a}
+.doc2-var-opt-num{font:600 11.5px/1 Arial,sans-serif;color:#6e685c;margin-right:3px}
+.doc2-var-custom{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 
 '''
 
@@ -1207,16 +1231,24 @@ def parallel_page(number, query='', view='book', saved_msg=''):
         en_plain_all: list[str] = []
         ru_plain_all: list[str] = []
 
+        page_variants = book_document.variants_for_page(page_num)
+        var_choices = book_document.load_variant_choices()
+        variants_by_bid: dict[str, list[tuple[int, dict]]] = {}
+        for v_idx, v_item in page_variants:
+            v_bid = str(v_item.get('block_id', ''))
+            variants_by_bid.setdefault(v_bid, []).append((v_idx, v_item))
+
         for blk in page.blocks:
             is_h = blk.tag in ('h1', 'h2', 'h3', 'h4')
             h_cls = ' doc2-heading-block' if is_h else ''
+            blk_vars = variants_by_bid.get(blk.block_id)
             if blk.tag == 'table' and blk.table_spec is not None and query_re is not None:
                 en_rendered = book_document.render_table_from_spec(blk.table_spec, blk.en_text, lang='en', query_re=query_re)
             else:
-                en_rendered = book_document.highlight_en_html(blk.en_html, query_re)
+                en_rendered = book_document.highlight_en_html(blk.en_html, query_re, block_variants=blk_vars, choices=var_choices)
 
             ru_val = merged_ru.get(blk.block_id, '')
-            ru_rendered = book_document.render_ru_block_html(blk, ru_val, query_re=query_re)
+            ru_rendered = book_document.render_ru_block_html(blk, ru_val, query_re=query_re, block_variants=blk_vars, choices=var_choices)
 
             en_plain_all.append(blk.en_text)
             if ru_val:
@@ -1250,18 +1282,19 @@ def parallel_page(number, query='', view='book', saved_msg=''):
         en_fn_items: list[str] = []
         ru_fn_items: list[str] = []
         for fn in page.footnotes:
-            en_fn_h = book_document.highlight_en_html(fn.en_html, query_re)
+            fn_key = f'fn-{fn.num}'
+            fn_vars = variants_by_bid.get(fn_key)
+            en_fn_h = book_document.highlight_en_html(fn.en_html, query_re, block_variants=fn_vars, choices=var_choices)
             en_fn_items.append(
                 f'<li id="en-fn-{escape(fn.num)}">{en_fn_h} '
                 f'<a class="doc-fn-ref" href="#en-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
             )
             en_plain_all.append(fn.en_text)
 
-            fn_key = f'fn-{fn.num}'
             ru_fn_val = merged_ru.get(fn_key, '')
             if ru_fn_val.strip():
                 ru_plain_all.append(ru_fn_val)
-                ru_fn_h = book_document._highlight_escaped(ru_fn_val, query_re, lang='ru')
+                ru_fn_h = book_document.highlight_with_variants(ru_fn_val, query_re, block_variants=fn_vars, choices=var_choices, lang='ru')
                 ru_fn_items.append(
                     f'<li id="ru-fn-{escape(fn.num)}">{ru_fn_h} '
                     f'<a class="doc-fn-ref" href="#ru-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
@@ -1409,6 +1442,103 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             f'<a class="button{" primary" if v_param == "aligned" else ""}" href="{page_url(page_num, "aligned")}">☰ Вровень по абзацам</a>'
         )
 
+        # Interactive disputed-moments & translation-variants panel
+        var_cards: list[str] = []
+        pending_vars_on_page = 0
+        for v_idx, v_item in page_variants:
+            v_bid = str(v_item.get('block_id', ''))
+            cur_blk_txt = merged_ru.get(v_bid, '')
+            matched_phrase, is_chosen = book_document.resolve_variant_in_text(v_item, cur_blk_txt, var_choices)
+            if not matched_phrase:
+                continue
+            if not is_chosen:
+                pending_vars_on_page += 1
+            vid = str(v_item.get('id', ''))
+            en_src = str(v_item.get('en', ''))
+            note_txt = str(v_item.get('note', ''))
+            opts = [str(o).strip() for o in v_item.get('options', []) if str(o).strip()]
+            c_cls = ' is-chosen' if is_chosen else ''
+            jump_lbl = f'✓{v_idx} Выбрано' if is_chosen else f'?{v_idx} На выбор'
+            bid_lbl = f'сноска {v_bid.split("-", 1)[1]}' if v_bid.startswith('fn-') else f'блок {v_bid}'
+            opt_btns = []
+            for o_i, opt in enumerate(opts, 1):
+                active = (opt == matched_phrase)
+                act_cls = ' is-active' if active else ''
+                suffix = ' ✓' if (active and is_chosen) else (' (текущий)' if active else '')
+                opt_btns.append(
+                    f'<button type="submit" name="chosen_text" value="{escape(opt, quote=True)}" '
+                    f'class="doc2-var-opt-btn{act_cls}">'
+                    f'<span class="doc2-var-opt-num">{o_i}.</span> {escape(opt)}{suffix}</button>'
+                )
+            unres_btn = (
+                '<button type="submit" name="action" value="unresolve" class="button" style="font-size:12px;padding:4px 9px">Сбросить выбор</button>'
+                if is_chosen else ''
+            )
+            var_cards.append(
+                f'<div class="doc2-var-card{c_cls}" id="var-card-{escape(vid)}">'
+                f'<div class="doc2-var-head">'
+                f'<a class="doc2-var-jump" href="#ru-var-{escape(vid)}">{escape(jump_lbl)}</a>'
+                f'<span class="small">({escape(bid_lbl)})</span>'
+                f'<span class="doc2-var-en">Оригинал: <b lang="en">“{escape(en_src)}”</b></span>'
+                f'</div>'
+                f'{f"""<p class="doc2-var-note">{escape(note_txt)}</p>""" if note_txt else ""}'
+                f'<form method="post" action="/parallel-variant/{page_num}" class="doc2-var-form">'
+                f'{q_hidden}{v_hidden}'
+                f'<input type="hidden" name="variant_id" value="{escape(vid, quote=True)}">'
+                f'<div class="doc2-var-opts">{"".join(opt_btns)}</div>'
+                f'<div class="doc2-var-custom">'
+                f'<input class="input" type="text" name="custom_text" placeholder="Свой вариант перевода…" style="max-width:290px;font-size:13px;padding:4px 8px">'
+                f'<button class="button" type="submit" name="action" value="custom" style="font-size:12px;padding:4px 10px">Применить свой</button>'
+                f'{unres_btn}'
+                f'</div></form></div>'
+            )
+
+        if var_cards:
+            v_sub = f'ждут вашего выбора: {pending_vars_on_page}' if pending_vars_on_page else 'все проверены ✓'
+            variants_panel = (
+                f'<details class="doc2-variants-panel" id="doc2-variants-panel" open>'
+                f'<summary class="doc2-variants-summary">'
+                f'Спорные моменты и варианты перевода на стр. {page_num} · {len(var_cards)} ({v_sub})'
+                f'</summary>'
+                f'<p class="small" style="margin:6px 0 10px">Спорные места подсвечены прямо на обеих страницах '
+                f'(значки <b>?1</b>, <b>?2</b>…). Нажмите на выбранный вариант — он сразу подставится в текст и сохранится.</p>'
+                f'<div class="doc2-var-list">{"".join(var_cards)}</div>'
+                f'</details>'
+            )
+        else:
+            variants_panel = ''
+
+        # Quick jump dropdown across all pages that have disputed moments
+        all_var_items = book_document.load_translation_variants()
+        pages_with_vars: dict[int, list[dict]] = {}
+        for vit in all_var_items:
+            vp = int(vit.get('page', 0) or 0)
+            if 1 <= vp <= total_pages:
+                pages_with_vars.setdefault(vp, []).append(vit)
+        var_jump_html = ''
+        if pages_with_vars:
+            v_opts = ['<option value="">Спорные места по страницам…</option>']
+            for vp in sorted(pages_with_vars):
+                vlist = pages_with_vars[vp]
+                unrev = sum(1 for x in vlist if str(x.get('id', '')) not in var_choices)
+                mark_s = f'?{unrev} из {len(vlist)}' if unrev else f'✓ все {len(vlist)}'
+                sel_v = ' selected' if vp == page_num else ''
+                v_opts.append(f'<option value="{vp}"{sel_v}>Стр. {vp} ({mark_s})</option>')
+            var_jump_html = (
+                f'<form action="/parallel-go" method="get">'
+                f'{v_hidden}{q_hidden}'
+                f'<label class="small" for="doc2-var-select">Спорные места:</label>'
+                f'<select id="doc2-var-select" class="input" name="page" style="max-width:230px" onchange="if(this.value)this.form.submit()">{"".join(v_opts)}</select>'
+                f'</form>'
+            )
+
+        full_chs = [ch.chapter_idx for ch in corpus.chapters if chapter_done.get(ch.chapter_idx, 0) >= ch.page_count]
+        if full_chs and full_chs == list(range(1, len(full_chs) + 1)):
+            last_done_page = corpus.chapters[len(full_chs) - 1].end_page
+            done_summary_lbl = f'Готовы главы 1–{len(full_chs)} (стр. 1–{last_done_page})'
+        else:
+            done_summary_lbl = f'Переведено {translated_total} стр.'
+
         edit_section = (
             f'<details class="editor-card" id="edit-doc-translation" style="margin-top:16px">'
             f'<summary style="cursor:pointer;font-weight:600;font-size:15px">'
@@ -1425,16 +1555,17 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             f'</div></form></details>'
         )
 
-        content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Параллельное издание (EN ⇄ RU)</span><h2>Глава {page.chapter_idx}. {escape(page.chapter_title_ru)}</h2><p>Слева — выверенный документ оригинала, справа — литературный перевод LLM (стр. {page.chapter_page_idx} из {page.chapter_page_count} в главе · стр. {page_num} из {total_pages} книги).</p></div><div class="top-actions">{view_toggle}<a class="button" href="/spread/{page.source_spread}">← К скану ({page.source_spread:03})</a></div></div>
+        content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Параллельное издание (EN ⇄ RU)</span><h2>Глава {page.chapter_idx}. {escape(page.chapter_title_ru)}</h2><p>Слева — выверенный документ оригинала, справа — точный перевод LLM (стр. {page.chapter_page_idx} из {page.chapter_page_count} в главе · стр. {page_num} из {total_pages} книги).</p></div><div class="top-actions">{view_toggle}<a class="button" href="/spread/{page.source_spread}">← К скану ({page.source_spread:03})</a></div></div>
 {alert_html}
-<div class="doc2-progress-card"><strong>Прогресс перевода книги (LLM):</strong><span><b>{translated_total}</b> из <b>{total_pages}</b> страниц ({pct}%)</span><div class="doc2-progress-bar" role="progressbar" aria-valuenow="{translated_total}" aria-valuemin="0" aria-valuemax="{total_pages}"><div class="doc2-progress-fill" style="width:{pct}%"></div></div><span class="small">Готовы главы 1–6 (стр. 1–25)</span></div>
+<div class="doc2-progress-card"><strong>Прогресс перевода книги (LLM):</strong><span><b>{translated_total}</b> из <b>{total_pages}</b> страниц ({pct}%)</span><div class="doc2-progress-bar" role="progressbar" aria-valuenow="{translated_total}" aria-valuemin="0" aria-valuemax="{total_pages}"><div class="doc2-progress-fill" style="width:{pct}%"></div></div><span class="small">{escape(done_summary_lbl)}</span></div>
 <div class="doc2-toolbar">
   <div class="nav-group">{prev_btn}{next_btn}</div>
   <form action="/parallel-go" method="get">
     {v_hidden}{q_hidden}
     <label class="small" for="doc2-ch-select">Оглавление:</label>
-    <select id="doc2-ch-select" class="input" name="page" style="max-width:340px" onchange="this.form.submit()">{"".join(ch_options)}</select>
+    <select id="doc2-ch-select" class="input" name="page" style="max-width:310px" onchange="this.form.submit()">{"".join(ch_options)}</select>
   </form>
+  {var_jump_html}
   <form action="/parallel-go" method="get">
     {v_hidden}{q_hidden}
     <label class="small" for="doc2-page-input">Стр.:</label>
@@ -1444,6 +1575,7 @@ def parallel_page(number, query='', view='book', saved_msg=''):
 </div>
 <form action="/parallel/{page_num}" method="get" class="editor-card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px">{v_hidden}<label style="flex:1">Подсветить слово на обеих страницах<input class="input" name="q" value="{search_val}" placeholder="напр. prison, fever, бейлиф, тюремная горячка…" maxlength="200"></label><button class="button primary" type="submit">Подсветить</button>{f'<a class="button" href="{page_url(page_num).split("?")[0] + ("?view=aligned" if v_param == "aligned" else "")}">Сбросить</a><span class="small">Найдено: EN {en_cnt} · RU {ru_cnt}</span>' if query else ''}</form>
 {book_html}
+{variants_panel}
 {status_form}
 {edit_section}
 <nav class="nav bottom-nav"><div class="nav-group">{prev_btn}{next_btn}</div><span class="muted">Книжная страница {page_num} / {total_pages}</span><a href="#top" class="muted">↑ Наверх</a></nav>
@@ -2315,6 +2447,71 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError, OSError):
             self.send_error(400)
 
+    def handle_parallel_variant(self, page_num):
+        corpus = book_document.get_corpus()
+        if not 1 <= page_num <= len(corpus.pages):
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 16384:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=12)
+            vid = params.get('variant_id', [''])[0].strip()
+            act = params.get('action', ['choose'])[0].strip()
+            chosen = params.get('custom_text', [''])[0].strip() if act == 'custom' else params.get('chosen_text', [''])[0].strip()
+            if '\x00' in chosen or len(chosen) > 2000 or not vid:
+                return self.send_error(400)
+            with _CORRECTIONS_LOCK:
+                if act == 'unresolve':
+                    ok, _ = book_document.apply_variant_choice(vid, '', unresolve=True)
+                    msg_flag = 'variant_reset'
+                else:
+                    if not chosen:
+                        return self.send_error(400)
+                    ok, _ = book_document.apply_variant_choice(vid, chosen, unresolve=False)
+                    msg_flag = 'variant'
+            if not ok:
+                return self.send_error(404)
+            qs = [f'msg={msg_flag}']
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if params.get('q', [''])[0]:
+                qs.append('q=' + quote(params['q'][0]))
+            dest = f'/parallel/{page_num}?' + '&'.join(qs) + f'#var-card-{quote(vid)}'
+            self.send_response(303)
+            self.send_header('Location', dest)
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
+    def handle_spread_variant(self, spread_num):
+        if not 1 <= spread_num <= len(PAGES):
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 16384:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=12)
+            vid = params.get('variant_id', [''])[0].strip()
+            act = params.get('action', ['choose'])[0].strip()
+            chosen = params.get('custom_text', [''])[0].strip() if act == 'custom' else params.get('chosen_text', [''])[0].strip()
+            if '\x00' in chosen or len(chosen) > 2000 or not vid:
+                return self.send_error(400)
+            with _CORRECTIONS_LOCK:
+                if act == 'unresolve':
+                    ok, _ = book_document.apply_variant_choice(vid, '', unresolve=True)
+                else:
+                    if not chosen:
+                        return self.send_error(400)
+                    ok, _ = book_document.apply_variant_choice(vid, chosen, unresolve=False)
+            if not ok:
+                return self.send_error(404)
+            self.send_response(303)
+            self.send_header('Location', f'/spread/{spread_num}#spread-var-card-{quote(vid)}')
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
     def do_POST(self):
         if SYNC:
             SYNC.changed()
@@ -2356,6 +2553,12 @@ class Handler(SimpleHTTPRequestHandler):
         parallel_trans_route = re.fullmatch(r'/parallel-translation/(\d+)', path)
         if parallel_trans_route:
             return self.handle_parallel_translation(int(parallel_trans_route.group(1)))
+        parallel_var_route = re.fullmatch(r'/parallel-variant/(\d+)', path)
+        if parallel_var_route:
+            return self.handle_parallel_variant(int(parallel_var_route.group(1)))
+        spread_var_route = re.fullmatch(r'/spread-variant/(\d+)', path)
+        if spread_var_route:
+            return self.handle_spread_variant(int(spread_var_route.group(1)))
         api = re.fullmatch(r'/api/edits/(\d+)', path)
         restore = re.fullmatch(r'/restore/(\d+)', path)
         if api or restore:
@@ -2592,7 +2795,9 @@ class Handler(SimpleHTTPRequestHandler):
             msg_code = params.get('msg', [''])[0]
             saved_messages = {
                 'saved': 'Перевод страницы сохранён.',
-                'reset': 'Пользовательские правки сброшены к базовому переводу LLM.',
+                'reset': 'Пользовательские правки сброшены к переводу LLM.',
+                'variant': 'Выбранный вариант перевода подставлен в текст и сохранён.',
+                'variant_reset': 'Отметка выбора снята; возвращён исходный вариант перевода.',
             }
             return self._html_response(
                 parallel_page(number, query, view=view_mode, saved_msg=saved_messages.get(msg_code, '')).encode('utf-8'),

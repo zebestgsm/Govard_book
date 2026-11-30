@@ -1809,9 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Разворот 10 ещё не переведён заново: текста быть не должно.
-        self.assertEqual(translation.current_text(10), '')
-        self.assertIn('перевод готовится', reader.reader_page(10))
+        # Развороты 1–30 переведены; разворот 35 ещё не переведён заново: текста быть не должно.
+        self.assertTrue(translation.current_text(30).strip())
+        self.assertEqual(translation.current_text(35), '')
+        self.assertIn('перевод готовится', reader.reader_page(35))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2160,6 +2161,63 @@ class Reader2ParallelBookTests(unittest.TestCase):
                     srv.shutdown()
                     srv.server_close()
                     t.join()
+
+    def test_section_3_translation_and_disputed_variants_selection(self):
+        import book_document
+        # Chapter 07 (Section III, pages 26..48) is fully translated in book_translations_ru.json
+        base = book_document.load_base_translations()
+        for p in range(26, 49):
+            self.assertIn(str(p), base)
+            self.assertTrue(base[str(p)])
+        html_p36 = reader.parallel_page(36)
+        self.assertIn('doc2-variants-panel', html_p36)
+        self.assertIn('doc2-variant-hl', html_p36)
+        self.assertIn('doc2-en-variant-hl', html_p36)
+        self.assertIn('p36-iron-dogs', html_p36)
+
+        # Spread 23 also highlights and renders disputed variants
+        spread_html = translation.panel(23, english_verified=True)
+        self.assertIn('doc2-variants-panel', spread_html)
+        self.assertIn('doc2-variant-hl', spread_html)
+        self.assertIn('p36-iron-dogs', spread_html)
+
+        # Selecting an alternative option updates both parallel page 36 and spread 23
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'book_edits.json'
+            spread_edits_p = Path(tmp) / 'spread_edits.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(translation, 'EDITS_FILE', spread_edits_p):
+                ok, _ = book_document.apply_variant_choice('p36-iron-dogs', 'в мешке на железных таганах')
+                self.assertTrue(ok)
+                updated_p36 = reader.parallel_page(36)
+                self.assertIn('в мешке на железных таганах', updated_p36)
+                self.assertIn('✓2', updated_p36)
+                updated_s23 = translation.panel(23, english_verified=True)
+                self.assertIn('в мешке на железных таганах', updated_s23)
+
+                # Custom variant via HTTP POST on /parallel-variant/36
+                with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                    srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                    t = threading.Thread(target=srv.serve_forever, daemon=True)
+                    t.start()
+                    base_url = f'http://127.0.0.1:{srv.server_port}'
+                    try:
+                        payload = urllib.parse.urlencode({
+                            'variant_id': 'p36-iron-dogs',
+                            'action': 'custom',
+                            'custom_text': 'в мешке на чугунных печных подставках',
+                        }).encode('utf-8')
+                        req = urllib.request.Request(f'{base_url}/parallel-variant/36', data=payload, method='POST')
+                        req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                        with urllib.request.urlopen(req) as resp:
+                            body = resp.read().decode('utf-8')
+                            self.assertEqual(resp.status, 200)
+                            self.assertIn('в мешке на чугунных печных подставках', body)
+                            self.assertIn('Выбранный вариант перевода подставлен в текст и сохранён.', body)
+                    finally:
+                        srv.shutdown()
+                        srv.server_close()
+                        t.join()
 
 
 if __name__ == '__main__':
