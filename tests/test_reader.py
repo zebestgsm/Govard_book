@@ -1858,5 +1858,127 @@ class TranslationTests(unittest.TestCase):
             self.assertIn(f'/translation-history/{number}',html)
 
 
+class EpubExportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import export_epub
+        cls.export_epub = export_epub
+        cls.epub_bytes = export_epub.build_epub_bytes()
+
+    def test_ocf_structure_and_strict_xml_validity(self):
+        import io
+        import zipfile
+        import xml.etree.ElementTree as ET
+        with zipfile.ZipFile(io.BytesIO(self.epub_bytes)) as zf:
+            names = zf.namelist()
+            self.assertEqual(names[0], 'mimetype')
+            self.assertEqual(zf.getinfo('mimetype').compress_type, zipfile.ZIP_STORED)
+            self.assertEqual(zf.read('mimetype'), b'application/epub+zip')
+            self.assertIn('META-INF/container.xml', names)
+            self.assertIn('OEBPS/content.opf', names)
+            self.assertIn('OEBPS/nav.xhtml', names)
+            self.assertIn('OEBPS/toc.ncx', names)
+            xhtml_chapters = [n for n in names if n.startswith('OEBPS/') and n.endswith('.xhtml') and n != 'OEBPS/nav.xhtml']
+            self.assertEqual(len(xhtml_chapters), 20)
+            for nm in names:
+                if nm.endswith(('.xhtml', '.opf', '.ncx', '.xml')):
+                    ET.fromstring(zf.read(nm))
+
+    def test_no_broken_links_duplicate_ids_tabs_or_running_heads(self):
+        import io
+        import re
+        import zipfile
+        from collections import Counter
+        with zipfile.ZipFile(io.BytesIO(self.epub_bytes)) as zf:
+            file_ids = {}
+            file_texts = {}
+            for nm in zf.namelist():
+                if nm.startswith('OEBPS/') and nm.endswith('.xhtml'):
+                    short = nm[len('OEBPS/'):]
+                    raw = zf.read(nm).decode('utf-8')
+                    file_texts[short] = raw
+                    ids = re.findall(r'\bid="([^"]+)"', raw)
+                    dups = [k for k, v in Counter(ids).items() if v > 1]
+                    self.assertEqual(dups, [], f'Duplicate XML IDs in {short}: {dups}')
+                    file_ids[short] = set(ids)
+                    self.assertNotIn('\t', raw, f'Tab leaked into {short}')
+                    self.assertNotIn('running-head', raw, f'Running head leaked into {short}')
+                    self.assertNotIn('scan-fold-word', raw, f'Scan fold class leaked into {short}')
+            for short, raw in file_texts.items():
+                for href in re.findall(r'\bhref="([^"]+)"', raw):
+                    if href.startswith(('http://', 'https://', 'styles.css')):
+                        continue
+                    if '#' in href:
+                        target_file, frag = href.split('#', 1)
+                        target_file = target_file or short
+                        self.assertIn(target_file, file_ids, f'Missing target file {href} in {short}')
+                        self.assertIn(frag, file_ids[target_file], f'Missing anchor {href} in {short}')
+                    else:
+                        self.assertIn(href, file_ids, f'Missing target file {href} in {short}')
+
+    def test_sentences_stitched_across_pages_and_footnotes_merged(self):
+        import io
+        import re
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(self.epub_bytes)) as zf:
+            ed_intro = re.sub(r'<[^>]+>', '', zf.read('OEBPS/02-editors-introduction.xhtml').decode('utf-8'))
+            self.assertIn('succeeding to the estate of his father', ed_intro)
+            self.assertIn('work well done when he had once inspected', ed_intro)
+
+            tables_ch = zf.read('OEBPS/18-tables.xhtml').decode('utf-8')
+            self.assertIn('<table class="epub-table">', tables_ch)
+            tables_plain = re.sub(r'<[^>]+>', '', tables_ch)
+            self.assertIn('George Smith, late keeper of Tothill-fields', tables_plain)
+
+            notes_ch = zf.read('OEBPS/19-notes.xhtml').decode('utf-8')
+            self.assertIn('href="07-section-3.xhtml#page-37"', notes_ch)
+            self.assertIn('href="18-tables.xhtml#page-289"', notes_ch)
+            notes_plain = re.sub(r'<[^>]+>', '', notes_ch)
+            self.assertIn('At the same time reasonable standards', notes_plain)
+
+            venice_ch = zf.read('OEBPS/12-quarantine-venice.xhtml').decode('utf-8')
+            self.assertIn('Tunisian privateer', venice_ch)
+
+            penitentiary_ch = zf.read('OEBPS/16-penitentiary-houses.xhtml').decode('utf-8')
+            self.assertIn('Blackstone and Eden.', penitentiary_ch)
+            self.assertIn('As I have formerly published, in a table', penitentiary_ch)
+
+            conclusion_ch = re.sub(r'<[^>]+>', '', zf.read('OEBPS/17-conclusion.xhtml').decode('utf-8'))
+            self.assertIn('consider that by the proposed dietary', conclusion_ch)
+
+            sec4_ch = zf.read('OEBPS/08-section-4.xhtml').decode('utf-8')
+            self.assertIn('Pages 86–87 are absent from the current scan set.', sec4_ch)
+
+    def test_user_edits_flow_into_epub_and_http_download_works(self):
+        import io
+        import zipfile
+        custom_edits = {'spreads': {'5': {'segments': {'s2': 'CUSTOM_EPUB_EDIT_MARKER paragraph.'}}}}
+        custom_epub = self.export_epub.build_epub_bytes(edits=custom_edits, rules_all={})
+        with zipfile.ZipFile(io.BytesIO(custom_epub)) as zf:
+            ch3 = zf.read('OEBPS/03-editors-note.xhtml').decode('utf-8')
+            self.assertIn('CUSTOM_EPUB_EDIT_MARKER paragraph.', ch3)
+
+        spread_html = reader.reader_page(1)
+        self.assertIn('href="/export/epub"', spread_html)
+        parallel_html = reader.parallel_page(1)
+        self.assertIn('href="/export/epub"', parallel_html)
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/export/epub') as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get('Content-Type'), 'application/epub+zip')
+                    self.assertIn('John_Howard_The_State_of_the_Prisons_EN.epub', resp.headers.get('Content-Disposition', ''))
+                    payload = resp.read()
+                    self.assertTrue(payload.startswith(b'PK'))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join()
+
+
 if __name__ == '__main__':
     unittest.main()
