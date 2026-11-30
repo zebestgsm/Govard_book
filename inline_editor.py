@@ -501,7 +501,7 @@ def render_verified_block(value, spread, segment_id, query):
             output.append('<span class="restored-heading">' + text_html(chunk) + '</span>')
         elif ((spread == 102 and segment_id == 's4' and chunk.startswith('that want of care respecting them'))
               or (spread == 110 and segment_id == 's3' and chunk.startswith('Before this rigorous law'))
-              or (spread == 112 and segment_id == 's0' and chunk.startswith(('habit of idleness', '“In all manufacturing towns', '“A county magistrate said')))
+              or (spread == 112 and segment_id in ('s0', 's1', 's2') and chunk.lstrip('\u2003 ').startswith(('habit of idleness', '“In all manufacturing towns', '“A county magistrate said')))
               or (spread == 113 and segment_id == 's5' and chunk.startswith('skeleton with light chains'))
               or (spread == 122 and ((segment_id == 's2' and chunk.startswith('When any felon was here')) or (segment_id == 's4' and chunk.startswith(('not, then before his face', 'If it was a horse')))))
               or (spread == 124 and ((segment_id == 's1' and chunk.startswith('“By a letter dated 14 October')) or (segment_id == 's7' and chunk.startswith('of spinning, at which employment'))))):

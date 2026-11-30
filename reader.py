@@ -403,7 +403,7 @@ STYLE = '''
 .spread-19 p[data-edit-id="s2"] .verified-paragraph,.spread-19 p[data-edit-id="s3"] .verified-paragraph:first-child,.spread-19 p[data-edit-id="s6"] .verified-paragraph:last-child,.spread-19 p[data-edit-id="s7"] .verified-paragraph:first-child{display:inline;margin:0}
 .spread-19 p[data-edit-id="s3"]::before,.spread-19 p[data-edit-id="s7"]::before{content:" "}
 .spread-19 p[data-edit-id="s6"] .verified-paragraph:first-child{display:block;margin:0}
-.spread-25 .footnote-continuation{white-space:pre-line}
+.spread-25 .footnote-continuation{white-space:pre-line}.footnote-continuation~.footnote-continuation{border-top:0;margin-top:.4em;padding-top:0}
 .spread-137 .previous-page-note::before{content:"Сноска 3 · продолжение с предыдущего разворота";display:block;font:600 10px/1.4 Arial,sans-serif;color:var(--green);margin-bottom:.45em}.spread-137 .long-note-part{display:block;font-size:.78em;line-height:1.5;margin:.6em 0;white-space:pre-line}
 /* The printed Rotterdam dietary regulation is one note with a small table. */
 .spread-33 .diet-regulation{white-space:pre-line}.spread-33 .beer-allowance{font:inherit;white-space:normal;margin:.5em 0}.spread-33 .beer-allowance .restored-row{grid-template-columns:minmax(0,1fr) minmax(2.6em,.12fr)}.spread-33 .beer-allowance .restored-cell:last-child{text-align:right}

@@ -1305,6 +1305,12 @@ class SequentialProofreadTests(unittest.TestCase):
         self.assertIn('footnote-continuation', h112)
         self.assertIn('Oxford Castle prisoners', h112)
         self.assertIn('1782. 25 Dec.\t25\t31', s112['s4'])
+        # Moving the continued footnote into s2 via user edits keeps small footnote styling.
+        moved = {'spreads': {'112': {'segments': {'s0': s112['s0'].split('\n\nhabit of idleness')[0],
+                                                  's2': 'habit of idleness' + s112['s0'].split('\n\nhabit of idleness')[1].replace('\n\n', '\n\u2003')},
+                                     'history': []}}}
+        h112_moved, _ = reader.segment_state(112, moved)
+        self.assertIn('<p data-edit-id="s2"><span class="book-footnote verified-footnote footnote-continuation">habit of idleness', h112_moved)
 
     def test_spreads_113_to_115_headings_and_notes(self):
         h113, s113 = reader.segment_state(113)
