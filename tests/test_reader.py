@@ -844,6 +844,72 @@ assert.equal(elements['text-size-value'].textContent,'110%');
             self.assertNotIn('☑ OCR', reader.quality_label(number))
             self.assertIn('verified-prose-page', reader.segment_state(number)[0])
 
+    def test_tables_145_to_155_formatting_and_roundtrip(self):
+        from html.parser import HTMLParser
+
+        class TextCapture(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.key = None; self.depth = 0; self.data = {}
+            def handle_starttag(self, tag, attrs):
+                if self.key is not None:
+                    self.depth += 1
+                elif 'data-edit-id' in dict(attrs):
+                    self.key = dict(attrs)['data-edit-id']; self.data[self.key] = ''; self.depth = 0
+            def handle_data(self, value):
+                if self.key is not None:
+                    self.data[self.key] += value
+            def handle_endtag(self, tag):
+                if self.key is not None:
+                    if self.depth:
+                        self.depth -= 1
+                    else:
+                        self.key = None
+
+        self.assertIn('repeat(var(--numeric-cols),minmax(0,1fr))', reader.STYLE)
+        for number in range(145, 156):
+            html, segs = reader.segment_state(number)
+            self.assertNotIn('<pre class="ocr-table"', html)
+            cap = TextCapture(); cap.feed(html)
+            self.assertEqual(cap.data, segs)
+            parallel_html = self.request('/parallel/' + str(number))[1]
+            self.assertNotIn('<pre class="ocr-table"', parallel_html)
+
+        html147, _ = reader.segment_state(147)
+        self.assertIn('compact-summary-table has-header', html147)
+        self.assertIn('<span class="restored-table statistical-table" role="table"', html147)
+        self.assertIn('total-row', html147)
+
+        html148, _ = reader.segment_state(148)
+        self.assertNotIn('fee-table', html148)
+        self.assertIn('<span class="restored-heading">TABLE II</span>', html148)
+        self.assertIn('<span class="restored-heading">TABLE III</span>', html148)
+
+        html149, _ = reader.segment_state(149)
+        self.assertNotIn('fee-table', html149)
+        self.assertIn('and-cell', html149)
+        self.assertIn('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span><span class="restored-cell" role="cell">\t208</span>', html149)
+
+        html150, _ = reader.segment_state(150)
+        self.assertNotIn('fee-table', html150)
+        self.assertEqual(html150.count('circuit-heading'), 8)
+        self.assertIn('book-list', html150)
+
+        html151, _ = reader.segment_state(151)
+        self.assertIn('restored-table fee-table has-header', html151)
+        self.assertIn('footnote-fee-table', html151)
+        self.assertIn('footnote-citation', html151)
+        self.assertIn('restored-table statistical-table has-header', html151)
+
+        html152, _ = reader.segment_state(152)
+        self.assertIn('offences-table has-header', html152)
+        self.assertIn('transport-summary-table', html152)
+        self.assertIn('writing-mode:vertical-rl', reader.STYLE)
+
+        html153, _ = reader.segment_state(153)
+        self.assertIn('s153-source', html153)
+        self.assertIn('s153-footnote', html153)
+        self.assertIn('href="#footnote-153-s1-1"', html153)
+
     def test_scan_replacement_and_quality_decision(self):
         self.assertIn('скан повёрнут', self.request('/spread/14')[1])
         self.assertEqual(self.form('/scan-action/14', {'action':'dismiss-scan'})[0], 200)

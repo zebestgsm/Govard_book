@@ -54,12 +54,12 @@ TABLE_META = {
     (116, 's2'): ('Berkeley bridewell returns and prisoners', 'mixed'),
     (128, 's3'): ('Carnarvon prisoners by visit date', 'mixed'),
     (136, 's1'): ('Convicts in the hulks in 1788', 'mixed'),
-    (148, 's1'): ('Table I (continued) and Table II — Ireland, 1787–1788', 'fee'),
-    (148, 's3'): ('Table III — England and Wales, 1787–1788 (part)', 'fee'),
-    (149, 's1'): ('Table III — England and Wales, continued', 'fee'),
-    (149, 's3'): ('Table III — totals and London prisons, 1788', 'fee'),
-    (150, 's2'): ('Table IV — convicts ordered for transportation, 1769–1776', 'fee'),
-    (150, 's5'): ('Table IV — convicts ordered for transportation, continued', 'fee'),
+    (148, 's1'): ('Table I (continued) and Table II — Ireland, 1787–1788', 'statistical'),
+    (148, 's3'): ('Table III — England and Wales, 1787–1788 (part)', 'statistical'),
+    (149, 's1'): ('Table III — England and Wales, continued', 'statistical'),
+    (149, 's3'): ('Table III — totals and London prisons, 1788', 'statistical'),
+    (150, 's2'): ('Table IV — convicts ordered for transportation, 1769–1776', 'statistical'),
+    (150, 's5'): ('Table IV — convicts ordered for transportation, continued', 'statistical'),
 }
 
 # Publisher imprint on the final scan: verified against the original image.
@@ -404,13 +404,28 @@ def render_verified_block(value, spread, segment_id, query):
                 # is absent. Empty visual cells carry no text, so editing and
                 # history keep the original tab-separated value intact.
                 column_count = max(len(line.rstrip('\n').split('\t')) for line in table_lines)
+                table_has_header = has_header
+                if 145 <= spread <= 150 and table_lines[0].startswith('From foregoing'):
+                    table_has_header = False
+                insert_and_gap = (spread == 149 and column_count == 8
+                                  and any('\tAnd\t' in ln for ln in table_lines))
                 for index, line in enumerate(table_lines):
                     ending = '\n' if line.endswith('\n') else ''
                     row = line[:-1] if ending else line
                     cells = row.split('\t')
-                    role = 'columnheader' if index == 0 and has_header else 'cell'
-                    rows.append('<span class="restored-row" role="row" style="--numeric-cols:' + str(column_count-1) + '">')
+                    role = 'columnheader' if index == 0 and table_has_header else 'cell'
+                    first_label = cells[0].strip().lower()
+                    is_total = (145 <= spread <= 152 and bool(first_label)
+                                and (first_label in ('total', 'great total', 'grand total', 'total transports')
+                                     or first_label.startswith(('total ', 'total ('))
+                                     or first_label.endswith(' total')))
+                    row_cls = 'restored-row' + (' total-row' if is_total else '')
+                    rows.append('<span class="' + row_cls + '" role="row" style="--numeric-cols:' + str(column_count-1) + '">')
+                    inserted_gap = False
                     for cell_index, cell in enumerate(cells):
+                        if insert_and_gap and len(cells) == 7 and cell_index == 4:
+                            rows.append('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span>')
+                            inserted_gap = True
                         cell_text = ('\t' if cell_index else '') + cell
                         # On these dated lists the printed repetition mark and
                         # the count occupy separate positions within the cell.
@@ -422,11 +437,15 @@ def render_verified_block(value, spread, segment_id, query):
                                        + '</span><span class="count-number">' + text_html(match.group(3) + match.group(4)) + '</span>')
                         else:
                             content = text_html(cell_text)
-                        rows.append('<span class="restored-cell' + (' count-cell' if match else '') + '" role="' + role + '">' + content + '</span>')
-                    rows.extend('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span>' for _ in range(column_count - len(cells)))
+                        extra_cls = (' count-cell' if match else '') + (' and-cell' if insert_and_gap and cell_index == 4 and cell == 'And' else '')
+                        rows.append('<span class="restored-cell' + extra_cls + '" role="' + role + '">' + content + '</span>')
+                    missing = column_count - len(cells) - (1 if inserted_gap else 0)
+                    rows.extend('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span>' for _ in range(max(0, missing)))
                     rows.append('</span>' + ending)
                 table_class = {'fee': 'fee-table', 'mixed': 'mixed-table', 'statistical': 'statistical-table', 'diet': 'diet-table'}.get(table_kind, 'fee-table')
-                output.append('<span class="restored-table ' + table_class + (' has-header' if has_header else '') + '" role="table" aria-label="' + label + '">' + ''.join(rows) + '</span>')
+                if spread in (147, 149) and column_count == 3 and table_kind == 'statistical':
+                    table_class += ' compact-summary-table'
+                output.append('<span class="restored-table ' + table_class + (' has-header' if table_has_header else '') + '" role="table" aria-label="' + label + '">' + ''.join(rows) + '</span>')
                 table_lines.clear()
             for line in chunk.splitlines(keepends=True):
                 if '\t' in line:
@@ -437,6 +456,17 @@ def render_verified_block(value, spread, segment_id, query):
                     prose_lines.append(line)
             flush_table()
             flush_prose()
+        elif spread == 148 and chunk in ('TABLE II', 'TABLE III'):
+            output.append('<span class="restored-heading">' + text_html(chunk) + '</span>')
+        elif spread == 150 and chunk.lstrip('\u2003 ') in (
+                'HOME CIRCUIT', 'NORFOLK CIRCUIT', 'MIDLAND CIRCUIT', 'NORTHERN CIRCUIT',
+                'NORTHERN CIRCUIT—continued', 'WESTERN CIRCUIT', 'OXFORD CIRCUIT', 'CHESHIRE AND WALES'):
+            lead_len = len(chunk) - len(chunk.lstrip('\u2003 '))
+            lead_html = ('<span class="heading-indent">' + text_html(chunk[:lead_len]) + '</span>'
+                         if lead_len else '')
+            output.append('<span class="restored-heading circuit-heading">' + lead_html + text_html(chunk[lead_len:]) + '</span>')
+        elif spread == 150 and segment_id == 's2' and chunk.startswith('(1) '):
+            output.append('<span class="book-list">' + text_html(chunk) + '</span>')
         elif ((spread in (155, 156) and segment_id == 's2' and chunk in ('NOTE C.—CONVICTS', 'NOTE D.—TRANSPORTATION AND THE HULKS'))
               or (spread == 155 and segment_id == 's6' and chunk in ('NOTE E.—PENITENTIARY HOUSES', 'NOTE F.—EXECUTIONS IN ENGLAND'))):
             output.append('<span class="restored-heading">' + text_html(chunk) + '</span>')
@@ -670,11 +700,16 @@ class SegmentRenderer(HTMLParser):
                 # direct edits, history and existing segment IDs still work.
                 chunks = []
                 in_table = False
+                table_has_header = False
+                table_row_index = 0
                 notes_open = False
                 note_prefix = 'footnote-151-s2-'
                 note_starts = {'1 The Clerks of Assize': '1', '2 “We present': '2'}
                 heading_prefix = {'TABLE V': 'TABLE V', 'TABLE VI': 'TABLE VI',
                                   'TABLE VII': 'TABLE VII'}
+                circuit_starts = ('NORFOLK CIRCUIT.', 'MIDLAND CIRCUIT.',
+                                  'OXFORD CIRCUIT.', 'WESTERN CIRCUIT.',
+                                  'NORTHERN CIRCUIT.')
                 for line in value.splitlines(keepends=True):
                     ending = '\n' if line.endswith('\n') else ''
                     row = line[:-1] if ending else line
@@ -692,8 +727,16 @@ class SegmentRenderer(HTMLParser):
                             notes_open = True
                             chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
                             continue
-                        if notes_open:
-                            chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
+                        if notes_open and '\t' not in row:
+                            if in_table:
+                                chunks.append('</span>')
+                                in_table = False
+                            if row.startswith('Report of his Majesty'):
+                                chunks.append('<span class="footnote-citation">'
+                                              + highlight_with_note_refs(row, self.spread, segment_id, self.query)
+                                              + '</span>' + ending)
+                            else:
+                                chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
                             continue
                     if row in heading_prefix:
                         if in_table:
@@ -705,18 +748,47 @@ class SegmentRenderer(HTMLParser):
                     cells = row.split('\t')
                     if len(cells) > 1:
                         if not in_table:
-                            chunks.append('<span class="restored-table" role="table" aria-label="Таблица из книги">')
+                            if notes_open:
+                                table_cls = 'restored-table fee-table footnote-fee-table'
+                                table_has_header = False
+                            elif self.spread == 151 and segment_id == 's2':
+                                table_cls = 'restored-table fee-table has-header'
+                                table_has_header = True
+                            elif len(cells) == 2:
+                                table_cls = 'restored-table fee-table transport-summary-table'
+                                table_has_header = False
+                            elif len(cells) == 11:
+                                table_cls = 'restored-table statistical-table offences-table has-header'
+                                table_has_header = True
+                            else:
+                                table_cls = 'restored-table statistical-table has-header'
+                                table_has_header = True
+                            chunks.append('<span class="' + table_cls + '" role="table" aria-label="Таблица из книги">')
                             in_table = True
-                        chunks.append('<span class="restored-row" role="row" style="--numeric-cols:' + str(len(cells) - 1) + '">')
+                            table_row_index = 0
+                        first_label = cells[0].strip().lower()
+                        is_total = (bool(first_label)
+                                    and (first_label in ('total', 'great total', 'grand total', 'total transports')
+                                         or first_label.startswith(('total ', 'total ('))
+                                         or first_label.endswith(' total')))
+                        is_circuit_start = (self.spread == 151 and segment_id == 's2'
+                                            and cells[0].startswith(circuit_starts))
+                        row_cls = ('restored-row'
+                                   + (' total-row' if is_total else '')
+                                   + (' circuit-group-start' if is_circuit_start else ''))
+                        cell_role = 'columnheader' if table_row_index == 0 and table_has_header else 'cell'
+                        chunks.append('<span class="' + row_cls + '" role="row" style="--numeric-cols:' + str(len(cells) - 1) + '">')
                         for index, cell in enumerate(cells):
-                            chunks.append('<span class="restored-cell" role="cell">' + highlight_with_note_refs(('\t' if index else '') + cell, self.spread, segment_id, self.query) + '</span>')
+                            chunks.append('<span class="restored-cell" role="' + cell_role + '">' + highlight_with_note_refs(('\t' if index else '') + cell, self.spread, segment_id, self.query) + '</span>')
                         chunks.append('</span>' + ending)
+                        table_row_index += 1
                     else:
                         if in_table:
                             chunks.append('</span>')
                             in_table = False
                         if row in ('TABLE VII', 'TABLE VII — continued', 'TABLE VIII', 'THE RESPECTIVE OFFENCES'):
-                            chunks.append('<span class="restored-heading">' + highlight(row, self.query) + '</span>' + ending)
+                            extra_hd = ' subtable-heading' if row == 'THE RESPECTIVE OFFENCES' else ''
+                            chunks.append('<span class="restored-heading' + extra_hd + '">' + highlight(row, self.query) + '</span>' + ending)
                         else:
                             chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
                 if in_table:
@@ -748,14 +820,14 @@ class SegmentRenderer(HTMLParser):
             if self.spread == 153 and segment_id == 's1':
                 # Keep exact textContent (and the stable segment ID) while
                 # setting the source and footnote apart as on the scan.
-                source_marker = '\n\n[From An Account of Lazarettos, p. 259.]'
+                source_match = re.search(r'\n+[\u2003 ]*\[From An Account of Lazarettos, p\. 259\.\]', value)
                 footnote_marker = '\n\n1 Mr. George Smith'
-                if source_marker in value and footnote_marker in value:
-                    source_at = value.index(source_marker)
+                if source_match and footnote_marker in value:
+                    source_at = source_match.start()
                     note_at = value.index(footnote_marker, source_at)
-                    content = (highlight(value[:source_at], self.query)
+                    content = (highlight_with_note_refs(value[:source_at], self.spread, segment_id, self.query)
                                + '<span class="s153-source">' + highlight(value[source_at:note_at], self.query) + '</span>'
-                               + '<span class="s153-footnote">' + highlight(value[note_at:], self.query) + '</span>')
+                               + '<span class="s153-footnote" id="footnote-153-s1-1">' + highlight(value[note_at:], self.query) + '</span>')
             if self.spread == 154 and segment_id == 's5' and value.endswith('At the same'):
                 # The sentence continues at the top of the facing page.
                 content = highlight(value[:-len('At the same')], self.query) + '<span class="book-continuation">' + highlight('At the same', self.query) + '</span>'

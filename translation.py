@@ -139,21 +139,28 @@ def _table_html(chunk, query, index):
     lines = chunk.splitlines()
     widths = [len(line.split('\t')) for line in lines]
     columns = max(widths)
-    statistical = columns >= 8
+    first_cells = [c.strip().lower() for c in lines[0].split('\t')[1:]]
+    is_fee = columns == 4 and set(first_cells) <= {'£', 's.', 'd.', 'ф.', 'ш.', 'п.', 'фунт.', 'шил.', 'пенс.'}
+    statistical = columns >= 4 and not is_fee
     # The statistical translation has a year row followed by category names.
-    header_rows = 2 if statistical and re.search(r'\b1779\b', lines[0]) else 1
+    header_rows = 2 if columns >= 8 and re.search(r'\b1779\b', lines[0]) else (0 if lines[0].startswith(('From foregoing', 'С предыдущ')) else 1)
     css = 'statistical-table' if statistical else 'fee-table'
     rows = []
     for i, line in enumerate(lines):
         cells = line.split('\t')
         header = i < header_rows
         role = 'columnheader' if header else 'cell'
-        row_class = 'restored-row' + (' table-group-header' if header else '')
+        first_label = cells[0].strip().lower() if cells else ''
+        is_total = (not header and bool(first_label)
+                    and (first_label in ('итого', 'всего', 'общий итог', 'великий итог', 'total', 'great total', 'grand total')
+                         or first_label.startswith(('итого ', 'всего ', 'общий итог', 'total '))
+                         or first_label.endswith((' итого', ' total'))))
+        row_class = 'restored-row' + (' table-group-header' if header else '') + (' total-row' if is_total else '')
         rows.append(f'<span class="{row_class}" role="row" style="--numeric-cols:{columns - 1}">')
         for j in range(columns):
             cell = cells[j] if j < len(cells) else ''
             cell_class = 'restored-cell'
-            if statistical and j in (1, 5):
+            if columns >= 8 and j in (1, 5):
                 cell_class += ' group-start'
             rows.append(f'<span class="{cell_class}" role="{role}">{highlight(cell, query)}</span>')
         rows.append('</span>')

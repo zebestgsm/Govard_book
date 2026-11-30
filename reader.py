@@ -487,13 +487,55 @@ STYLE = '''
 @media(max-width:650px){.context-notes{margin:0 16px 14px;padding:9px 12px}}
 .translation-table{margin:.7em 0 1.2em}
 .translation-table.statistical-table{font-size:12px;line-height:1.4}
-.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(8,minmax(0,1fr))}
+.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(var(--numeric-cols),minmax(0,1fr))}
 .translation-table .table-group-header{background:#f3f1e8;font-weight:700}
 .translation-table .group-start{border-left:1px solid #d8d4c8;padding-left:4px}
 .translation-table .restored-cell{padding:4px 2px}
 .footnote-continuation{border-top:1px solid #d8d4c8}
 .footnote-continuation::before{content:"Сноска 1 · продолжение с левой страницы";display:block;font:600 10px/1.4 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--green);margin-bottom:.45em}
-@media(max-width:650px){.translation-panel>.translation-text{padding:20px 16px}.translation-tools{padding:0 16px 14px}.translation-coverage{padding:0 16px 16px}.translation-table.statistical-table{font-size:10px}.translation-table.statistical-table .restored-row{grid-template-columns:minmax(44px,2.2fr) repeat(8,minmax(0,1fr))}.translation-table .restored-cell{padding:3px 1px}}
+@media(max-width:650px){.translation-panel>.translation-text{padding:20px 16px}.translation-tools{padding:0 16px 14px}.translation-coverage{padding:0 16px 16px}.translation-table.statistical-table{font-size:10px}.translation-table.statistical-table .restored-row{grid-template-columns:minmax(44px,2.2fr) repeat(var(--numeric-cols),minmax(0,1fr))}.translation-table .restored-cell{padding:3px 1px}}
+
+/* Spreads 145–155: clean book typography and adaptive grids for Tables I–VIII. */
+.table-spread-page pre.table151-text,.table151-page pre.table151-text{font:16px/1.62 Georgia,serif;background:transparent;padding:0;margin:0;overflow-wrap:break-word}
+.table-spread-page:not(.is-editing) pre.table151-text{white-space:normal}
+.table151-page pre.table151-text,.is-editing.table-spread-page pre.table151-text,.is-editing .table-spread-page pre.table151-text{white-space:pre-wrap}
+.table151-page .restored-table{margin:.2em 0 .35em}
+.restored-table.statistical-table{font:clamp(11.5px,.85vw,13.5px)/1.44 Georgia,serif;margin:.55em 0 1.15em}
+.table151-page .restored-table.statistical-table{margin:.2em 0 .45em}
+.statistical-table .restored-row{grid-template-columns:minmax(105px,2.2fr) repeat(var(--numeric-cols),minmax(0,1fr));column-gap:6px;padding:2px 0;border-bottom:1px solid #efece2;align-items:baseline}
+.statistical-table .restored-row[style="--numeric-cols:2"]{grid-template-columns:minmax(140px,2.2fr) repeat(2,minmax(56px,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:3"]{grid-template-columns:minmax(130px,2.2fr) repeat(3,minmax(54px,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:4"]{grid-template-columns:minmax(120px,1.9fr) repeat(4,minmax(56px,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:7"]{grid-template-columns:minmax(105px,1.75fr) repeat(7,minmax(0,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:8"]{grid-template-columns:minmax(110px,2.25fr) repeat(8,minmax(0,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:8"] .restored-cell:nth-child(6){border-left:1px solid #dcd8ca;padding-left:6px}
+.statistical-table .restored-row[style="--numeric-cols:9"]{grid-template-columns:minmax(82px,1.35fr) repeat(9,minmax(0,1fr))}
+.statistical-table.compact-summary-table{max-width:440px;margin:.75em auto 1.15em}
+.statistical-table.has-header .restored-row:first-child{font-weight:700;border-bottom:1.5px solid #9d998b;align-items:end;padding:4px 0 5px;background:#faf8f0}
+.statistical-table .restored-cell{overflow-wrap:break-word;word-break:normal;padding:2px 3px;font-variant-numeric:tabular-nums}
+.fee-table .restored-cell{font-variant-numeric:tabular-nums}
+.statistical-table .restored-row:not(:first-child):not(.total-row):hover{background:#f5f3e9}
+.restored-row.total-row{border-top:1px solid #8c887a;border-bottom:1.5px solid #8c887a;font-weight:600;padding-top:4px;margin-top:1px;background:#faf8f1}
+.restored-cell.and-cell{text-align:center;font-style:italic;font-weight:400}
+.offences-table .restored-row[style="--numeric-cols:10"]{grid-template-columns:minmax(130px,2.5fr) repeat(10,minmax(0,1fr));column-gap:4px}
+:not(.is-editing) .offences-table.has-header .restored-row:first-child .restored-cell:not(:first-child){writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;justify-self:end;align-self:end;padding:4px 2px;line-height:1.2;max-height:170px;white-space:normal}
+.table-spread-page .restored-heading{margin:1.1em 0 .45em}
+.table-spread-page .circuit-heading{font-size:14px;letter-spacing:.09em;margin:1.15em 0 .35em}
+.subtable-heading{font-size:15px;letter-spacing:.07em}
+:not(.is-editing) .heading-indent{font-size:0}
+.circuit-group-start{border-top:1px solid #dedad0;padding-top:6px}
+.footnote-fee-table{font-size:12.5px;margin:.35em 0 .35em 1.2em;max-width:44em}
+.transport-summary-table{max-width:38em;margin:.25em auto}
+.footnote-citation{display:block;text-align:right;font-style:italic;margin-top:.25em}
+.s153-page .s153-footnote{border-top:1px solid #dedad0;padding-top:.55em;margin-top:.8em}
+.is-editing .restored-heading,.is-editing .footnote-citation{display:inline}
+.parallel-stat-table{table-layout:auto;font-variant-numeric:tabular-nums}
+.parallel-stat-table th,.parallel-stat-table td{padding:5px 7px;overflow-wrap:break-word;word-break:normal}
+.parallel-stat-table th:last-child,.parallel-stat-table td:last-child{width:auto}
+.parallel-stat-table .num-col{text-align:right;white-space:nowrap}
+.parallel-stat-table thead th{border-bottom:1.5px solid #9d998b;background:#faf8f0;vertical-align:bottom}
+.parallel-stat-table tr.total-row td{border-top:1px solid #8c887a;border-bottom:1.5px solid #8c887a;font-weight:600;background:#faf8f1}
+@media(max-width:650px){.statistical-table .restored-row,.statistical-table .restored-row[style]{grid-template-columns:minmax(64px,1.9fr) repeat(var(--numeric-cols),minmax(0,1fr));column-gap:3px}.restored-table.statistical-table{font-size:10.5px}}
 
 '''
 
@@ -757,7 +799,7 @@ def segment_state(number, edits=None, query='', rules=None):
     token = _current_corrections.set(rules)
     try:
         base = render_pages(number, PAGES[number - 1][1], '')
-        if 1 <= number <= 4 or 7 <= number <= 143 or number in (68, 79, 88, 90, 91, 95, 106, 107, 112, 119, 144, 145, 146, 147, 148, 149, 150):
+        if 1 <= number <= 4 or 7 <= number <= 143 or number in (68, 79, 88, 90, 91, 95, 106, 107, 112, 119, 144):
             base = base.replace('<article class="book-page"', '<article class="book-page verified-prose-page spread-' + str(number) + '"')
         if number in INDEX_LINES:
             # The OCR ran the columns together; these pages were transcribed
@@ -770,9 +812,10 @@ def segment_state(number, edits=None, query='', rules=None):
                                     '<div class="book-spread index-spread single-page-spread">', 1)
         if number in (145, 146, 147, 148, 149, 150):
             base = base.replace('<div class="book-spread">', '<div class="book-spread wide-table-spread">', 1)
-        if number in (145, 146, 147, 148, 149, 150):
+            base = base.replace('<article class="book-page"', '<article class="book-page table-spread-page verified-prose-page spread-' + str(number) + '"')
             # Both pages now have restored, scan-checked cells, not raw OCR.
             base = base.replace('<p class="table-warning">Табличная разметка OCR утрачена; строки приведены без восстановления ячеек. Сверяйте со сканом.</p>', '')
+            base = base.replace('<pre class="ocr-table">', '<pre class="table151-text">')
         if number in (5, 6):
             base = base.replace('<article class="book-page"', '<article class="book-page chapter-start-page spread-' + str(number) + '"', 1)
             base = base.replace('</article></div>', '<div class="chapter-start-number">' + ('17' if number == 5 else '19') + '</div></article></div>', 1)
@@ -786,7 +829,7 @@ def segment_state(number, edits=None, query='', rules=None):
         if number in (154, 155):
             base = base.replace('<article class="book-page"', '<article class="book-page verified-prose-page spread-' + str(number) + '"')
             base = base.replace('<p class="table-warning">Табличная разметка OCR утрачена; строки приведены без восстановления ячеек. Сверяйте со сканом.</p>', '')
-        if number in (150, 151, 152):
+        if number in (151, 152):
             base = base.replace('<div class="book-spread">', '<div class="book-spread wide-table-spread">', 1)
             base = base.replace('<article class="book-page"', '<article class="book-page table151-page verified-prose-page spread-' + str(number) + '"')
             base = base.replace('<p class="table-warning">Табличная разметка OCR утрачена; строки приведены без восстановления ячеек. Сверяйте со сканом.</p>', '')
@@ -960,6 +1003,78 @@ def _reader_page(number, query=''):
 {spread_decision}<p id="edit-status" class="edit-status" role="status" aria-live="polite" hidden></p><noscript><p class="notice">Для редактирования прямо в тексте включите JavaScript или используйте <a href="/edit/{number}"><u>замену слов</u></a>.</p></noscript><div class="reader"><section class="panel"><div class="panel-header"><span class="panel-title">Распознанный текст</span><span class="panel-subtitle">{text_status}</span></div><div class="text-size-tools" id="text-size-tools" role="group" aria-label="Размер распознанного текста" hidden><span>Размер текста</span><button class="button" type="button" id="text-size-down" aria-label="Уменьшить размер текста">А−</button><output id="text-size-value" aria-live="polite">100%</output><button class="button" type="button" id="text-size-up" aria-label="Увеличить размер текста">А+</button><button class="button" type="button" id="text-size-reset">Обычный</button></div>{page_notice}<div class="book-text" id="editable-book" data-spread="{number}" lang="en">{paragraphs}</div></section><section class="panel scan-panel" id="original-scan"><div class="panel-header"><span class="panel-title">{source_label}</span><span class="panel-subtitle">{escape(filename) if not replacement else "замена"}</span></div><div class="scan-zoom-toolbar" id="scan-zoom-toolbar" role="group" aria-label="Масштаб скана" hidden><button class="button" type="button" id="scan-zoom-out" aria-label="Уменьшить скан">−</button><output id="scan-zoom-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-zoom-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-zoom-reset">По ширине</button><span class="scan-zoom-hint">Прокручивайте увеличенный скан</span></div><div class="scan-wrap scan-zoom-viewport" id="scan-zoom-viewport" tabindex="0" aria-label="Скан: прокручиваемая область"><a id="scan-zoom-link" href="{image_url}&amp;detail=1" target="_blank" rel="noopener" title="Открыть скан на весь экран рабочей области"><img class="scan-frame scan-zoom-image" id="scan-zoom-image" src="{image_url}" data-detail-src="{image_url}&amp;detail=1" alt="Скан разворота {number}." loading="lazy"></a></div>{scan_controls}<p class="scan-fallback">Нажмите на скан, чтобы открыть его на всю рабочую область · <a href="{image_url}&amp;detail=1" target="_blank" rel="noopener"><u>Открыть скан отдельно ↗</u></a> · <a href="{scan}" target="_blank" rel="noopener"><u>Открыть оригинальный PDF ↗</u></a></p></section></div><section class="scan-fullscreen" id="scan-fullscreen" role="dialog" aria-modal="true" aria-labelledby="scan-fullscreen-title" hidden><div class="scan-fullscreen-bar"><span id="scan-fullscreen-title" class="scan-fullscreen-title">Скан · разворот {number:03}</span><button class="button" type="button" id="scan-fullscreen-out" aria-label="Уменьшить скан">−</button><output id="scan-fullscreen-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-fullscreen-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-fullscreen-fit">Вместить</button><span class="scan-fullscreen-help">Прокручивайте изображение · Esc — закрыть</span><button class="button" type="button" id="scan-fullscreen-close">Закрыть ✕</button></div><div class="scan-fullscreen-view" id="scan-fullscreen-view" tabindex="0" aria-label="Увеличенный скан, прокручиваемая область"><div class="scan-fullscreen-stage"><img id="scan-fullscreen-image" class="scan-fullscreen-image" alt="Скан разворота {number}" draggable="false"></div></div></section>{translation_panel}<nav class="nav bottom-nav" aria-label="Перелистывание в конце"><div class="nav-group">{prev}{next_}</div><a href="#top" class="muted">↑ В начало</a></nav><p class="notice book-note">{text_note} Скан показан рядом для сверки; на узких экранах — ниже. Номера страниц вводной части переведены из римских цифр в арабские; границы по OCR могут быть неточными.</p>'''
     return shell(content, number, query).replace('</body>', inline_editor.SCRIPT + TEXT_SIZE_SCRIPT + SCAN_ZOOM_SCRIPT + '</body>')
 
+def _parallel_render_mixed_block(sub, query, seg_id=None):
+    """Split mixed prose/tab lines into <p> and structured <table class="book-table">."""
+    seg_attr = f' data-seg="{seg_id}"' if seg_id else ''
+    pieces = []
+    prose_buf = []
+    tab_buf = []
+
+    def flush_prose():
+        if not prose_buf:
+            return
+        text_chunk = '\n'.join(prose_buf)
+        prose_buf.clear()
+        h = inline_editor.highlight(text_chunk, query) if query else escape(text_chunk)
+        if '\n' in text_chunk:
+            h = h.replace('\n', '<br>')
+        pieces.append((f'<p{seg_attr}>{h}</p>', text_chunk))
+
+    def flush_tabs():
+        if not tab_buf:
+            return
+        lines = list(tab_buf)
+        tab_buf.clear()
+        col_count = max(len(ln.split('\t')) for ln in lines)
+        first = lines[0]
+        has_hdr = (len(lines) > 1
+                   and not first.startswith(('From foregoing', 'С предыдущ', '“Paid by', '«Уплачено', 'Transported', 'Сослано'))
+                   and (first.startswith(('Place\t', 'Место\t', 'Year\t', 'Год\t', 'Sessions\t', 'Сессии\t',
+                                          'PEACE\t', 'МИР\t', 'Circuit / fee\t', 'Округ', 'London prisons', 'Лондонские'))
+                        or first.startswith('\t1779\t') or first.startswith('\tMurder\t') or first.startswith('\tУбийство\t')
+                        or first.startswith('\t£\t')))
+        insert_and_gap = col_count == 8 and any('\tAnd\t' in ln for ln in lines)
+        thead_html = ''
+        body_rows = []
+        for idx, ln in enumerate(lines):
+            cells = ln.split('\t')
+            if insert_and_gap and len(cells) == 7:
+                cells = cells[:4] + [''] + cells[4:]
+            if len(cells) < col_count:
+                cells = cells + [''] * (col_count - len(cells))
+            cell_htmls = []
+            for c_idx, c in enumerate(cells):
+                h = inline_editor.highlight(c, query) if query else escape(c)
+                cls = ' class="num-col"' if c_idx > 0 and c != 'And' else ''
+                tag = 'th' if idx == 0 and has_hdr else 'td'
+                cell_htmls.append(f'<{tag}{cls}>{h}</{tag}>')
+            if idx == 0 and has_hdr:
+                thead_html = f'<thead><tr>{"".join(cell_htmls)}</tr></thead>'
+            else:
+                lbl = cells[0].strip().lower()
+                is_tot = bool(lbl) and (lbl in ('total', 'great total', 'grand total', 'total transports', 'итого', 'всего', 'общий итог')
+                                        or lbl.startswith(('total ', 'total (', 'итого ', 'всего ', 'общий итог'))
+                                        or lbl.endswith((' total', ' итого')))
+                tr_cls = ' class="total-row"' if is_tot else ''
+                body_rows.append(f'<tr{tr_cls}>{"".join(cell_htmls)}</tr>')
+        raw_chunk = '\n'.join(lines)
+        tbl = f'<div class="table-wrap"{seg_attr}><table class="book-table parallel-stat-table">{thead_html}<tbody>{"".join(body_rows)}</tbody></table></div>'
+        pieces.append((tbl, raw_chunk))
+
+    for line in sub.split('\n'):
+        if not line.strip():
+            continue
+        if '\t' in line:
+            flush_prose()
+            tab_buf.append(line)
+        else:
+            flush_tabs()
+            prose_buf.append(line)
+    flush_tabs()
+    flush_prose()
+    return pieces
+
+
 def parallel_page(number, query=''):
     with _CORRECTIONS_LOCK:
         _, segments = segment_state(number)
@@ -970,7 +1085,7 @@ def parallel_page(number, query=''):
             txt = segments[seg_id]
             if not txt or not txt.strip():
                 continue
-            if seg_id in ('s0', 's1'):
+            if seg_id == 's0' or (seg_id == 's1' and '\t' not in txt):
                 continue
             if heading_line(txt.strip()):
                 continue
@@ -980,23 +1095,8 @@ def parallel_page(number, query=''):
                 for sub in txt.split('\n\n'):
                     if not sub.strip():
                         continue
-                    if '\t' in sub:
-                        rows = []
-                        for line in sub.split('\n'):
-                            if not line.strip():
-                                continue
-                            cells = line.split('\t')
-                            tds = ''.join(f'<td>{(inline_editor.highlight(c, query) if query else escape(c))}</td>' for c in cells)
-                            rows.append(f'<tr>{tds}</tr>')
-                        if rows:
-                            table_html = f'<div class="table-wrap" data-seg="{seg_id}"><table class="book-table"><tbody>{"".join(rows)}</tbody></table></div>'
-                            en_blocks_raw.append((seg_id, table_html, sub))
-                    else:
-                        highlighted = inline_editor.highlight(sub, query) if query else escape(sub)
-                        # сохраняем одиночные переносы внутри абзаца как на скане (Rix / списки)
-                        if '\n' in sub:
-                            highlighted = highlighted.replace('\n', '<br>')
-                        en_blocks_raw.append((seg_id, f'<p data-seg="{seg_id}">{highlighted}</p>', sub))
+                    for html_piece, raw_piece in _parallel_render_mixed_block(sub, query, seg_id):
+                        en_blocks_raw.append((seg_id, html_piece, raw_piece))
             else:
                 highlighted = inline_editor.highlight(txt, query) if query else escape(txt)
                 if '\n' in txt:
@@ -1020,8 +1120,8 @@ def parallel_page(number, query=''):
                     # похоже на заголовок, пропускаем
                     continue
                 if '\t' in para:
-                    h = inline_editor.highlight(para, query) if query else escape(para)
-                    ru_blocks.append(f'<pre class="ocr-table">{h}</pre>')
+                    for html_piece, _ in _parallel_render_mixed_block(para, query):
+                        ru_blocks.append(html_piece)
                 else:
                     h = inline_editor.highlight(para, query) if query else escape(para)
                     ru_blocks.append(f'<p>{h}</p>')
