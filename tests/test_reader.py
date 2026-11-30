@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–30 переведены; разворот 35 ещё не переведён заново: текста быть не должно.
-        self.assertTrue(translation.current_text(30).strip())
-        self.assertEqual(translation.current_text(35), '')
-        self.assertIn('перевод готовится', reader.reader_page(35))
+        # Развороты 1–50 переведены; разворот 55 ещё не переведён заново: текста быть не должно.
+        self.assertTrue(translation.current_text(50).strip())
+        self.assertEqual(translation.current_text(55), '')
+        self.assertIn('перевод готовится', reader.reader_page(55))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2218,6 +2218,46 @@ class Reader2ParallelBookTests(unittest.TestCase):
                         srv.shutdown()
                         srv.server_close()
                         t.join()
+
+    def test_section_4_foreign_prisons_part_1_and_variants(self):
+        import book_document
+        base = book_document.load_base_translations()
+        for p in range(49, 83):
+            self.assertIn(str(p), base)
+            self.assertTrue(base[str(p)])
+        for s in range(31, 51):
+            self.assertTrue(translation.current_text(s).strip())
+
+        # Amsterdam table on page 55 / spread 35 and Russia chapters on pages 72..78
+        html_p55 = reader.parallel_page(55)
+        self.assertIn('288', html_p55)
+        self.assertIn('АМСТЕРДАМ', html_p55)
+
+        html_p72 = reader.parallel_page(72)
+        self.assertIn('РОССИЯ', html_p72)
+        self.assertIn('p72-catherine-nakaz', html_p72)
+        self.assertIn('doc2-variants-panel', html_p72)
+
+        html_p77 = reader.parallel_page(77)
+        self.assertIn('Бутырках', html_p77)
+        self.assertIn('Квас', html_p77)
+
+        spread_45 = translation.panel(45, english_verified=True)
+        self.assertIn('p72-catherine-nakaz', spread_45)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'book_edits.json'
+            spread_edits_p = Path(tmp) / 'spread_edits.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(translation, 'EDITS_FILE', spread_edits_p):
+                nakaz_opt = (
+                    'Не должно сажать в одно место: 1) обвиняемого, против которого суть токмо вероятности; '
+                    '2) изобличённого во преступлении; 3) осуждённого к заключению в темницу в наказание.'
+                )
+                ok, _ = book_document.apply_variant_choice('p72-catherine-nakaz', nakaz_opt)
+                self.assertTrue(ok)
+                self.assertIn('суть токмо вероятности', reader.parallel_page(72))
+                self.assertIn('суть токмо вероятности', translation.panel(45, english_verified=True))
 
 
 if __name__ == '__main__':
