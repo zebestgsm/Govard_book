@@ -2084,7 +2084,7 @@ class Reader2ParallelBookTests(unittest.TestCase):
         self.assertIn('class="doc2-open-book"', html1)
         self.assertIn('class="doc2-page doc2-page-left" lang="en"', html1)
         self.assertIn('class="doc2-page doc2-page-right" lang="ru"', html1)
-        self.assertIn('ПОЛОЖЕНИЕ ТЮРЕМ', html1)
+        self.assertIn('СОСТОЯНИЕ ТЮРЕМ', html1)
 
         html4 = reader.parallel_page(4)
         self.assertIn('42,033', html4)

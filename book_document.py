@@ -107,6 +107,7 @@ class TableCellSpec:
 class TableSpec:
     head_rows: list[list[TableCellSpec]] = field(default_factory=list)
     body_rows: list[list[TableCellSpec]] = field(default_factory=list)
+    has_caption: bool = False
 
 
 @dataclass
@@ -246,7 +247,15 @@ def _parse_table(el: ET.Element) -> tuple[TableSpec, str, str, list[str], list[s
 
     for child in list(el):
         ctag = _local_tag(child)
-        if ctag == 'thead':
+        if ctag == 'caption':
+            c_plain, _, c_fns, c_anc = _extract_inline_en(child)
+            fn_nums.extend(c_fns)
+            anchors.extend(c_anc)
+            clean_cap = ' '.join(c_plain.splitlines()).strip()
+            if clean_cap:
+                spec.has_caption = True
+                tsv_rows.insert(0, clean_cap)
+        elif ctag == 'thead':
             for tr in list(child):
                 if _local_tag(tr) == 'tr':
                     spec.head_rows.append(parse_tr(tr))
@@ -315,9 +324,16 @@ def render_table_from_spec(spec: TableSpec, tsv_text: str, lang: str = 'ru', que
             out_rows.append('<tr>' + ''.join(cells_html) + '</tr>')
         return ''.join(out_rows)
 
+    cap_html = ''
+    if spec.has_caption and lines:
+        cap_val = ' '.join(lines[0]).strip()
+        line_idx = 1
+        if cap_val:
+            cap_html = f'<caption style="caption-side:top;text-align:center;font-style:italic;padding:0 0 6px;color:#3d3a33">{fmt_cell(cap_val)}</caption>'
+
     head_html = f'<thead>{build_rows(spec.head_rows)}</thead>' if spec.head_rows else ''
     body_html = f'<tbody>{build_rows(spec.body_rows)}</tbody>' if spec.body_rows else ''
-    return f'<div class="doc-table-wrap"><table class="epub-table doc-book-table">{head_html}{body_html}</table></div>'
+    return f'<div class="doc-table-wrap"><table class="epub-table doc-book-table">{cap_html}{head_html}{body_html}</table></div>'
 
 
 def _parse_multi_p_div(el: ET.Element) -> tuple[str, str, list[str], list[str]]:
