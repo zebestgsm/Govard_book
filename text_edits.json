@@ -20413,7 +20413,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "keeper of Tothill-fields bridewell,¹ should be exposed to the unhappiness of leaving a wife, or children, or both, without any comfortable provision for their support? This object appears the more desirable, as it may now be hoped that the abolition of the tap, and the allowance of salaries in lieu of the profits which were derived from the sale of liquors, will be the means of engaging people of more credit, and who will pay greater attention to their duty, to undertake the office of gaolers or keepers of prisons. Such persons I have observed to be placed in foreign prisons; and among them, some of their wives take a very active part, looking frequently in upon the prisoners of their own sex, and paying a kind attention to them.\n\n“Should the plan take place, during my life, of establishing a permanent charity, under some such title as that at Philadelphia, viz., “A Society for alleviating the Miseries of Public Prisons,” and annuities be engrafted thereupon for the above-mentioned purpose, I would most readily stand at the bottom of a page as a subscriber of £500; or if such a society shall be constituted within three years after my death, this sum shall be paid out of my estate.”\n\n[From An Account of Lazarettos, p. 259.]\n\n1 Mr. George Smith, who died in 1786, was keeper of Tothill-fields bridewell at my first visit in April 1774; and my many subsequent visits fully convinced me of his integrity and humanity. He was a striking example of a constant, unabated zeal in the discharge of the important trust reposed in him.",
@@ -20428,6 +20428,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:55:18+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:32:39+00:00"
           }
         ],
         "after": {
