@@ -20736,7 +20736,15 @@
         "s5": "EDITOR’S NOTE\t17\nINTRODUCTION\t19\nSECTION\nI. GENERAL VIEW OF DISTRESS IN PRISONS\t1\nII. BAD CUSTOMS IN PRISONS\t11\nIII. PROPOSED IMPROVEMENTS IN THE STRUCTURE AND MANAGEMENT OF PRISONS\t19\nIV. AN ACCOUNT OF FOREIGN PRISONS\t46\nV. PRISONERS OF WAR IN ENGLAND\t142\nVI. SCOTCH AND IRISH PRISONS\t147\nVII. A PARTICULAR ACCOUNT OF ENGLISH PRISONS\t157\nLondon, Home Circuit, Norfolk Circuit, Midland Circuit, Oxford Circuit, Western Circuit, Northern Circuit, Chester Circuit, North Wales Circuit, South Wales Circuit\nQUARANTINE IN VENICE (From An Account of Lazarettos)\t244\nREMARKS ON CHARTER SCHOOLS (From An Account of Lazarettos)\t246\nHULKS ON THE THAMES\t252\nTHE HULK AT PLYMOUTH\t254\nTHE HULK AT GOSPORT\t255\nTHE HULKS NEAR PORTSMOUTH\t255\nREMARKS ON THE GAOL-FEVER\t258\nREMARKS ON PENITENTIARY HOUSES\t260\nCONCLUSION (To The State of the Prisons)\t267\nCONCLUSION (To the Account of Lazarettos)\t268\nTABLES\t276\nNOTES\t293\nINDEX\t299"
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:43:28+00:00"
+          }
+        ]
+      }
     },
     "165": {
       "segments": {
