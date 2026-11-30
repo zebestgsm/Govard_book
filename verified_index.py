@@ -185,7 +185,7 @@ INDEX_LINES = {
             'Children of malefactors taken care',
             'of, 55',
             'Circuit, Home, 188-97; Norfolk',
-            '198-202; Midland, 203-7; 0xford',
+            '198-202; Midland, 203-7; Oxford',
         ),
         1: (
             '208-18; Western, 219-28; North',
@@ -318,7 +318,7 @@ INDEX_LINES = {
             'corn, 108; grinding spectacles',
             '106; hemp-dressing, 175, 180, 207',
             'keeping silk-worms, 86; labourers',
-            '83, 86, 99, 104, 139; logw0od',
+            '83, 86, 99, 104, 139; logwood',
             'cutting and rasping, 48, 49, 55',
             '56, 64, 66, 86; making cabbage-',
             'nets, 221; candlewick, 237; cotton',

@@ -834,7 +834,7 @@ def build_epub_bytes(edits: dict | None = None, rules_all: dict | None = None) -
                 if isinstance(child, DomNode) and child.tag == 'header':
                     continue
                 if isinstance(child, DomNode):
-                    txt = child.text().strip()
+                    txt = child.text().strip().replace('INTRO-\nDUCTION', 'INTRODUCTION')
                     if txt:
                         for para in txt.split('\n\n'):
                             p_lines = '<br/>'.join(escape(ln.lstrip('\u2003 ').strip()) for ln in para.splitlines() if ln.strip())
@@ -976,7 +976,18 @@ def build_epub_bytes(edits: dict | None = None, rules_all: dict | None = None) -
                     lvl = 1 if plain_h.upper().startswith(('SECTION ', 'NOTES')) or plain_h in ('CONCLUSION', 'REMARKS ON PENITENTIARY HOUSES', 'HULKS ON THE THAMES') else 2
                     if 'circuit-heading' in sub_cls or 's153-subtitle' in sub_cls or 'subtable-heading' in sub_cls:
                         lvl = 3
-                    chapter_blocks[cur_ch].append(Heading(level=lvl, xhtml=_inline_xhtml(ch, note_links, emitted_refs, cur_ch).strip(), plain=plain_h))
+                    xh_full = _inline_xhtml(ch, note_links, emitted_refs, cur_ch).strip()
+                    if '\n' in plain_h:
+                        p_lines = plain_h.split('\n')
+                        x_lines = xh_full.split('\n')
+                        if len(p_lines) >= 2 and len(p_lines[1].strip()) > 80:
+                            chapter_blocks[cur_ch].append(Heading(level=3, xhtml=x_lines[0].strip(), plain=p_lines[0].strip()))
+                            for x_tail, p_tail in zip(x_lines[1:], p_lines[1:]):
+                                p_obj = _make_paragraph(x_tail, p_tail)
+                                if p_obj:
+                                    chapter_blocks[cur_ch].append(p_obj)
+                            continue
+                    chapter_blocks[cur_ch].append(Heading(level=lvl, xhtml=xh_full, plain=plain_h))
                     continue
 
                 if 's153-reference' in sub_cls:
