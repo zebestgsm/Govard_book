@@ -413,7 +413,7 @@
         }
       },
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "NOTES",
           "s1": "In this process three main periods can be The first,from the time of Howard's appeara reformer until 1835 may be called the peric Endeavour;the second,from 1835 to 1877 tha Supervision;the third,from 1877 to the pres of National Administration.",
@@ -436,6 +436,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:55:18+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:39:25+00:00"
           }
         ],
         "after": {
