@@ -20457,7 +20457,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "NOTES",
           "s1": "the last century,and efforts have been made reasonable prison industries （in spite of the tra but still oakum picking and mailbag stitching pe prisons to some extent have been thrown open to and association between certain grades ofconvict prisons has been instituted,butstill a large number spend fourteen consecutive hours every day alo cells,for months, sometimes for years on end.",
@@ -20476,6 +20476,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:55:18+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:39:55+00:00"
           }
         ],
         "after": {
