@@ -16,6 +16,7 @@ import os
 import re
 from functools import lru_cache
 import inline_editor
+import book_document
 import omission_detection
 import reference_sources
 import translation
@@ -537,6 +538,59 @@ STYLE = '''
 .parallel-stat-table tr.total-row td{border-top:1px solid #8c887a;border-bottom:1.5px solid #8c887a;font-weight:600;background:#faf8f1}
 @media(max-width:650px){.statistical-table .restored-row,.statistical-table .restored-row[style]{grid-template-columns:minmax(64px,1.9fr) repeat(var(--numeric-cols),minmax(0,1fr));column-gap:3px}.restored-table.statistical-table{font-size:10.5px}}
 
+/* Читалка 2.0: двухстраничный книжный разворот (Оригинал EN | Перевод LLM RU) */
+.doc2-progress-card{background:#f7f5ee;border:1px solid #d7d2c5;border-radius:8px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;font:13px/1.45 Arial,sans-serif}
+.doc2-progress-bar{flex:1;min-width:160px;height:8px;background:#e5e1d6;border-radius:999px;overflow:hidden}
+.doc2-progress-fill{height:100%;background:#4a6741;border-radius:999px}
+.doc2-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.doc2-toolbar form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.doc2-open-book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #cfc9bc;border-radius:10px;background:#fffefa;box-shadow:0 10px 28px rgba(45,40,30,.07);overflow:hidden;margin:14px 0 18px}
+.doc2-page{padding:28px clamp(18px,2.4vw,36px) 26px;display:flex;flex-direction:column;min-height:600px;min-width:0}
+.doc2-page-left{border-right:1px solid #d9d3c6;background:linear-gradient(to right,#fffefa 96.5%,#f4f0e5 100%)}
+.doc2-page-right{background:linear-gradient(to left,#fffefa 96.5%,#f4f0e5 100%)}
+@media(max-width:960px){.doc2-open-book{grid-template-columns:minmax(0,1fr)}.doc2-page-left{border-right:0;border-bottom:2px solid #d9d3c6;background:#fffefa}.doc2-page-right{background:#fffefa}}
+.doc2-running-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #e3ded2;padding-bottom:9px;margin-bottom:20px;font:600 11.5px/1.35 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#666258}
+.doc2-running-lang{color:#3f563b;white-space:nowrap}
+.doc2-body{font:16.5px/1.68 Georgia,"Times New Roman",serif;color:#1f1e1b;flex:1;min-width:0}
+.doc2-body h1{font:normal 23px/1.3 Georgia,serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin:.3em 0 .9em;color:#1a1916}
+.doc2-body h2{font:normal 18px/1.35 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:1em 0 .75em;color:#262420}
+.doc2-body h3{font:600 15.5px/1.4 Georgia,serif;text-align:center;margin:.9em 0 .55em}
+.doc2-body p{margin:0 0 .72em;text-indent:1.35em;text-align:left;overflow-wrap:break-word}
+.doc2-block:first-child p,.doc2-heading-block+.doc2-block p,.doc2-body p.fee-subheading,.doc2-body p.note-reference,.doc2-body p.editorial-gap{text-indent:0}
+.doc2-body p.right-note{text-indent:0;text-align:right;font-style:italic}
+.doc2-body p.editorial-gap{padding:10px 12px;background:#fbf4e4;border-left:3px solid #b58d3d;font-size:14.5px}
+.doc2-body .front-box{border:1px solid #cbc4b4;background:#faf7ef;padding:14px 18px;margin:.75em auto;max-width:32em;text-align:center}
+.doc2-body .front-box p{text-indent:0;text-align:center;margin:.25em 0;font-size:15px;letter-spacing:.03em}
+.doc2-body blockquote{margin:.9em 1.1em;padding:.2em .9em;border-left:2px solid #d4cebf;font-size:15.2px;line-height:1.6;color:#2c2a26}
+.doc2-body blockquote p{text-indent:0;margin:0 0 .4em}
+.doc2-body blockquote.verse{font-style:italic;border-left:0;text-align:center}
+.doc2-body .book-list p,.doc2-body .prison-profile p{text-indent:0;margin:0 0 .35em;font-size:15px}
+.doc-section-rule{border:0;border-top:1px solid #dfd9cb;width:36%;margin:1.1em auto}
+.doc-table-wrap{overflow-x:auto;margin:.85em 0 1em}
+.doc-book-table{width:100%;border-collapse:collapse;font:13.5px/1.42 Georgia,serif;font-variant-numeric:tabular-nums}
+.doc-book-table th,.doc-book-table td{padding:5px 7px;border-bottom:1px solid #e6e1d5;text-align:left;vertical-align:top;overflow-wrap:break-word}
+.doc-book-table thead th{border-bottom:1.5px solid #9e998b;background:#faf7ee;font-weight:600;vertical-align:bottom}
+.doc-book-table td.num,.doc-book-table th.num{text-align:right;white-space:nowrap}
+.doc-fn-ref{text-decoration:none;color:#3d5a37;font-weight:600;padding:0 1px}
+.doc-fn-ref:hover{text-decoration:underline}
+.doc2-footnotes{margin-top:22px;padding-top:12px;border-top:1px solid #dcd6c9;font:13.3px/1.52 Georgia,serif;color:#43413b}
+.doc2-footnotes ol{margin:0;padding-left:1.35em}
+.doc2-footnotes li{margin:0 0 .45em;scroll-margin-top:24px}
+.doc2-folio{margin-top:18px;padding-top:8px;text-align:center;font:13px/1 Georgia,serif;color:#7a756a;letter-spacing:.08em}
+.doc2-block{border-radius:4px;transition:background-color .12s ease}
+.doc2-block.is-paired-hover{background:rgba(205,184,118,.18)}
+.doc-untranslated-block{padding:8px 12px;margin:.45em 0;border:1px dashed #cfc9ba;border-radius:6px;background:#faf8f2;color:#746f64;font:13px/1.45 Arial,sans-serif}
+.doc2-empty-leaf{margin:auto 0;padding:28px 22px;text-align:center;border:1px dashed #d5cfc0;border-radius:8px;background:#faf8f1;color:#5e5a50;font:14px/1.6 Arial,sans-serif}
+.doc2-aligned-grid{border:1px solid #cfc9bc;border-radius:10px;background:#fffefa;box-shadow:0 10px 28px rgba(45,40,30,.07);overflow:hidden;margin:14px 0 18px}
+.doc2-aligned-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid #ebe6da}
+.doc2-aligned-cell{padding:12px clamp(16px,2vw,30px);min-width:0}
+.doc2-aligned-cell:first-child{border-right:1px solid #d9d3c6;background:#fffefa}
+.doc2-aligned-cell:last-child{background:#fdfbf5}
+@media(max-width:960px){.doc2-aligned-row{grid-template-columns:minmax(0,1fr)}.doc2-aligned-cell:first-child{border-right:0;border-bottom:1px dashed #e3ded2}}
+.doc2-edit-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid #e7e3d9;align-items:start}
+@media(max-width:860px){.doc2-edit-item{grid-template-columns:minmax(0,1fr)}}
+.doc2-edit-en{font:13.5px/1.55 Georgia,serif;color:#3d3b36;background:#f8f6ef;padding:10px 12px;border-radius:6px;border:1px solid #e4dfd3;white-space:pre-wrap;overflow-wrap:anywhere}
+
 '''
 
 def highlighted(text, query):
@@ -793,15 +847,22 @@ def _active_git_branch():
     return 'main'
 
 
-def shell(content, number=1, query='', active='reader'):
+def shell(content, number=1, query='', active='reader', parallel_target=None):
     branch_name = SYNC.branch if SYNC and getattr(SYNC, 'branch', '') else _active_git_branch()
     gh_base = f'https://github.com/zebestgsm/Govard_book/raw/{quote(branch_name, safe="/-")}'
     gh_epub_url = f'{gh_base}/John_Howard_The_State_of_the_Prisons_EN.epub'
     gh_docx_url = f'{gh_base}/John_Howard_The_State_of_the_Prisons_EN_A4.docx'
-    options = ''.join(f'<option value="{i}"' + (' selected' if i == number else '') + f'>Разворот {i:03}' + (' — ' + escape(scan_dropdown_label(i)) if scan_dropdown_label(i) else '') + '</option>' for i in range(1, len(PAGES) + 1))
+    spread_num = max(1, min(len(PAGES), int(number or 1)))
+    if parallel_target is not None:
+        parallel_href = f'/parallel/{int(parallel_target)}'
+    elif spread_num == 1:
+        parallel_href = '/parallel/1'
+    else:
+        parallel_href = f'/parallel?from_spread={spread_num}'
+    options = ''.join(f'<option value="{i}"' + (' selected' if i == spread_num else '') + f'>Разворот {i:03}' + (' — ' + escape(scan_dropdown_label(i)) if scan_dropdown_label(i) else '') + '</option>' for i in range(1, len(PAGES) + 1))
     return f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The State of the Prisons — электронная книга</title><style>{STYLE}</style></head><body id="top">
 <header class="header"><a href="/" class="logo"><i>✳</i> Howard Archive</a><span class="header-note">ЦИФРОВАЯ КОЛЛЕКЦИЯ &nbsp; / &nbsp; JOHN HOWARD</span><span id="sync-status" role="status" style="font:12px Arial,sans-serif;margin-left:auto">GitHub: проверка сохранения…</span></header>
-<div class="layout"><aside class="sidebar"><span class="eyebrow">Электронная книга</span><h1>The State of<br>the Prisons</h1><div class="author">John Howard</div><hr class="divider"><div class="sidebar-links"><a class="{'current' if active == 'reader' else ''}" href="/spread/{number}">◧ &nbsp; Читать книгу</a><a class="{'current' if active == 'parallel' else ''}" href="/parallel/{number}">◫ &nbsp; Читалка 2.0</a><a class="{'current' if active == 'search' else ''}" href="/search">⌕ &nbsp; Поиск по книге</a><a class="{'current' if active == 'quality' else ''}" href="/quality">⚠ &nbsp; Проверка сканов</a><a class="{'current' if active == 'followup' else ''}" href="/followup">✎ &nbsp; Требуют доработки</a><a id="epub-download-link" href="/export/epub" target="_blank" rel="noopener">⬇ &nbsp; Скачать EPUB</a><a id="docx-download-link" href="/export/docx" target="_blank" rel="noopener">🖨 &nbsp; Скачать DOCX (A4)</a></div><hr class="divider"><form action="/search" method="get"><label class="label" for="query">Поиск по тексту</label><input class="input" id="query" name="q" type="search" placeholder="Слово в книге или переводе…" value="{escape(query, quote=True)}" maxlength="200"><button class="button primary" type="submit">Найти</button></form><hr class="divider"><form action="/go" method="get"><label class="label" for="spread">Перейти к развороту</label><select id="spread" name="spread">{options}</select><button class="button" type="submit">Открыть</button></form><p class="small">Каждый разворот соответствует одному исходному PDF-файлу.</p></aside><main class="content"><div id="epub-iframe-helper" hidden style="background:#eef4ec;border:1px solid #8fa389;border-radius:8px;padding:14px 16px;margin-bottom:18px;font:13px/1.55 Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><strong id="epub-helper-title">⬇ Прямая ссылка на скачивание</strong><button type="button" class="button" id="epub-helper-close" style="padding:4px 9px">✕</button></div><p style="margin:0 0 8px;color:#3b3b35">Если загрузка не началась автоматически, скопируйте прямую ссылку ниже и вставьте её в адресную строку новой вкладки браузера:</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="epub-direct-url" class="input" type="text" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12px;padding:8px 10px" value="{escape(gh_epub_url, quote=True)}"><button type="button" class="button primary" id="epub-copy-url">Скопировать ссылку</button></div></div>{content}</main></div><script>
+<div class="layout"><aside class="sidebar"><span class="eyebrow">Электронная книга</span><h1>The State of<br>the Prisons</h1><div class="author">John Howard</div><hr class="divider"><div class="sidebar-links"><a class="{'current' if active == 'reader' else ''}" href="/spread/{spread_num}">◧ &nbsp; Читать книгу</a><a class="{'current' if active == 'parallel' else ''}" href="{parallel_href}">◫ &nbsp; Читалка 2.0</a><a class="{'current' if active == 'search' else ''}" href="/search">⌕ &nbsp; Поиск по книге</a><a class="{'current' if active == 'quality' else ''}" href="/quality">⚠ &nbsp; Проверка сканов</a><a class="{'current' if active == 'followup' else ''}" href="/followup">✎ &nbsp; Требуют доработки</a><a id="epub-download-link" href="/export/epub" target="_blank" rel="noopener">⬇ &nbsp; Скачать EPUB</a><a id="docx-download-link" href="/export/docx" target="_blank" rel="noopener">🖨 &nbsp; Скачать DOCX (A4)</a></div><hr class="divider"><form action="/search" method="get"><label class="label" for="query">Поиск по тексту</label><input class="input" id="query" name="q" type="search" placeholder="Слово в книге или переводе…" value="{escape(query, quote=True)}" maxlength="200"><button class="button primary" type="submit">Найти</button></form><hr class="divider"><form action="/go" method="get"><label class="label" for="spread">Перейти к развороту</label><select id="spread" name="spread">{options}</select><button class="button" type="submit">Открыть</button></form><p class="small">Каждый разворот соответствует одному исходному PDF-файлу.</p></aside><main class="content"><div id="epub-iframe-helper" hidden style="background:#eef4ec;border:1px solid #8fa389;border-radius:8px;padding:14px 16px;margin-bottom:18px;font:13px/1.55 Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><strong id="epub-helper-title">⬇ Прямая ссылка на скачивание</strong><button type="button" class="button" id="epub-helper-close" style="padding:4px 9px">✕</button></div><p style="margin:0 0 8px;color:#3b3b35">Если загрузка не началась автоматически, скопируйте прямую ссылку ниже и вставьте её в адресную строку новой вкладки браузера:</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="epub-direct-url" class="input" type="text" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12px;padding:8px 10px" value="{escape(gh_epub_url, quote=True)}"><button type="button" class="button primary" id="epub-copy-url">Скопировать ссылку</button></div></div>{content}</main></div><script>
 (function(){{const el=document.getElementById('sync-status'); async function update(){{try{{const r=await fetch('/api/sync-status',{{cache:'no-store'}});const d=await r.json();el.textContent=({{saved:'GitHub: сохранено',pending:'GitHub: ожидает сохранения',syncing:'GitHub: сохранение…',error:'GitHub: ошибка отправки, повторяем',disabled:'GitHub: автосохранение не включено'}})[d.state]||'GitHub: состояние неизвестно';el.style.color=d.state==='error'?'#a22':'';}}catch(e){{el.textContent='GitHub: нет связи с читалкой';el.style.color='#a22';}}}}update();setInterval(update,3000);
 const dl=document.getElementById('epub-download-link'),dlDocx=document.getElementById('docx-download-link'),box=document.getElementById('epub-iframe-helper'),ttl=document.getElementById('epub-helper-title'),inp=document.getElementById('epub-direct-url'),cp=document.getElementById('epub-copy-url'),cl=document.getElementById('epub-helper-close');
 const ghUrl={json.dumps(gh_epub_url)},ghDocxUrl={json.dumps(gh_docx_url)};
@@ -1097,106 +1158,321 @@ def _parallel_render_mixed_block(sub, query, seg_id=None):
     return pieces
 
 
-def parallel_page(number, query=''):
+def _spread_to_doc_page(spread_num: int) -> int:
+    corpus = book_document.get_corpus()
+    if spread_num in corpus.spread_to_page:
+        return corpus.spread_to_page[spread_num]
+    # Find the chapter whose start_spread is closest <= spread_num (excluding frontmatter/index special order)
+    best_page = 1
+    best_start = -1
+    for ch in corpus.chapters:
+        sp = book_document.CHAPTER_START_SPREADS.get(ch.slug, 1)
+        if sp <= 160 and sp <= spread_num and sp >= best_start:
+            best_start = sp
+            best_page = ch.start_page
+    if spread_num >= 161:
+        return 1
+    return best_page
+
+
+def parallel_page(number, query='', view='book', saved_msg=''):
     with _CORRECTIONS_LOCK:
-        _, segments = segment_state(number)
-        # Для интерлиньяжа пропускаем колонтитулы/заголовки — оставляем только содержательные абзацы
-        # (обложка s0 и колонтитул EDITOR'S INTRODUCTION s1 не считаем абзацем, как на скане)
-        en_blocks_raw = []
-        for seg_id in sorted(segments, key=lambda s: int(s[1:])):
-            txt = segments[seg_id]
-            if not txt or not txt.strip():
-                continue
-            if seg_id == 's0' or (seg_id == 's1' and '\t' not in txt):
-                continue
-            if heading_line(txt.strip()):
-                continue
-            if '\t' in txt:
-                # Смешанный сегмент (проза + маленькие таблицы как в 084): режем по абзацам,
-                # проза → <p>, табличные блоки → настоящая <table>, иначе был один <pre> на весь s5
-                for sub in txt.split('\n\n'):
-                    if not sub.strip():
-                        continue
-                    for html_piece, raw_piece in _parallel_render_mixed_block(sub, query, seg_id):
-                        en_blocks_raw.append((seg_id, html_piece, raw_piece))
+        corpus = book_document.get_corpus()
+        total_pages = len(corpus.pages)
+        page_num = max(1, min(total_pages, int(number)))
+        page = corpus.pages[page_num - 1]
+        base_all = book_document.load_base_translations()
+        user_all = book_document.load_user_page_edits()
+        statuses = book_document.load_page_statuses()
+
+        # Overall & per-chapter translation progress
+        translated_total = 0
+        chapter_done: dict[int, int] = {ch.chapter_idx: 0 for ch in corpus.chapters}
+        for bp in corpus.pages:
+            _, st_kind = book_document.get_page_translation(bp)
+            if st_kind in ('llm', 'user', 'partial'):
+                translated_total += 1
+                chapter_done[bp.chapter_idx] = chapter_done.get(bp.chapter_idx, 0) + 1
+
+        pct = round(100.0 * translated_total / max(1, total_pages), 1)
+        merged_ru, state_kind = book_document.get_page_translation(page)
+        query_re = re.compile(re.escape(query), re.IGNORECASE) if query else None
+
+        # Render Left Page (English Original) and Right Page (Russian LLM Translation)
+        en_block_htmls: list[str] = []
+        ru_block_htmls: list[str] = []
+        aligned_rows: list[str] = []
+        edit_rows: list[str] = []
+
+        en_plain_all: list[str] = []
+        ru_plain_all: list[str] = []
+
+        for blk in page.blocks:
+            is_h = blk.tag in ('h1', 'h2', 'h3', 'h4')
+            h_cls = ' doc2-heading-block' if is_h else ''
+            if blk.tag == 'table' and blk.table_spec is not None and query_re is not None:
+                en_rendered = book_document.render_table_from_spec(blk.table_spec, blk.en_text, lang='en', query_re=query_re)
             else:
-                highlighted = inline_editor.highlight(txt, query) if query else escape(txt)
-                if '\n' in txt:
-                    highlighted = highlighted.replace('\n', '<br>')
-                en_blocks_raw.append((seg_id, f'<p data-seg="{seg_id}">{highlighted}</p>', txt))
-        # Сегменты берём как сохранено в принятых правках (text_edits.json) — без хаков.
-        # Для 001 правка s5+s6 уже сохранена в данных (см. accepted_english), поэтому здесь просто список.
-        en_blocks = [html for _, html, _ in en_blocks_raw]
-        en_html = ''.join(en_blocks) or '<p class="empty">Нет английского текста</p>'
-        ru_text, _, _ = translation.translation_state(number, translation.load_edits())
-        if ru_text:
-            ru_paras = ru_text.split('\n\n')
-            ru_blocks = []
-            for para in ru_paras:
-                stripped = para.strip()
-                if not stripped:
-                    continue
-                # Фильтруем короткие заголовки в переводе (как s0/s1 в оригинале) — чтобы не сбивать интерлиньяж
-                # Пример: "Редакторское вступление" (23 символа, без точки, 2 слова) — это заголовок, не абзац
-                if len(stripped) < 80 and '\t' not in stripped and '\n' not in stripped and stripped.count('.') == 0 and stripped.count('!') == 0 and stripped.count('?') == 0 and stripped.count('…') == 0 and len(stripped.split()) <= 8:
-                    # похоже на заголовок, пропускаем
-                    continue
-                if '\t' in para:
-                    for html_piece, _ in _parallel_render_mixed_block(para, query):
-                        ru_blocks.append(html_piece)
-                else:
-                    h = inline_editor.highlight(para, query) if query else escape(para)
-                    ru_blocks.append(f'<p>{h}</p>')
-            ru_html = ''.join(ru_blocks) if ru_blocks else '<p class="empty">Перевод пока не подготовлен — абзацы не распознаны</p>'
+                en_rendered = book_document.highlight_en_html(blk.en_html, query_re)
+
+            ru_val = merged_ru.get(blk.block_id, '')
+            ru_rendered = book_document.render_ru_block_html(blk, ru_val, query_re=query_re)
+
+            en_plain_all.append(blk.en_text)
+            if ru_val:
+                ru_plain_all.append(ru_val)
+
+            en_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{en_rendered}</div>'
+            ru_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{ru_rendered}</div>'
+            en_block_htmls.append(en_wrapped)
+            ru_block_htmls.append(ru_wrapped)
+            aligned_rows.append(
+                f'<div class="doc2-aligned-row">'
+                f'<div class="doc2-aligned-cell doc2-body" lang="en">{en_wrapped}</div>'
+                f'<div class="doc2-aligned-cell doc2-body" lang="ru">{ru_wrapped}</div>'
+                f'</div>'
+            )
+
+            if blk.tag != 'hr':
+                rows_hint = max(2, min(14, len(blk.en_text) // 90 + blk.en_text.count('\n') + 1))
+                kind_lbl = 'Таблица (ячейки через Tab)' if blk.tag == 'table' else f'Блок {blk.block_id} (<{blk.tag}>)'
+                edit_rows.append(
+                    f'<div class="doc2-edit-item">'
+                    f'<div><span class="small">Оригинал · {escape(kind_lbl)}</span>'
+                    f'<div class="doc2-edit-en" lang="en">{escape(blk.en_text)}</div></div>'
+                    f'<div><label class="small" for="ru-{blk.block_id}">Русский перевод · {escape(blk.block_id)}</label>'
+                    f'<textarea id="ru-{blk.block_id}" class="input" name="{blk.block_id}" rows="{rows_hint}" '
+                    f'style="width:100%;font:14.5px/1.55 Georgia,serif;white-space:pre-wrap">{escape(ru_val)}</textarea></div>'
+                    f'</div>'
+                )
+
+        # Footnotes at bottom of Left Page & Right Page
+        en_fn_items: list[str] = []
+        ru_fn_items: list[str] = []
+        for fn in page.footnotes:
+            en_fn_h = book_document.highlight_en_html(fn.en_html, query_re)
+            en_fn_items.append(
+                f'<li id="en-fn-{escape(fn.num)}">{en_fn_h} '
+                f'<a class="doc-fn-ref" href="#en-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
+            )
+            en_plain_all.append(fn.en_text)
+
+            fn_key = f'fn-{fn.num}'
+            ru_fn_val = merged_ru.get(fn_key, '')
+            if ru_fn_val.strip():
+                ru_plain_all.append(ru_fn_val)
+                ru_fn_h = book_document._highlight_escaped(ru_fn_val, query_re, lang='ru')
+                ru_fn_items.append(
+                    f'<li id="ru-fn-{escape(fn.num)}">{ru_fn_h} '
+                    f'<a class="doc-fn-ref" href="#ru-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
+                )
+            else:
+                ru_fn_items.append(
+                    f'<li id="ru-fn-{escape(fn.num)}"><span class="muted">[Сноска {escape(fn.num)} ожидает перевода]</span></li>'
+                )
+
+            fn_rows = max(2, min(10, len(fn.en_text) // 90 + 1))
+            edit_rows.append(
+                f'<div class="doc2-edit-item">'
+                f'<div><span class="small">Сноска оригинала ¹.. ({escape(fn_key)})</span>'
+                f'<div class="doc2-edit-en" lang="en">{escape(fn.en_text)}</div></div>'
+                f'<div><label class="small" for="ru-{escape(fn_key)}">Перевод сноски {escape(fn.num)}</label>'
+                f'<textarea id="ru-{escape(fn_key)}" class="input" name="{escape(fn_key)}" rows="{fn_rows}" '
+                f'style="width:100%;font:14px/1.5 Georgia,serif;white-space:pre-wrap">{escape(ru_fn_val)}</textarea></div>'
+                f'</div>'
+            )
+
+        en_fn_html = f'<aside class="doc2-footnotes" aria-label="Footnotes"><ol>{"".join(en_fn_items)}</ol></aside>' if en_fn_items else ''
+        ru_fn_html = f'<aside class="doc2-footnotes" aria-label="Сноски"><ol>{"".join(ru_fn_items)}</ol></aside>' if (ru_fn_items and state_kind != 'empty') else ''
+
+        if state_kind == 'empty':
+            ru_leaf_body = (
+                f'<div class="doc2-empty-leaf">'
+                f'<strong>Страница {page_num} ожидает очереди LLM-перевода</strong><br>'
+                f'<span class="small">Глава {page.chapter_idx}: «{escape(page.chapter_title_ru)}» '
+                f'(стр. {page.chapter_page_idx} из {page.chapter_page_count}).<br>'
+                f'Вы также можете ввести или отредактировать перевод ниже вручную.</span>'
+                f'</div>'
+            )
+            state_badge = '<span style="background:#f3f0e6;padding:2px 8px;border-radius:6px;border:1px solid #d4cebe;font-size:12px;text-transform:none;letter-spacing:0">в очереди на перевод</span>'
         else:
-            ru_html = '<p class="empty">Перевод пока не подготовлен — появится после прогона LLM</p>'
-        en_cnt = len(re.findall(re.escape(query), ' '.join(segments.values()), re.IGNORECASE)) if query else 0
-        ru_cnt = len(re.findall(re.escape(query), ru_text, re.IGNORECASE)) if query and ru_text else 0
-        prev = f'<a class="button" href="/parallel/{number-1}?q={quote(query)}">← {number-1:03}</a>' if number > 1 else '<span class="button disabled">←</span>'
-        nxt = f'<a class="button" href="/parallel/{number+1}?q={quote(query)}">{number+1:03} →</a>' if number < len(PAGES) else '<span class="button disabled">→</span>'
-        search_val = escape(query, quote=True)
-        # статус перевода разворота
-        cur_status = get_translation_status(number)
+            ru_leaf_body = ''.join(ru_block_htmls)
+            state_labels = {
+                'llm': ('✓ Перевод LLM', '#e5f0e2', '#8eb086'),
+                'user': ('✎ С вашими правками', '#e6eef8', '#8aa8cc'),
+                'partial': ('◐ Частичный перевод', '#fbf2dd', '#d4b675'),
+            }
+            slbl, sbg, sbdr = state_labels.get(state_kind, ('Перевод', '#f0eee8', '#c8c4b8'))
+            state_badge = f'<span style="background:{sbg};padding:2px 8px;border-radius:6px;border:1px solid {sbdr};font-size:12px;text-transform:none;letter-spacing:0;color:#273424">{slbl}</span>'
+
+        orig_p_note = f' · печ. с. {", ".join(page.printed_pages)}' if page.printed_pages else ''
+        en_cnt = len(query_re.findall('\n'.join(en_plain_all))) if query_re else 0
+        ru_cnt = len(query_re.findall('\n'.join(ru_plain_all))) if query_re else 0
+
+        # Query & view URL params
+        q_suffix = f'&q={quote(query)}' if query else ''
+        v_param = 'aligned' if view == 'aligned' else 'book'
+        def page_url(pnum: int, v_override: str | None = None) -> str:
+            vv = v_override or v_param
+            qs_parts = []
+            if vv == 'aligned':
+                qs_parts.append('view=aligned')
+            if query:
+                qs_parts.append(f'q={quote(query)}')
+            return f'/parallel/{pnum}' + ('?' + '&'.join(qs_parts) if qs_parts else '')
+
+        prev_btn = f'<a class="button" id="doc2-prev-link" href="{page_url(page_num - 1)}">← Стр. {page_num - 1}</a>' if page_num > 1 else '<span class="button disabled">← Начало</span>'
+        next_btn = f'<a class="button primary" id="doc2-next-link" href="{page_url(page_num + 1)}">Стр. {page_num + 1} →</a>' if page_num < total_pages else '<span class="button disabled">Конец →</span>'
+
+        # Chapter dropdown
+        ch_options = []
+        for ch in corpus.chapters:
+            done_c = chapter_done.get(ch.chapter_idx, 0)
+            mark = '✓ ' if done_c >= ch.page_count else (f'{done_c}/{ch.page_count} · ' if done_c > 0 else '')
+            sel = ' selected' if ch.chapter_idx == page.chapter_idx else ''
+            ch_options.append(
+                f'<option value="{ch.start_page}"{sel}>'
+                f'{ch.chapter_idx:02d}. {mark}{escape(ch.title_ru)} (стр. {ch.start_page}–{ch.end_page})'
+                f'</option>'
+            )
+
+        # Page review status form
+        cur_status = statuses.get(page_num, '')
         cur_label = STATUS_CHOICES.get(cur_status, 'не отмечено')
         cur_color = STATUS_COLORS.get(cur_status, '#f0eee8')
         cur_badge = f'<span style="background:{cur_color};padding:2px 8px;border-radius:6px;border:1px solid #c8c4b8;font-size:13px">{escape(cur_label)}</span>'
+        search_val = escape(query, quote=True)
         q_hidden = f'<input type="hidden" name="q" value="{search_val}">' if query else ''
+        v_hidden = f'<input type="hidden" name="view" value="{escape(v_param, quote=True)}">' if v_param == 'aligned' else ''
         clear_btn = '<button class="button" type="submit" name="status" value="">Сбросить</button>' if cur_status else ''
-        primary_accepted = ' primary' if cur_status == 'accepted' else ''
-        primary_needs = ' primary' if cur_status == 'needs_work' else ''
-        primary_redo = ' primary' if cur_status == 'redo' else ''
-        status_form = f'<form action="/translation-status/{number}" method="post" class="editor-card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0">{q_hidden}<span class="small">Статус перевода: {cur_badge}</span><button class="button{primary_accepted}" type="submit" name="status" value="accepted">✓ Принято</button><button class="button{primary_needs}" type="submit" name="status" value="needs_work">◐ Доработать</button><button class="button{primary_redo}" type="submit" name="status" value="redo">✗ Переделать</button>{clear_btn}</form>'
-        # Интерлиньяж: под каждой строкой оригинала — её перевод
-        max_blocks = max(len(en_blocks), len(ru_blocks) if ru_text else 0)
-        pairs = []
-        for i in range(max_blocks):
-            en = en_blocks[i] if i < len(en_blocks) else '<p class="empty">—</p>'
-            if ru_text:
-                ru = ru_blocks[i] if i < len(ru_blocks) else '<p class="empty">— нет пары —</p>'
-            else:
-                ru = '<p class="empty">Перевод пока не подготовлен</p>' if i == 0 else ''
-                if i > 0:
-                    ru = ''
-            # стиль: EN — обычный, RU — под ним с отступом и фоном + статус-бейдж для каждого абзаца (показывает общий статус разворота)
-            pairs.append(f'<div class="parallel-pair" style="margin:0 0 1.1em;padding:0 0 0.9em;border-bottom:1px solid #e8e6df"><div class="en-line" lang="en" style="font-size:17px;line-height:1.6">{en}</div><div class="ru-line" lang="ru" style="font-size:17px;line-height:1.6;background:#f9f8f3;border-left:3px solid #52664f;padding:6px 10px;margin-top:6px">{ru}</div></div>')
-        interleaved = ''.join(pairs) if pairs else '<p class="empty">Нет текста</p>'
-        # форма редактирования перевода прямо в параллельной читалке (чтобы не ходить в старую)
-        current_ru = ru_text or ''
-        expected = translation.revision(number, translation.load_edits())
-        safe_ru = escape(current_ru)
-        # подсказка: покажем количество абзацев и что пустая строка — разделитель
-        ru_edit_form = f'''<section class="editor-card" id="edit-parallel-translation" style="margin-top:18px"><h3>Редактировать перевод этого разворота</h3><p class="small">Правьте прямо здесь, в «Читалке 2.0». Абзацы отделяйте <b>пустой строкой</b> (двойной перенос). Сохраняется в тот же файл <code>translation_edits.json</code>, что и в старой читалке. История доступна по кнопке рядом.</p><form method="post" action="/translation/{number}"><input type="hidden" name="expected" value="{expected}"><input type="hidden" name="next" value="parallel"><input type="hidden" name="q" value="{search_val}"><label class="label" for="parallel-translation-{number}">Текст перевода</label><textarea id="parallel-translation-{number}" class="input translation-textarea" name="text" rows="12" style="min-height:220px;font:14px/1.6 Georgia,serif;white-space:pre-wrap">{safe_ru}</textarea><p class="small">Пустое поле вернёт подготовленный перевод; прежние варианты — в истории. В таблицах ячейки — через табуляцию.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="button primary" type="submit">Сохранить перевод</button><a class="button" href="/translation-history/{number}">История перевода</a><a class="button" href="/spread/{number}#translation">Старая панель перевода</a></div></form></section>'''
-        content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Интерлиньяж</span><h2>Разворот {number:03} — построчно</h2><p>Под каждой строкой оригинала — её перевод. Поиск подсвечивает слово в обоих.</p></div><div class="top-actions"><a class="button" href="/spread/{number}">← К скану (старая)</a><a class="button" href="/parallel/{number+1}">Далее →</a></div></div>
-<nav class="nav"><div class="nav-group">{prev}{nxt}</div><span class="muted">Разворот {number:03} / {len(PAGES)}</span><a href="/spread/{number}" class="button">К привычной читалке</a></nav>
-<form action="/parallel/{number}" method="get" class="editor-card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><label style="flex:1">Подсветить слово в обоих текстах<input class="input" name="q" value="{search_val}" placeholder="напр. abuse или злоупотребление" maxlength="200"></label><button class="button primary" type="submit">Подсветить</button>{f'<span class="small">Найдено: EN {en_cnt} · RU {ru_cnt}</span>' if query else ''}</form>
-{status_form}
-<div class="reader" style="display:block">
-<section class="panel"><div class="panel-header"><span class="panel-title">Интерлиньяж EN → RU</span><span class="panel-subtitle">под каждой строкой оригинала — перевод · {len(en_blocks)} EN · {len(ru_blocks) if ru_text else 0} RU · {cur_badge}</span></div><div class="book-text" style="font-size:16px;padding-top:18px">{interleaved}</div></section>
+
+        status_form = (
+            f'<form action="/parallel-status/{page_num}" method="post" class="editor-card" '
+            f'style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">'
+            f'{q_hidden}{v_hidden}'
+            f'<span class="small">Проверка страницы {page_num}: {cur_badge}</span>'
+            f'<button class="button{" primary" if cur_status == "accepted" else ""}" type="submit" name="status" value="accepted">✓ Принято</button>'
+            f'<button class="button{" primary" if cur_status == "needs_work" else ""}" type="submit" name="status" value="needs_work">◐ Доработать</button>'
+            f'<button class="button{" primary" if cur_status == "redo" else ""}" type="submit" name="status" value="redo">✗ Переделать</button>'
+            f'{clear_btn}'
+            f'</form>'
+        )
+
+        # Open-book two-page view vs paragraph-aligned two-page view
+        if v_param == 'aligned':
+            book_html = (
+                f'<div class="doc2-aligned-grid" aria-label="Две страницы с выравниванием абзацев">'
+                f'<div class="doc2-aligned-row" style="background:#f5f2e8;border-bottom:1.5px solid #cfc9bc">'
+                f'<div class="doc2-aligned-cell"><div class="doc2-running-head" style="border:0;margin:0;padding:0">'
+                f'<span class="doc2-running-lang">Страница оригинала · EN</span>'
+                f'<span>{escape(page.chapter_title_en)}{escape(orig_p_note)}</span></div></div>'
+                f'<div class="doc2-aligned-cell"><div class="doc2-running-head" style="border:0;margin:0;padding:0">'
+                f'<span class="doc2-running-lang">Русский перевод · RU</span>'
+                f'<span>{state_badge}</span></div></div>'
+                f'</div>'
+                f'{"".join(aligned_rows)}'
+                f'{f"""<div class="doc2-aligned-row"><div class="doc2-aligned-cell">{en_fn_html}</div><div class="doc2-aligned-cell">{ru_fn_html}</div></div>""" if en_fn_items else ""}'
+                f'</div>'
+            )
+        else:
+            book_html = (
+                f'<div class="doc2-open-book" aria-label="Двухстраничный разворот: оригинал и русский перевод">'
+                f'<article class="doc2-page doc2-page-left" lang="en">'
+                f'<header class="doc2-running-head">'
+                f'<span class="doc2-running-lang">Текст оригинала · EN</span>'
+                f'<span>{escape(page.chapter_title_en)}{escape(orig_p_note)}</span>'
+                f'</header>'
+                f'<div class="doc2-body">{"".join(en_block_htmls)}</div>'
+                f'{en_fn_html}'
+                f'<footer class="doc2-folio">— {page_num} —</footer>'
+                f'</article>'
+                f'<article class="doc2-page doc2-page-right" lang="ru">'
+                f'<header class="doc2-running-head">'
+                f'<span class="doc2-running-lang">Русский перевод · LLM</span>'
+                f'<span>{escape(page.chapter_title_ru)} &nbsp; {state_badge}</span>'
+                f'</header>'
+                f'<div class="doc2-body">{ru_leaf_body}</div>'
+                f'{ru_fn_html}'
+                f'<footer class="doc2-folio">— {page_num} —</footer>'
+                f'</article>'
+                f'</div>'
+            )
+
+        has_user_override = str(page_num) in user_all
+        reset_override_btn = (
+            '<button class="button" type="submit" name="action" value="reset">Сбросить мои правки к переводу LLM</button>'
+            if has_user_override else ''
+        )
+        alert_html = f'<p class="editor-message" role="status">{escape(saved_msg)}</p>' if saved_msg else ''
+        view_toggle = (
+            f'<a class="button{" primary" if v_param == "book" else ""}" href="{page_url(page_num, "book")}">◫ Две страницы (книга)</a>'
+            f'<a class="button{" primary" if v_param == "aligned" else ""}" href="{page_url(page_num, "aligned")}">☰ Вровень по абзацам</a>'
+        )
+
+        edit_section = (
+            f'<details class="editor-card" id="edit-doc-translation" style="margin-top:16px">'
+            f'<summary style="cursor:pointer;font-weight:600;font-size:15px">'
+            f'✎ Редактировать русский перевод страницы {page_num} ({len(edit_rows)} блок.)'
+            f'</summary>'
+            f'<p class="small" style="margin:8px 0 12px">Ваши изменения сохраняются в <code>book_translation_edits.json</code> '
+            f'(синхронизируются с GitHub) и имеют приоритет над базовым переводом LLM, не затираясь при переводе следующих глав.</p>'
+            f'<form method="post" action="/parallel-translation/{page_num}">'
+            f'{q_hidden}{v_hidden}'
+            f'{"".join(edit_rows)}'
+            f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'
+            f'<button class="button primary" type="submit" name="action" value="save">Сохранить перевод страницы</button>'
+            f'{reset_override_btn}'
+            f'</div></form></details>'
+        )
+
+        content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Параллельное издание (EN ⇄ RU)</span><h2>Глава {page.chapter_idx}. {escape(page.chapter_title_ru)}</h2><p>Слева — выверенный документ оригинала, справа — литературный перевод LLM (стр. {page.chapter_page_idx} из {page.chapter_page_count} в главе · стр. {page_num} из {total_pages} книги).</p></div><div class="top-actions">{view_toggle}<a class="button" href="/spread/{page.source_spread}">← К скану ({page.source_spread:03})</a></div></div>
+{alert_html}
+<div class="doc2-progress-card"><strong>Прогресс перевода книги (LLM):</strong><span><b>{translated_total}</b> из <b>{total_pages}</b> страниц ({pct}%)</span><div class="doc2-progress-bar" role="progressbar" aria-valuenow="{translated_total}" aria-valuemin="0" aria-valuemax="{total_pages}"><div class="doc2-progress-fill" style="width:{pct}%"></div></div><span class="small">Готовы главы 1–6 (стр. 1–25)</span></div>
+<div class="doc2-toolbar">
+  <div class="nav-group">{prev_btn}{next_btn}</div>
+  <form action="/parallel-go" method="get">
+    {v_hidden}{q_hidden}
+    <label class="small" for="doc2-ch-select">Оглавление:</label>
+    <select id="doc2-ch-select" class="input" name="page" style="max-width:340px" onchange="this.form.submit()">{"".join(ch_options)}</select>
+  </form>
+  <form action="/parallel-go" method="get">
+    {v_hidden}{q_hidden}
+    <label class="small" for="doc2-page-input">Стр.:</label>
+    <input id="doc2-page-input" class="input" type="number" name="page" min="1" max="{total_pages}" value="{page_num}" style="width:74px">
+    <button class="button" type="submit">Перейти</button>
+  </form>
 </div>
-{ru_edit_form}
-<nav class="nav bottom-nav"><div class="nav-group">{prev}{nxt}</div><a href="#top" class="muted">↑ В начало</a></nav>
-<p class="notice">Подсказка: введите <code>abuse</code> — увидите все вхождения на этом развороте в оригинале и как переведено каждое в русском. После сохранения страница остаётся в «Читалке 2.0» с тем же поисковым запросом.</p>'''
-        return shell(content, number, query, active='parallel')
+<form action="/parallel/{page_num}" method="get" class="editor-card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px">{v_hidden}<label style="flex:1">Подсветить слово на обеих страницах<input class="input" name="q" value="{search_val}" placeholder="напр. prison, fever, бейлиф, тюремная горячка…" maxlength="200"></label><button class="button primary" type="submit">Подсветить</button>{f'<a class="button" href="{page_url(page_num).split("?")[0] + ("?view=aligned" if v_param == "aligned" else "")}">Сбросить</a><span class="small">Найдено: EN {en_cnt} · RU {ru_cnt}</span>' if query else ''}</form>
+{book_html}
+{status_form}
+{edit_section}
+<nav class="nav bottom-nav"><div class="nav-group">{prev_btn}{next_btn}</div><span class="muted">Книжная страница {page_num} / {total_pages}</span><a href="#top" class="muted">↑ Наверх</a></nav>
+<script>
+(function(){{
+  const blocks = document.querySelectorAll('.doc2-block[data-bid]');
+  blocks.forEach(el => {{
+    const bid = el.getAttribute('data-bid');
+    el.addEventListener('mouseenter', () => {{
+      document.querySelectorAll('.doc2-block[data-bid="' + bid + '"]').forEach(x => x.classList.add('is-paired-hover'));
+    }});
+    el.addEventListener('mouseleave', () => {{
+      document.querySelectorAll('.doc2-block.is-paired-hover').forEach(x => x.classList.remove('is-paired-hover'));
+    }});
+  }});
+  document.addEventListener('keydown', function(e) {{
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft') {{
+      const prev = document.getElementById('doc2-prev-link');
+      if (prev) window.location.href = prev.href;
+    }} else if (e.key === 'ArrowRight') {{
+      const nxt = document.getElementById('doc2-next-link');
+      if (nxt) window.location.href = nxt.href;
+    }}
+  }});
+}})();
+</script>'''
+        return shell(content, page.source_spread, query, active='parallel', parallel_target=page_num)
 
 def reader_page(number, query=''):
     # Keep replacement rules and per-segment edits in one consistent snapshot.
@@ -1976,6 +2252,69 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError, OSError):
             self.send_error(400)
 
+    def handle_parallel_status(self, page_num):
+        total = len(book_document.get_corpus().pages)
+        if not 1 <= page_num <= total:
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 4096:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=8)
+            status = params.get('status', [''])[0]
+            if status and status not in STATUS_CHOICES:
+                return self.send_error(400, 'Неизвестный статус')
+            with _CORRECTIONS_LOCK:
+                book_document.set_page_status(page_num, status)
+            qs = []
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if params.get('q', [''])[0]:
+                qs.append('q=' + quote(params['q'][0]))
+            dest = f'/parallel/{page_num}' + ('?' + '&'.join(qs) if qs else '')
+            self.send_response(303)
+            self.send_header('Location', dest)
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
+    def handle_parallel_translation(self, page_num):
+        corpus = book_document.get_corpus()
+        if not 1 <= page_num <= len(corpus.pages):
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 262144:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=200)
+            action = params.get('action', ['save'])[0]
+            page = corpus.pages[page_num - 1]
+            expected_ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [f'fn-{fn.num}' for fn in page.footnotes]
+            with _CORRECTIONS_LOCK:
+                if action == 'reset':
+                    book_document.save_user_page_edits(page_num, {}, reset=True)
+                    saved_flag = 'reset'
+                else:
+                    new_blocks = {}
+                    for eid in expected_ids:
+                        val = params.get(eid, [''])[0]
+                        if '\x00' in val or len(val) > 30000:
+                            return self.send_error(400)
+                        new_blocks[eid] = val
+                    book_document.save_user_page_edits(page_num, new_blocks, reset=False)
+                    saved_flag = 'saved'
+            qs = [f'msg={saved_flag}']
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if params.get('q', [''])[0]:
+                qs.append('q=' + quote(params['q'][0]))
+            dest = f'/parallel/{page_num}?' + '&'.join(qs)
+            self.send_response(303)
+            self.send_header('Location', dest)
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
     def do_POST(self):
         if SYNC:
             SYNC.changed()
@@ -2011,6 +2350,12 @@ class Handler(SimpleHTTPRequestHandler):
         translation_status_route = re.fullmatch(r'/translation-status/(\d+)', path)
         if translation_status_route:
             return self.handle_translation_status(int(translation_status_route.group(1)))
+        parallel_status_route = re.fullmatch(r'/parallel-status/(\d+)', path)
+        if parallel_status_route:
+            return self.handle_parallel_status(int(parallel_status_route.group(1)))
+        parallel_trans_route = re.fullmatch(r'/parallel-translation/(\d+)', path)
+        if parallel_trans_route:
+            return self.handle_parallel_translation(int(parallel_trans_route.group(1)))
         api = re.fullmatch(r'/api/edits/(\d+)', path)
         restore = re.fullmatch(r'/restore/(\d+)', path)
         if api or restore:
@@ -2180,6 +2525,26 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Location', dest)
             self.end_headers()
             return
+        if path in ('/parallel', '/parallel/'):
+            from_sp = params.get('from_spread', [''])[0]
+            dest_p = _spread_to_doc_page(int(from_sp)) if from_sp.isdigit() and 1 <= int(from_sp) <= len(PAGES) else 1
+            self.send_response(303)
+            self.send_header('Location', f'/parallel/{dest_p}')
+            self.end_headers()
+            return
+        if path == '/parallel-go':
+            raw_p = params.get('page', ['1'])[0]
+            total_doc = len(book_document.get_corpus().pages)
+            dest_p = max(1, min(total_doc, int(raw_p))) if raw_p.isdigit() else 1
+            qs = []
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if query:
+                qs.append('q=' + quote(query))
+            self.send_response(303)
+            self.send_header('Location', f'/parallel/{dest_p}' + ('?' + '&'.join(qs) if qs else ''))
+            self.end_headers()
+            return
         omission_match = re.fullmatch(r'/omissions/(\d+)', path)
         if omission_match:
             number = int(omission_match.group(1))
@@ -2219,10 +2584,20 @@ class Handler(SimpleHTTPRequestHandler):
             page = edit_page(number, messages.get(params.get('status', [''])[0], ''))
         elif parallel_match:
             number = int(parallel_match.group(1))
-            if not 1 <= number <= len(PAGES):
-                self.send_error(404, 'Spread not found')
+            total_doc = len(book_document.get_corpus().pages)
+            if not 1 <= number <= total_doc:
+                self.send_error(404, 'Page not found')
                 return
-            return self._html_response(parallel_page(number, query).encode('utf-8'), head_only=head_only)
+            view_mode = params.get('view', ['book'])[0]
+            msg_code = params.get('msg', [''])[0]
+            saved_messages = {
+                'saved': 'Перевод страницы сохранён.',
+                'reset': 'Пользовательские правки сброшены к базовому переводу LLM.',
+            }
+            return self._html_response(
+                parallel_page(number, query, view=view_mode, saved_msg=saved_messages.get(msg_code, '')).encode('utf-8'),
+                head_only=head_only,
+            )
         elif path == '/' or re.fullmatch(r'/spread/\d+', path):
             number = 1 if path == '/' else int(path.rsplit('/', 1)[1])
             if not 1 <= number <= len(PAGES):

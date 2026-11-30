@@ -2072,5 +2072,95 @@ class DocxExportTests(unittest.TestCase):
             t.join()
 
 
+class Reader2ParallelBookTests(unittest.TestCase):
+    def test_assembled_document_loaded_and_two_pages_rendered(self):
+        import book_document
+        corpus = book_document.get_corpus()
+        self.assertEqual(len(corpus.chapters), 20)
+        self.assertGreaterEqual(len(corpus.pages), 200)
+
+        # Page 1: Front matter; Page 4: miles table; Page 11: Howard's Intro with footnote; Page 25: 5 tables
+        html1 = reader.parallel_page(1)
+        self.assertIn('class="doc2-open-book"', html1)
+        self.assertIn('class="doc2-page doc2-page-left" lang="en"', html1)
+        self.assertIn('class="doc2-page doc2-page-right" lang="ru"', html1)
+        self.assertIn('ПОЛОЖЕНИЕ ТЮРЕМ', html1)
+
+        html4 = reader.parallel_page(4)
+        self.assertIn('42,033', html4)
+        self.assertIn('Первое заграничное путешествие, 1775', html4)
+
+        html11 = reader.parallel_page(11, query='Провидение')
+        self.assertIn('<mark>Провидение</mark>', html11)
+        self.assertIn('id="en-fn-1"', html11)
+        self.assertIn('id="ru-fn-1"', html11)
+
+        html25_aligned = reader.parallel_page(25, view='aligned')
+        self.assertIn('class="doc2-aligned-grid"', html25_aligned)
+        self.assertIn('12,252', html25_aligned)
+
+        # First 25 pages (Chapters 1-6) must all be completely translated by LLM
+        for p in corpus.pages[:25]:
+            _, state = book_document.get_page_translation(p)
+            self.assertIn(state, ('llm', 'user'), f'Page {p.page_num} unexpected state {state}')
+
+    def test_parallel_http_routes_edits_status_and_high_pages(self):
+        import book_document
+        import urllib.parse
+        corpus = book_document.get_corpus()
+        last_page = len(corpus.pages)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'book_edits.json'
+            status_p = Path(tmp) / 'book_status.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(book_document, 'BOOK_STATUS_PATH', status_p), \
+                 patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                t = threading.Thread(target=srv.serve_forever, daemon=True)
+                t.start()
+                base_url = f'http://127.0.0.1:{srv.server_port}'
+                try:
+                    # High page number (>165) works cleanly
+                    with urllib.request.urlopen(f'{base_url}/parallel/{last_page}') as resp:
+                        self.assertEqual(resp.status, 200)
+                        body = resp.read().decode('utf-8')
+                        self.assertIn('Алфавитный указатель', body)
+
+                    # Save user override on page 2 and verify it renders, then reset to LLM base
+                    form_data = urllib.parse.urlencode({
+                        'action': 'save',
+                        'b0': 'Пользовательский заголовок вступления',
+                        'b1': 'Пользовательский первый абзац.',
+                    }).encode('utf-8')
+                    req = urllib.request.Request(f'{base_url}/parallel-translation/2', data=form_data, method='POST')
+                    req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                    with urllib.request.urlopen(req) as resp:
+                        self.assertEqual(resp.status, 200)
+                        edited_html = resp.read().decode('utf-8')
+                        self.assertIn('Пользовательский заголовок вступления', edited_html)
+                        self.assertIn('С вашими правками', edited_html)
+
+                    reset_data = urllib.parse.urlencode({'action': 'reset'}).encode('utf-8')
+                    req_reset = urllib.request.Request(f'{base_url}/parallel-translation/2', data=reset_data, method='POST')
+                    req_reset.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                    with urllib.request.urlopen(req_reset) as resp:
+                        reset_html = resp.read().decode('utf-8')
+                        self.assertIn('Вступительная статья редактора', reset_html)
+                        self.assertNotIn('Пользовательский заголовок вступления', reset_html)
+
+                    # Status update on page 2
+                    st_data = urllib.parse.urlencode({'status': 'accepted'}).encode('utf-8')
+                    req_st = urllib.request.Request(f'{base_url}/parallel-status/2', data=st_data, method='POST')
+                    req_st.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                    with urllib.request.urlopen(req_st) as resp:
+                        st_html = resp.read().decode('utf-8')
+                        self.assertIn('принято', st_html.lower())
+                finally:
+                    srv.shutdown()
+                    srv.server_close()
+                    t.join()
+
+
 if __name__ == '__main__':
     unittest.main()

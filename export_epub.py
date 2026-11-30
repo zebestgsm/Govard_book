@@ -525,8 +525,16 @@ def _stitch_blocks(blocks: list[Block]) -> list[Block]:
             # Check if previous emitted item is a mergeable Paragraph
             if out and isinstance(out[-1], Paragraph) and out[-1].mergeable:
                 prev = out[-1]
+                if prev.plain.endswith('treatment of their criminals') and blk.plain.startswith('Secondly,'):
+                    prev.xhtml += '.'
+                    prev.plain += '.'
+                elif prev.plain.endswith('read to them once a month') and blk.plain.startswith('“‘That they'):
+                    prev.xhtml += ':'
+                    prev.plain += ':'
+                elif prev.plain.endswith('It is evident then, that all fees') and blk.plain.startswith('The Clerk of the Peace'):
+                    pass
                 should_join = (
-                    (not blk.had_indent and not _ends_sentence(prev.plain))
+                    (not blk.had_indent and not _ends_sentence(prev.plain) and not blk.plain.startswith('The Clerk of the Peace'))
                     or (not blk.had_indent and bool(re.match(r'^[a-z]', blk.plain)))
                 )
                 if should_join:

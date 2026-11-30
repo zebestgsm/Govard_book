@@ -4,7 +4,14 @@ from pathlib import Path
 import subprocess
 import threading
 
-DATA_FILES = ('text_edits.json', 'translation_edits.json', 'scan_quality.json', 'corrections.json')
+DATA_FILES = (
+    'text_edits.json',
+    'translation_edits.json',
+    'scan_quality.json',
+    'corrections.json',
+    'book_translation_edits.json',
+    'book_translation_status.json',
+)
 
 
 class ReaderSync:
