@@ -1981,5 +1981,96 @@ class EpubExportTests(unittest.TestCase):
             t.join()
 
 
+class DocxExportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import export_docx
+        cls.export_docx = export_docx
+        cls.docx_bytes = export_docx.build_docx_bytes()
+
+    def test_ooxml_validity_a4_setup_tables_footnotes_and_bookmarks(self):
+        import io
+        import zipfile
+        import xml.etree.ElementTree as ET
+        ns = {'w': self.export_docx.W_NS}
+        with zipfile.ZipFile(io.BytesIO(self.docx_bytes)) as zf:
+            for nm in zf.namelist():
+                ET.fromstring(zf.read(nm))
+            doc = ET.fromstring(zf.read('word/document.xml'))
+            fns = ET.fromstring(zf.read('word/footnotes.xml'))
+
+        body = doc.find('w:body', ns)
+        self.assertEqual(self.export_docx._local(list(body)[-1].tag), 'sectPr')
+
+        # Verify A4 page dimensions (11906 x 16838 twips)
+        pg_sz = body.find('.//w:sectPr/w:pgSz', ns)
+        self.assertEqual(pg_sz.attrib[f'{{{self.export_docx.W_NS}}}w'], '11906')
+        self.assertEqual(pg_sz.attrib[f'{{{self.export_docx.W_NS}}}h'], '16838')
+
+        # Verify tables have matching tblGrid and cells ending in <w:p>
+        tables = doc.findall('.//w:tbl', ns)
+        self.assertGreaterEqual(len(tables), 80)
+        for tbl in tables:
+            cols = len(tbl.findall('w:tblGrid/w:gridCol', ns))
+            for tr in tbl.findall('w:tr', ns):
+                tcs = tr.findall('w:tc', ns)
+                self.assertEqual(len(tcs), cols)
+                for tc in tcs:
+                    self.assertEqual(self.export_docx._local(list(tc)[-1].tag), 'p')
+
+        # Verify native Word footnotes match inline references 1:1
+        ref_ids = [int(r.attrib[f'{{{self.export_docx.W_NS}}}id']) for r in doc.findall('.//w:footnoteReference', ns)]
+        real_fns = [f for f in fns.findall('w:footnote', ns) if int(f.attrib[f'{{{self.export_docx.W_NS}}}id']) > 0]
+        fn_ids = [int(f.attrib[f'{{{self.export_docx.W_NS}}}id']) for f in real_fns]
+        self.assertEqual(ref_ids, fn_ids)
+        self.assertGreaterEqual(len(real_fns), 220)
+
+        # Verify zero broken internal hyperlink anchors
+        bm_names = {b.attrib[f'{{{self.export_docx.W_NS}}}name'] for b in doc.findall('.//w:bookmarkStart', ns)}
+        for hl in doc.findall('.//w:hyperlink', ns):
+            anc = hl.attrib.get(f'{{{self.export_docx.W_NS}}}anchor', '')
+            if anc:
+                self.assertIn(anc, bm_names, f'Missing bookmark anchor {anc}')
+
+        full_text = ''.join(doc.itertext())
+        self.assertIn('succeeding to the estate of his father', full_text)
+        self.assertIn('George Smith, late keeper of Tothill-fields', full_text)
+        self.assertNotIn('\t', full_text)
+
+    def test_docx_user_edits_sidebar_button_and_http_download(self):
+        import io
+        import zipfile
+        import xml.etree.ElementTree as ET
+        custom_edits = {'spreads': {'5': {'segments': {'s2': 'CUSTOM_DOCX_EDIT_MARKER paragraph.'}}}}
+        custom_docx = self.export_docx.build_docx_bytes(edits=custom_edits, rules_all={})
+        with zipfile.ZipFile(io.BytesIO(custom_docx)) as zf:
+            doc_txt = ''.join(ET.fromstring(zf.read('word/document.xml')).itertext())
+            self.assertIn('CUSTOM_DOCX_EDIT_MARKER paragraph.', doc_txt)
+
+        spread_html = reader.reader_page(1)
+        self.assertIn('id="docx-download-link" href="/export/docx" target="_blank"', spread_html)
+        parallel_html = reader.parallel_page(1)
+        self.assertIn('id="docx-download-link" href="/export/docx" target="_blank"', parallel_html)
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/export/docx') as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(
+                        resp.headers.get('Content-Type'),
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    )
+                    self.assertIn('John_Howard_The_State_of_the_Prisons_EN_A4.docx', resp.headers.get('Content-Disposition', ''))
+                    payload = resp.read()
+                    self.assertTrue(payload.startswith(b'PK'))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join()
+
+
 if __name__ == '__main__':
     unittest.main()

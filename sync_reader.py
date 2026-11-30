@@ -66,13 +66,17 @@ class ReaderSync:
                             if self.root.resolve() == Path(__file__).resolve().parent:
                                 try:
                                     import export_epub
+                                    import export_docx
                                     epub_name = 'John_Howard_The_State_of_the_Prisons_EN.epub'
+                                    docx_name = 'John_Howard_The_State_of_the_Prisons_EN_A4.docx'
                                     (self.root / epub_name).write_bytes(export_epub.build_epub_bytes())
-                                    self.git('add', '-f', '--', epub_name)
-                                    if epub_name not in paths:
-                                        paths.append(epub_name)
+                                    (self.root / docx_name).write_bytes(export_docx.build_docx_bytes())
+                                    self.git('add', '-f', '--', epub_name, docx_name)
+                                    for extra_name in (epub_name, docx_name):
+                                        if extra_name not in paths:
+                                            paths.append(extra_name)
                                 except Exception as epub_exc:
-                                    print(f'EPUB rebuild during sync skipped: {epub_exc}', flush=True)
+                                    print(f'Book export rebuild during sync skipped: {epub_exc}', flush=True)
                             self.git('commit', '--only', '-m', 'Save reader changes and review decisions', '--', *paths)
                         elif diff.returncode != 0:
                             raise RuntimeError('Не удалось проверить изменения')
