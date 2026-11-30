@@ -20105,7 +20105,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "Place\t1779 Debtors Men\tWom.\tFelons etc.\tPetty\t1782 Debtors Men\tWom.\tFelons etc.\tPetty\nExeter\t0\t0\t33\t0\t0\t0\t25\t0\nSheriff's Ward\t35\t1\t0\t0\t21\t2\t0\t0\nBridewell\t0\t0\t0\t27\t0\t0\t0\t43\nCity\t2\t0\t2\t0\t3\t0\t1\t0\nFlint\t1\t0\t3\t0\t9\t0\t3\t0\nFolkingham\t0\t0\t0\t2\t0\t0\t0\t2\nGainsborough\t0\t0\t0\t5\t0\t0\t0\t4\nGloucester\t15\t1\t24\t0\t33\t5\t38\t0\nCity\t1\t0\t1\t0\t\t\t\t\nGosport\t0\t0\t0\t9\t0\t0\t0\t3\nGuildford\t0\t0\t0\t3\t0\t0\t0\t3\nHalifax\t5\t0\t0\t0\t7\t0\t0\t0\nHalstead\t0\t0\t0\t5\t0\t0\t0\t0\nHaverfordwest\t1\t0\t2\t0\t6\t0\t0\t0\nTown\t0\t1\t0\t0\t1\t0\t0\t0\nHenley\t\t\t\t\t0\t0\t0\t4\nHereford\t18\t1\t9\t0\t23\t0\t6\t0\nBridewell\t\t\t\t\t0\t0\t0\t4\nCity\t4\t0\t0\t0\t0\t0\t0\t0\nHertford\t1\t0\t17\t0\t10\t0\t9\t0\nBridewell\t0\t0\t0\t1\t1\t0\t0\t3\nHitchin\t0\t0\t0\t0\t0\t0\t0\t3\nHorsham\t12\t0\t6\t0\t16\t0\t7\t0\nHull\t8\t0\t1\t0\t7\t0\t4\t0\nBridewell\t0\t0\t0\t11\t2\t0\t0\t4\nHuntingdon\t10\t1\t14\t0\t7\t0\t3\t3\nIpswich\t22\t2\t23\t0\t26\t1\t10\t0\nBridewell\t0\t0\t0\t0\t0\t0\t0\t2\nIvelchester\t32\t1\t15\t0\t35\t3\t14\t0\nKendal Bridewell\t0\t0\t0\t0\t0\t0\t0\t1\nKettering\t0\t0\t0\t2\t0\t0\t0\t0\nKingston\t3\t0\t0\t0\t3\t1\t0\t0\nBridewell\t0\t0\t0\t6\t0\t0\t0\t17\nKnaresborough\t0\t0\t0\t0\t1\t0\t0\t0\nLancaster\t67\t5\t11\t0\t55\t2\t17\t0\nLaunceston\t0\t0\t4\t0\t0\t0\t0\t0\nLavenham\t0\t0\t0\t3\t0\t0\t0\t1\nLeeds\t0\t0\t0\t0\t0\t0\t0\t1\nLeicester\t22\t1\t10\t0\t19\t1\t4\t0\nBridewell\t0\t0\t0\t8\t0\t0\t0\t2\nTown\t3\t0\t2\t0\t2\t0\t3\t0\nLewes\t0\t0\t0\t8\t0\t0\t1\t6\nLichfield\t3\t0\t1\t0\t2\t0\t0\t2\nLincoln\t22\t0\t14\t0\t28\t2\t3\t0\nCity\t1\t0\t0\t0\t1\t0\t1\t0\nLiverpool\t22\t3\t0\t0\t16\t3\t14\t0\nBridewell\t0\t0\t0\t8\t0\t0\t0\t12\nLondon Bridewell\t0\t0\t0\t13\t0\t0\t0\t32\nBorough Compter\t13\t3\t2\t0\t14\t1\t0\t3\nClerkenwell\t0\t0\t45\t0\t77\t2\t4\t5\nBridewell\t0\t0\t0\t171\t0\t0\t0\t155\nFleet\t177\t7\t0\t0\t183\t7\t0\t0\nKing's Bench\t473\t25\t0\t0\t494\t21\t0\t0\nTotal\t973\t52\t239\t262\t1102\t51\t167\t315",
@@ -20121,6 +20121,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:38:42+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:28:39+00:00"
           }
         ],
         "after": {
