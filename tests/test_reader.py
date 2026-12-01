@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–101 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(101).strip())
-        self.assertEqual(translation.current_text(102), '')
-        self.assertIn('перевод готовится', reader.reader_page(102))
+        # Развороты 1–104 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(104).strip())
+        self.assertEqual(translation.current_text(105), '')
+        self.assertIn('перевод готовится', reader.reader_page(105))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2536,6 +2536,42 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(170))
                 self.assertIn(custom, translation.panel(101, english_verified=True))
+
+    def test_essex_kent_sussex_and_surrey(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(171, 177):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        a, b, c = (translation.BASE_TRANSLATIONS[n] for n in (102, 103, 104))
+        self.assertTrue(a.split('\n\n¹ ')[0].endswith('у них есть'))
+        self.assertTrue(b.startswith('казарменные кровати'))
+        self.assertIn('¹ Те удобства', a)
+        self.assertIn('недостаток заботы о них', base['172']['fn-1'])
+        self.assertNotIn('недостаток заботы о них', base['173']['b0'])
+        self.assertIn('¹ Этот исправительный дом', b)
+        self.assertIn('1773. 17 декабря\t11\t7\t1779. 9 марта\t12\t6', b)
+        self.assertTrue(c.startswith('Эта тюрьма имеет два этажа'))
+        self.assertIn('подача воды из Темзы была отключена', c)
+        self.assertIn('плавучих тюрьмах', base['176']['fn-1'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 171 <= item['page'] <= 176:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранный читателем исторический термин'
+                ok, _ = book_document.apply_variant_choice('p173-hop-bagging', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(173))
+                self.assertIn(custom, translation.panel(103, english_verified=True))
 
     def test_section_4_foreign_prisons_part_1_and_variants(self):
         import book_document
