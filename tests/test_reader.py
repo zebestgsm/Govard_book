@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–90 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(90).strip())
-        self.assertEqual(translation.current_text(91), '')
-        self.assertIn('перевод готовится', reader.reader_page(91))
+        # Развороты 1–92 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(92).strip())
+        self.assertEqual(translation.current_text(93), '')
+        self.assertIn('перевод готовится', reader.reader_page(93))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2389,6 +2389,43 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(151))
                 self.assertIn(custom, translation.panel(90, english_verified=True))
+
+    def test_fleet_rules_and_poultry_compter(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(153, 157):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(text.strip() for text in base[str(page)].values()), page)
+        spread91 = translation.BASE_TRANSLATIONS[91]
+        spread92 = translation.BASE_TRANSLATIONS[92]
+        self.assertIn('восемнадцати законов', spread91)
+        self.assertTrue(spread91.endswith('водостоков во'))
+        self.assertTrue(spread92.startswith('дворе. Глашатай'))
+        self.assertIn('1\t6\t8', base['155']['b0'])
+        self.assertIn('0\t0\t7½', base['155']['b1'])
+        self.assertIn('0\t0\t7½', spread92)
+        self.assertIn('ПОЛТРИ-КОМПТЕР', spread92)
+        self.assertIn('Двор маленький,', spread92)
+        self.assertIn('¹ Следовало бы пожелать', spread92)
+        self.assertIn('доктора Уильяма Смита', base['156']['fn-2'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 153 <= item['page'] <= 156:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранное читателем название должности'
+                ok, _ = book_document.apply_variant_choice('p153-tipstaff', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(153))
+                self.assertIn(custom, translation.panel(91, english_verified=True))
 
     def test_section_4_foreign_prisons_part_1_and_variants(self):
         import book_document
