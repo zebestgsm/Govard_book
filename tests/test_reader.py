@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–98 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(98).strip())
-        self.assertEqual(translation.current_text(99), '')
-        self.assertIn('перевод готовится', reader.reader_page(99))
+        # Развороты 1–101 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(101).strip())
+        self.assertEqual(translation.current_text(102), '')
+        self.assertIn('перевод готовится', reader.reader_page(102))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2501,6 +2501,41 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(162))
                 self.assertIn(custom, translation.panel(97, english_verified=True))
+
+    def test_kings_bench_marshalsea_and_hertfordshire(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(166, 171):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        a, b, c = (translation.BASE_TRANSLATIONS[n] for n in (99, 100, 101))
+        self.assertTrue(a.startswith('в суд или к судье'))
+        self.assertTrue(a.endswith('и чтобы маршал'))
+        self.assertTrue(b.startswith('устанавливал порядок'))
+        self.assertIn('¹ Упразднена в 1849 году.', b)
+        self.assertIn('² Изначально тюрьма', b)
+        self.assertTrue(c.startswith('ХЕРТФОРДШИР'))
+        self.assertIn('¹ Мне достоверно сообщили', c)
+        self.assertIn('1776. 14 февраля\tзаключённых 2\t1782. 9 апреля\tзаключённых 1', c)
+        self.assertIn('1776. 1 марта\tзаключённых 2\t1779. 24 апреля\tзаключённых 3', c)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 166 <= item['page'] <= 170:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранный читателем вариант наказания'
+                ok, _ = book_document.apply_variant_choice('p170-gauntlet', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(170))
+                self.assertIn(custom, translation.panel(101, english_verified=True))
 
     def test_section_4_foreign_prisons_part_1_and_variants(self):
         import book_document
