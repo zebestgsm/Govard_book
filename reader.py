@@ -886,7 +886,7 @@ def shell(content, number=1, query='', active='reader', parallel_target=None):
     options = ''.join(f'<option value="{i}"' + (' selected' if i == spread_num else '') + f'>Разворот {i:03}' + (' — ' + escape(scan_dropdown_label(i)) if scan_dropdown_label(i) else '') + '</option>' for i in range(1, len(PAGES) + 1))
     return f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The State of the Prisons — электронная книга</title><style>{STYLE}</style></head><body id="top">
 <header class="header"><a href="/" class="logo"><i>✳</i> Howard Archive</a><span class="header-note">ЦИФРОВАЯ КОЛЛЕКЦИЯ &nbsp; / &nbsp; JOHN HOWARD</span><span id="sync-status" role="status" style="font:12px Arial,sans-serif;margin-left:auto">GitHub: проверка сохранения…</span></header>
-<div class="layout"><aside class="sidebar"><span class="eyebrow">Электронная книга</span><h1>The State of<br>the Prisons</h1><div class="author">John Howard</div><hr class="divider"><div class="sidebar-links"><a class="{'current' if active == 'reader' else ''}" href="/spread/{spread_num}">◧ &nbsp; Читать книгу</a><a class="{'current' if active == 'parallel' else ''}" href="{parallel_href}">◫ &nbsp; Читалка 2.0</a><a class="{'current' if active == 'search' else ''}" href="/search">⌕ &nbsp; Поиск по книге</a><a class="{'current' if active == 'quality' else ''}" href="/quality">⚠ &nbsp; Проверка сканов</a><a class="{'current' if active == 'followup' else ''}" href="/followup">✎ &nbsp; Требуют доработки</a><a id="epub-download-link" href="/export/epub" target="_blank" rel="noopener">⬇ &nbsp; Скачать EPUB</a><a id="docx-download-link" href="/export/docx" target="_blank" rel="noopener">🖨 &nbsp; Скачать DOCX (A4)</a></div><hr class="divider"><form action="/search" method="get"><label class="label" for="query">Поиск по тексту</label><input class="input" id="query" name="q" type="search" placeholder="Слово в книге или переводе…" value="{escape(query, quote=True)}" maxlength="200"><button class="button primary" type="submit">Найти</button></form><hr class="divider"><form action="/go" method="get"><label class="label" for="spread">Перейти к развороту</label><select id="spread" name="spread">{options}</select><button class="button" type="submit">Открыть</button></form><p class="small">Каждый разворот соответствует одному исходному PDF-файлу.</p></aside><main class="content"><div id="epub-iframe-helper" hidden style="background:#eef4ec;border:1px solid #8fa389;border-radius:8px;padding:14px 16px;margin-bottom:18px;font:13px/1.55 Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><strong id="epub-helper-title">⬇ Прямая ссылка на скачивание</strong><button type="button" class="button" id="epub-helper-close" style="padding:4px 9px">✕</button></div><p style="margin:0 0 8px;color:#3b3b35">Если загрузка не началась автоматически, скопируйте прямую ссылку ниже и вставьте её в адресную строку новой вкладки браузера:</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="epub-direct-url" class="input" type="text" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12px;padding:8px 10px" value="{escape(gh_epub_url, quote=True)}"><button type="button" class="button primary" id="epub-copy-url">Скопировать ссылку</button></div></div>{content}</main></div><script>
+<div class="layout"><aside class="sidebar"><span class="eyebrow">Электронная книга</span><h1>The State of<br>the Prisons</h1><div class="author">John Howard</div><hr class="divider"><div class="sidebar-links"><a class="{'current' if active == 'reader' else ''}" href="/spread/{spread_num}">◧ &nbsp; Читать книгу</a><a class="{'current' if active == 'parallel' else ''}" href="{parallel_href}">◫ &nbsp; Читалка 2.0</a><a class="{'current' if active == 'search' else ''}" href="/search">⌕ &nbsp; Поиск по книге</a><a class="{'current' if active == 'quality' else ''}" href="/quality">⚠ &nbsp; Проверка сканов</a><a class="{'current' if active == 'followup' else ''}" href="/followup">✎ &nbsp; Требуют доработки</a><a href="/export/translation.txt" target="_blank" rel="noopener">⬇ &nbsp; Скачать перевод с правками (TXT)</a><a id="epub-download-link" href="/export/epub" target="_blank" rel="noopener">⬇ &nbsp; Скачать английский EPUB</a><a id="docx-download-link" href="/export/docx" target="_blank" rel="noopener">🖨 &nbsp; Скачать английский DOCX (A4)</a></div><hr class="divider"><form action="/search" method="get"><label class="label" for="query">Поиск по тексту</label><input class="input" id="query" name="q" type="search" placeholder="Слово в книге или переводе…" value="{escape(query, quote=True)}" maxlength="200"><button class="button primary" type="submit">Найти</button></form><hr class="divider"><form action="/go" method="get"><label class="label" for="spread">Перейти к развороту</label><select id="spread" name="spread">{options}</select><button class="button" type="submit">Открыть</button></form><p class="small">Каждый разворот соответствует одному исходному PDF-файлу.</p></aside><main class="content"><div id="epub-iframe-helper" hidden style="background:#eef4ec;border:1px solid #8fa389;border-radius:8px;padding:14px 16px;margin-bottom:18px;font:13px/1.55 Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><strong id="epub-helper-title">⬇ Прямая ссылка на скачивание</strong><button type="button" class="button" id="epub-helper-close" style="padding:4px 9px">✕</button></div><p style="margin:0 0 8px;color:#3b3b35">Если загрузка не началась автоматически, скопируйте прямую ссылку ниже и вставьте её в адресную строку новой вкладки браузера:</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="epub-direct-url" class="input" type="text" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12px;padding:8px 10px" value="{escape(gh_epub_url, quote=True)}"><button type="button" class="button primary" id="epub-copy-url">Скопировать ссылку</button></div></div>{content}</main></div><script>
 (function(){{const el=document.getElementById('sync-status'); async function update(){{try{{const r=await fetch('/api/sync-status',{{cache:'no-store'}});const d=await r.json();el.textContent=({{saved:'GitHub: сохранено',pending:'GitHub: ожидает сохранения',syncing:'GitHub: сохранение…',error:'GitHub: ошибка отправки, повторяем',disabled:'GitHub: автосохранение не включено'}})[d.state]||'GitHub: состояние неизвестно';el.style.color=d.state==='error'?'#a22':'';}}catch(e){{el.textContent='GitHub: нет связи с читалкой';el.style.color='#a22';}}}}update();setInterval(update,3000);
 const dl=document.getElementById('epub-download-link'),dlDocx=document.getElementById('docx-download-link'),box=document.getElementById('epub-iframe-helper'),ttl=document.getElementById('epub-helper-title'),inp=document.getElementById('epub-direct-url'),cp=document.getElementById('epub-copy-url'),cl=document.getElementById('epub-helper-close');
 const ghUrl={json.dumps(gh_epub_url)},ghDocxUrl={json.dumps(gh_docx_url)};
@@ -1051,9 +1051,120 @@ def followup_page():
     return shell(content, active='followup')
 
 
+def _english_ngrams(text):
+    """Four-word shingles for finding related book pages, not for merging text."""
+    words = re.findall(r'[a-z0-9]+', text.lower())
+    return set(zip(words, words[1:], words[2:], words[3:]))
+
+
+def book_pages_for_spread(number, segments=None):
+    """Find the strongest consecutive run of pages corresponding to a scan.
+
+    Matching is approximate: a book page can straddle scan boundaries and
+    repeated English passages can occur in distant chapters. Never use this
+    mapping to write, split or merge user translations.
+    """
+    corpus = book_document.get_corpus()
+    if segments is None:
+        _, segments = segment_state(number)
+    spread_words = _english_ngrams(' '.join(segments.values()))
+    hits = []
+    for page in corpus.pages:
+        source = ' '.join([b.en_text for b in page.blocks if b.tag != 'hr'] +
+                          [fn.en_text for fn in page.footnotes])
+        words = _english_ngrams(source)
+        score = len(words & spread_words)
+        if score >= 5 and score / max(1, len(words)) >= .045:
+            hits.append((page.page_num, score))
+    groups = []
+    for page_num, score in hits:
+        if not groups or page_num != groups[-1][-1][0] + 1:
+            groups.append([])
+        groups[-1].append((page_num, score))
+    if not groups:
+        return []
+    return [n for n, _ in max(groups, key=lambda group: sum(score for _, score in group))]
+
+
+def canonical_translation_panel(number, segments):
+    """Display whole book pages with their live overrides, without rewriting either store."""
+    corpus = book_document.get_corpus()
+    pages = book_pages_for_spread(number, segments)
+    base = book_document.load_base_translations()
+    edits = book_document.load_user_page_edits()
+    sections = []
+    for n in pages:
+        page = corpus.pages[n - 1]
+        merged = {**base.get(str(n), {}), **edits.get(str(n), {})}
+        blocks = []
+        for block in page.blocks:
+            value = merged.get(block.block_id, '')
+            if block.tag != 'hr' and not isinstance(value, str):
+                value = value.get('text', '') if isinstance(value, dict) else ''
+            blocks.append(book_document.render_ru_block_html(block, value))
+        if page.footnotes:
+            notes = []
+            for fn in page.footnotes:
+                value = merged.get(fn.fn_id, '')
+                if isinstance(value, dict):
+                    value = value.get('text', '')
+                notes.append('<li>' + escape(value or '[Сноска ожидает перевода]') + '</li>')
+            blocks.append('<aside class="doc2-footnotes"><ol>' + ''.join(notes) + '</ol></aside>')
+        label = ' · ваши правки' if str(n) in edits else ''
+        sections.append(f'<section class="doc2-body" lang="ru"><h3>Книжная страница {n}{label}</h3>'
+                        + ''.join(blocks) + f'<p><a class="button" href="/parallel/{n}">'
+                        'Открыть и редактировать в Читалке 2.0</a></p></section>')
+    if not sections:
+        sections.append('<p class="notice">Автоматически сопоставить книжные страницы с этим разворотом не удалось. '
+                        'Откройте Читалку 2.0, чтобы найти нужную страницу.</p>')
+    return ('<section class="panel translation-panel" id="translation"><div class="panel-header">'
+            '<span class="panel-title">Итоговый перевод с вашими правками</span></div>'
+            '<p class="notice">Это тот же постраничный текст, что в Читалке 2.0, включая сохранённые правки. '
+            'Страницы сопоставлены со сканом автоматически и показаны целиком: они могут начинаться или '
+            'заканчиваться за пределами разворота. Сверяйте границы по оригиналу. '
+            'Редактируйте итоговый текст в Читалке 2.0.</p>' + ''.join(sections) + '</section>')
+
+
+def export_russian_translation():
+    """Snapshot canonical pages and keep separate spread-only versions visibly separate."""
+    corpus = book_document.get_corpus()
+    base = book_document.load_base_translations()
+    edits = book_document.load_user_page_edits()
+    spread_edits = translation.load_edits()['spreads']
+    translated = [int(n) for n in set(base) | set(edits) if str(n).isdigit() and int(n) <= len(corpus.pages)]
+    last = max(translated, default=0)
+    parts = ['Джон Говард. Состояние тюрем',
+             'Постраничный перевод с сохранёнными правками Читалки 2.0. '
+             'Незаполненные места отмечены; перевод книги ещё не завершён.']
+    for page in corpus.pages[:last]:
+        merged = {**base.get(str(page.page_num), {}), **edits.get(str(page.page_num), {})}
+        parts.append(f'СТРАНИЦА {page.page_num} · {page.chapter_title_ru}')
+        for block in page.blocks:
+            if block.tag == 'hr':
+                continue
+            value = merged.get(block.block_id, '')
+            if isinstance(value, dict):
+                value = value.get('text', '')
+            parts.append(value if isinstance(value, str) and value.strip() else f'[Блок {block.block_id} ожидает перевода]')
+        for fn in page.footnotes:
+            value = merged.get(fn.fn_id, '')
+            if isinstance(value, dict):
+                value = value.get('text', '')
+            parts.append(f'Сноска {fn.num}. ' + (value if isinstance(value, str) and value.strip() else '[Ожидает перевода]'))
+    overrides = [(int(n), entry['text']) for n, entry in spread_edits.items()
+                 if n.isdigit() and isinstance(entry.get('text'), str) and entry['text'].strip()]
+    if overrides:
+        parts.append('ОТДЕЛЬНЫЕ ПРАВКИ РАЗВОРОТОВ — НЕ ОБЪЕДИНЕНЫ С ПОСТРАНИЧНЫМ ТЕКСТОМ\n'
+                     'Эти версии сохранены в основной читалке. Они могут пересекаться с правками выше; '
+                     'автоматически объединять их небезопасно. Сверьте их вручную в Читалке 2.0.')
+        for n, text in sorted(overrides):
+            parts.extend([f'РАЗВОРОТ {n}', text])
+    return ('\n\n'.join(parts) + '\n').encode('utf-8')
+
+
 def _reader_page(number, query=''):
     filename, body = PAGES[number-1]
-    paragraphs, _ = segment_state(number, query=query)
+    paragraphs, segments = segment_state(number, query=query)
     suffix = '?q=' + quote(query) if query else ''
     prev = f'<a class="button" href="/spread/{number-1}{suffix}">← Назад</a>' if number > 1 else '<span class="button disabled">← Назад</span>'
     next_ = f'<a class="button" href="/spread/{number+1}{suffix}">Вперёд →</a>' if number < len(PAGES) else '<span class="button disabled">Вперёд →</span>'
@@ -1103,7 +1214,12 @@ def _reader_page(number, query=''):
     scan_controls = f'<div class="scan-controls"><details><summary class="button">Заменить скан</summary><form action="/scan-upload/{number}" method="post" enctype="multipart/form-data"{upload_confirm}><label for="scan-file-{number}">Файл целого разворота: JPG, PNG или одностраничный PDF, до 20 МБ</label><input id="scan-file-{number}" name="scan" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" required><button class="button primary" type="submit">Загрузить скан</button></form></details>{restore_scan}{issue_control}<p class="small">{source_note}</p></div>'
     pilot_link = f'<a class="button" href="/review/{number}">Проверка OCR</a>' if has_review(number) else ''
     omissions_link = f'<a class="button" href="/omissions/{number}">Возможные пропуски</a>'
-    translation_panel = translation.panel(number, query, english_verified=number in VERIFIED_SPREADS)
+    translation_panel = (canonical_translation_panel(number, segments)
+                         + '<p class="notice">Ниже — отдельная версия перевода по разворотам. '
+                           'Её правки не объединяются автоматически с итоговым постраничным текстом выше.</p>'
+                         + translation.panel(number, query, english_verified=number in VERIFIED_SPREADS)
+                           .replace('id="translation"', 'id="spread-translation"', 1)
+                           .replace('>Русский перевод</span>', '>Отдельная версия разворота</span>', 1))
     spread_decision = spread_review_panel(number)
     content = f'''<div class="heading-row"><div><span class="eyebrow">Режим чтения</span><h2>Книжный разворот</h2><p>Читайте разворот слева и сверяйте его со сканом справа.</p>{badge}</div><div class="top-actions edit-actions"><button type="button" id="edit-toggle" class="button primary">✎ Редактировать текст</button><button type="button" id="edit-save" class="button primary" hidden>Сохранить</button><button type="button" id="edit-cancel" class="button" hidden>Отмена</button><button type="button" id="edit-merge" class="button" hidden title="Соединить абзац с соседним (курсор в тексте)">⇔ Соединить абзац</button><button type="button" id="edit-split" class="button" hidden title="Разбить абзац в месте курсора">⇕ Разбить абзац</button><a class="button" href="/history/{number}">История правок</a>{pilot_link}{omissions_link}<a class="button" href="#translation">Русский перевод</a><a class="button" href="#original-scan">К скану</a><a class="button" href="{scan}" target="_blank" rel="noopener">Открыть PDF ↗</a></div></div>
 <nav class="nav" aria-label="Перелистывание"><div class="nav-group">{prev}{next_}</div><span class="muted">Разворот {number:03} / {len(PAGES)}</span></nav>
@@ -1555,8 +1671,23 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             f'</div></form></details>'
         )
 
+        separate_spreads = []
+        for key, entry in translation.load_edits()['spreads'].items():
+            if (key.isdigit() and 1 <= int(key) <= len(PAGES)
+                    and isinstance(entry.get('text'), str) and entry['text'].strip()
+                    and page_num in book_pages_for_spread(int(key))):
+                separate_spreads.append(int(key))
+        separate_notice = ''
+        if separate_spreads:
+            links = ', '.join(f'<a href="/spread/{n}#spread-translation">разворот {n}</a>'
+                              for n in sorted(separate_spreads))
+            separate_notice = ('<p class="notice">Для этой страницы могут существовать отдельные '
+                               'сохранённые правки в основной читалке: ' + links + '. '
+                               'Они не объединены автоматически с постраничным переводом. '
+                               'Сверьте их и при необходимости перенесите нужное в текст этой страницы.</p>')
+
         content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Параллельное издание (EN ⇄ RU)</span><h2>Глава {page.chapter_idx}. {escape(page.chapter_title_ru)}</h2><p>Слева — выверенный документ оригинала, справа — точный перевод LLM (стр. {page.chapter_page_idx} из {page.chapter_page_count} в главе · стр. {page_num} из {total_pages} книги).</p></div><div class="top-actions">{view_toggle}<a class="button" href="/spread/{page.source_spread}">← К скану ({page.source_spread:03})</a></div></div>
-{alert_html}
+{alert_html}{separate_notice}
 <div class="doc2-progress-card"><strong>Прогресс перевода книги (LLM):</strong><span><b>{translated_total}</b> из <b>{total_pages}</b> страниц ({pct}%)</span><div class="doc2-progress-bar" role="progressbar" aria-valuenow="{translated_total}" aria-valuemin="0" aria-valuemax="{total_pages}"><div class="doc2-progress-fill" style="width:{pct}%"></div></div><span class="small">{escape(done_summary_lbl)}</span></div>
 <div class="doc2-toolbar">
   <div class="nav-group">{prev_btn}{next_btn}</div>
@@ -2688,6 +2819,18 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             if not head_only:
                 self.wfile.write(image)
+            return
+        if path == '/export/translation.txt':
+            with _CORRECTIONS_LOCK:
+                payload = export_russian_translation()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Disposition', 'attachment; filename="Howard_translation_RU_with_edits.txt"')
+            self.send_header('Content-Length', str(len(payload)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(payload)
             return
         if path == '/export/epub':
             import export_epub

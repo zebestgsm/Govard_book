@@ -2073,6 +2073,60 @@ class DocxExportTests(unittest.TestCase):
             t.join()
 
 
+class CanonicalRussianTranslationTests(unittest.TestCase):
+    def test_page_mapping_does_not_use_chapter_start_as_page_number(self):
+        self.assertEqual(reader.book_pages_for_spread(2), [2, 3, 4])
+        self.assertEqual(reader.book_pages_for_spread(7), [9, 10, 11])
+        self.assertEqual(reader.book_pages_for_spread(9), [12, 13, 14])
+        self.assertEqual(reader.book_pages_for_spread(111), [185, 186])
+
+    def test_display_and_download_use_live_page_edits_and_keep_spread_overrides(self):
+        import json
+        import book_document
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file = Path(tmp) / 'pages.json'
+            spread_file = Path(tmp) / 'spreads.json'
+            page_data = {'pages': {'2': {'b1': 'СОХРАНЁННАЯ ПРАВКА <текст>', 'b2': ''}},
+                         'variant_choices': {'example': 'свой вариант'}}
+            spread_data = {'version': 1, 'spreads': {'2': {'text': 'ОТДЕЛЬНАЯ ПРАВКА РАЗВОРОТА',
+                                                            'history': []}}}
+            page_file.write_text(json.dumps(page_data, ensure_ascii=False), encoding='utf-8')
+            spread_file.write_text(json.dumps(spread_data, ensure_ascii=False), encoding='utf-8')
+            before = page_file.read_bytes(), spread_file.read_bytes()
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file):
+                spread = reader.reader_page(2)
+                self.assertIn('Итоговый перевод с вашими правками', spread)
+                self.assertIn('СОХРАНЁННАЯ ПРАВКА &lt;текст&gt;', spread)
+                self.assertIn('ОТДЕЛЬНАЯ ПРАВКА РАЗВОРОТА', spread)
+                self.assertIn('href="/parallel/2"', spread)
+                self.assertIn('href="/export/translation.txt"', spread)
+                parallel = reader.parallel_page(2)
+                self.assertIn('СОХРАНЁННАЯ ПРАВКА &lt;текст&gt;', parallel)
+                self.assertIn('href="/spread/2#spread-translation"', parallel)
+                self.assertIn('не объединены автоматически', parallel)
+                output = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('СОХРАНЁННАЯ ПРАВКА <текст>', output)
+                self.assertIn('[Блок b2 ожидает перевода]', output)
+                self.assertIn('ОТДЕЛЬНЫЕ ПРАВКИ РАЗВОРОТОВ', output)
+                self.assertIn('ОТДЕЛЬНАЯ ПРАВКА РАЗВОРОТА', output)
+                self.assertLess(output.index('СОХРАНЁННАЯ ПРАВКА'), output.index('ОТДЕЛЬНЫЕ ПРАВКИ'))
+                self.assertEqual(before, (page_file.read_bytes(), spread_file.read_bytes()))
+                srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                t = threading.Thread(target=srv.serve_forever, daemon=True)
+                t.start()
+                try:
+                    with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                        with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/export/translation.txt') as response:
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(response.headers.get_content_type(), 'text/plain')
+                            self.assertEqual(response.read().decode('utf-8'), output)
+                finally:
+                    srv.shutdown()
+                    srv.server_close()
+                    t.join()
+
+
 class Reader2ParallelBookTests(unittest.TestCase):
     def test_assembled_document_loaded_and_two_pages_rendered(self):
         import book_document
