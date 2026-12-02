@@ -1,5 +1,6 @@
 """Background GitHub backup of reader data, without staging other project files."""
 import os
+from contextlib import ExitStack
 from pathlib import Path
 import subprocess
 import threading
@@ -11,6 +12,7 @@ DATA_FILES = (
     'corrections.json',
     'book_translation_edits.json',
     'book_translation_status.json',
+    'translation_status.json',
 )
 
 
@@ -46,7 +48,9 @@ class ReaderSync:
             self.state = 'syncing'
         try:
             # Take a consistent snapshot of both types of data while staging.
-            with self.locks[0], self.locks[1]:
+            with ExitStack() as stack:
+                for lock in self.locks:
+                    stack.enter_context(lock)
                 if self.git('branch', '--show-current').stdout.strip() != self.branch:
                     raise RuntimeError('Ветка изменилась')
                 tracked = self.git('ls-files', '-z', '--', *DATA_FILES, 'scan_overrides/').stdout.split('\0')

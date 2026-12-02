@@ -2324,11 +2324,14 @@ class Reader2ParallelBookTests(unittest.TestCase):
                         self.assertIn('Алфавитный указатель', body)
 
                     # Save user override on page 2 and verify it renders, then reset to LLM base
-                    form_data = urllib.parse.urlencode({
-                        'action': 'save',
-                        'b0': 'Пользовательский заголовок вступления',
-                        'b1': 'Пользовательский первый абзац.',
-                    }).encode('utf-8')
+                    page = corpus.pages[1]
+                    merged, _ = book_document.get_page_translation(page)
+                    ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [fn.fn_id for fn in page.footnotes]
+                    payload = {eid: merged.get(eid, '') for eid in ids}
+                    payload.update({'action': 'save', 'expected': book_document.page_translation_revision(page),
+                                    'b0': 'Пользовательский заголовок вступления',
+                                    'b1': 'Пользовательский первый абзац.'})
+                    form_data = urllib.parse.urlencode(payload).encode('utf-8')
                     req = urllib.request.Request(f'{base_url}/parallel-translation/2', data=form_data, method='POST')
                     req.add_header('Content-Type', 'application/x-www-form-urlencoded')
                     with urllib.request.urlopen(req) as resp:
@@ -2337,7 +2340,7 @@ class Reader2ParallelBookTests(unittest.TestCase):
                         self.assertIn('Пользовательский заголовок вступления', edited_html)
                         self.assertIn('С вашими правками', edited_html)
 
-                    reset_data = urllib.parse.urlencode({'action': 'reset'}).encode('utf-8')
+                    reset_data = urllib.parse.urlencode({'action': 'reset', 'expected': book_document.page_translation_revision(page)}).encode('utf-8')
                     req_reset = urllib.request.Request(f'{base_url}/parallel-translation/2', data=reset_data, method='POST')
                     req_reset.add_header('Content-Type', 'application/x-www-form-urlencoded')
                     with urllib.request.urlopen(req_reset) as resp:
@@ -2356,6 +2359,55 @@ class Reader2ParallelBookTests(unittest.TestCase):
                     srv.shutdown()
                     srv.server_close()
                     t.join()
+
+    def test_parallel_save_conflicts_incomplete_and_unknown_blocks_are_safe(self):
+        import book_document
+        page = book_document.get_corpus().pages[21]
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'edits.json'
+            edits_p.write_text(json.dumps({'pages': {'22': {'old-block': 'НЕ ТЕРЯТЬ'}}, 'variant_choices': {}}, ensure_ascii=False))
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                thread = threading.Thread(target=srv.serve_forever, daemon=True); thread.start()
+                base = f'http://127.0.0.1:{srv.server_port}'
+                def post(data):
+                    req = urllib.request.Request(base + '/parallel-translation/22', data=urllib.parse.urlencode(data).encode(), method='POST')
+                    try:
+                        with urllib.request.urlopen(req) as response:
+                            return response.status, response.read().decode()
+                    except urllib.error.HTTPError as exc:
+                        return exc.code, exc.read().decode()
+                try:
+                    with urllib.request.urlopen(base + '/parallel/22') as response:
+                        body = response.read().decode()
+                    token = book_document.page_translation_revision(page)
+                    self.assertIn(f'name="expected" value="{token}"', body)
+                    merged, _ = book_document.get_page_translation(page)
+                    ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [fn.fn_id for fn in page.footnotes]
+                    form = {key: merged.get(key, '') for key in ids}
+                    form.update({'expected': token, 'action': 'save', 'b2': 'ПЕРВАЯ ПРАВКА'})
+                    stale = dict(form, b2='ВТОРАЯ <ПРАВКА>')
+                    self.assertEqual(post(form)[0], 200)
+                    self.assertEqual(book_document.load_user_page_edits()['22']['b2'], 'ПЕРВАЯ ПРАВКА')
+                    self.assertEqual(book_document.load_user_page_edits()['22']['old-block'], 'НЕ ТЕРЯТЬ')
+                    before = edits_p.read_bytes()
+                    status, response = post(stale)
+                    self.assertEqual(status, 409)
+                    self.assertIn('ВТОРАЯ &lt;ПРАВКА&gt;', response)
+                    self.assertEqual(edits_p.read_bytes(), before)
+                    self.assertEqual(post({'action': 'reset', 'expected': token})[0], 409)
+                    current = book_document.page_translation_revision(page)
+                    status, response = post({'action': 'save', 'expected': current, 'b2': 'НЕПОЛНАЯ'})
+                    self.assertEqual(status, 400)
+                    self.assertIn('НЕПОЛНАЯ', response)
+                    self.assertEqual(edits_p.read_bytes(), before)
+                    edits_p.write_text('{broken', encoding='utf-8')
+                    with self.assertRaises(ValueError):
+                        book_document.save_user_page_edits(22, {'b2': 'не записывать'})
+                    self.assertEqual(edits_p.read_text(), '{broken')
+                finally:
+                    srv.shutdown(); srv.server_close(); thread.join()
 
     def test_section_3_translation_and_disputed_variants_selection(self):
         import book_document

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import lru_cache
+from hashlib import sha256
 from html import escape
 import io
 import json
@@ -706,6 +707,16 @@ def _read_json_dict(path: Path) -> dict:
         return {}
 
 
+def _read_json_for_update(path: Path) -> dict:
+    """Do not overwrite an unreadable or malformed existing data file."""
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(data, dict):
+        raise ValueError(f'Некорректный файл: {path.name}')
+    return data
+
+
 def _write_json_atomic(path: Path, data: dict) -> None:
     tmp = path.with_suffix(path.suffix + '.tmp')
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True), encoding='utf-8')
@@ -800,7 +811,7 @@ def apply_variant_choice(
     if not opts:
         return False, target
 
-    raw = _read_json_dict(BOOK_EDITS_PATH)
+    raw = _read_json_for_update(BOOK_EDITS_PATH)
     pages = raw.setdefault('pages', {})
     vc = raw.setdefault('variant_choices', {})
     if not isinstance(vc, dict):
@@ -868,8 +879,20 @@ def apply_variant_choice(
     return True, target
 
 
+def page_translation_revision(page: BookPage) -> str:
+    """Fingerprint the displayed page, saved overrides and relevant choices."""
+    merged, _ = get_page_translation(page)
+    choices = load_variant_choices()
+    relevant_choices = {str(item['id']): choices.get(str(item['id']))
+                        for _, item in variants_for_page(page.page_num)}
+    source = [(b.block_id, b.tag, b.en_text) for b in page.blocks]
+    notes = [(fn.fn_id, fn.en_text) for fn in page.footnotes]
+    payload = [page.page_num, source, notes, merged, relevant_choices]
+    return sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
+
+
 def save_user_page_edits(page_num: int, new_blocks: dict[str, str], reset: bool = False) -> bool:
-    raw = _read_json_dict(BOOK_EDITS_PATH)
+    raw = _read_json_for_update(BOOK_EDITS_PATH)
     pages = raw.setdefault('pages', {})
     key = str(page_num)
     if reset:
@@ -889,13 +912,17 @@ def save_user_page_edits(page_num: int, new_blocks: dict[str, str], reset: bool 
         return changed
 
     base = load_base_translations().get(key, {})
-    overrides: dict[str, str] = {}
+    # Preserve overrides whose source blocks are not present in this form;
+    # pagination can change, and dropping those keys would destroy edits.
+    existing = pages.get(key, {})
+    overrides = dict(existing) if isinstance(existing, dict) else {}
     for bid, val in new_blocks.items():
         cleaned = val.replace('\r\n', '\n').replace('\r', '\n').strip()
         base_val = base.get(bid, '').strip()
-        if cleaned != base_val:
-            if cleaned or base_val:
-                overrides[bid] = cleaned
+        if cleaned != base_val and (cleaned or base_val):
+            overrides[bid] = cleaned
+        else:
+            overrides.pop(bid, None)
     if overrides:
         pages[key] = overrides
     else:
@@ -914,7 +941,7 @@ def load_page_statuses() -> dict[int, str]:
 
 
 def set_page_status(page_num: int, status: str) -> None:
-    raw = _read_json_dict(BOOK_STATUS_PATH)
+    raw = _read_json_for_update(BOOK_STATUS_PATH)
     key = str(page_num)
     if status in ('accepted', 'needs_work', 'redo'):
         raw[key] = status

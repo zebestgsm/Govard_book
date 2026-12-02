@@ -1788,6 +1788,7 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             f'(синхронизируются с GitHub) и имеют приоритет над базовым переводом LLM, не затираясь при переводе следующих глав.</p>'
             f'<form method="post" action="/parallel-translation/{page_num}">'
             f'{q_hidden}{v_hidden}'
+            f'<input type="hidden" name="expected" value="{book_document.page_translation_revision(page)}">'
             f'{"".join(edit_rows)}'
             f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'
             f'<button class="button primary" type="submit" name="action" value="save">Сохранить перевод страницы</button>'
@@ -2666,29 +2667,50 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(400)
 
     def handle_parallel_translation(self, page_num):
-        corpus = book_document.get_corpus()
-        if not 1 <= page_num <= len(corpus.pages):
-            return self.send_error(404)
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 262144:
                 return self.send_error(400)
             params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=200)
             action = params.get('action', ['save'])[0]
-            page = corpus.pages[page_num - 1]
-            expected_ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [f'fn-{fn.num}' for fn in page.footnotes]
+            if action not in ('save', 'reset'):
+                return self.send_error(400)
             with _CORRECTIONS_LOCK:
+                corpus = book_document.get_corpus()
+                if not 1 <= page_num <= len(corpus.pages):
+                    return self.send_error(404)
+                page = corpus.pages[page_num - 1]
+                expected_ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [fn.fn_id for fn in page.footnotes]
+                # Preserve submitted text in the response even if a stale page
+                # or an incomplete form cannot be saved safely.
+                submitted = {key: values[0] for key, values in params.items()
+                             if re.fullmatch(r'(?:b\d+|fn-\d+)', key) and len(values) == 1}
+                def rejected(message, status):
+                    fields = ''.join('<label class="label">' + escape(key) + '</label>'
+                                     + '<textarea class="input translation-textarea" readonly rows="4">'
+                                     + escape(value) + '</textarea>' for key, value in submitted.items())
+                    content = ('<div class="editor"><h2>Перевод не сохранён</h2><p class="notice">'
+                               + escape(message) + '</p><p>Ваши отправленные данные ниже: скопируйте нужное перед закрытием страницы.</p>'
+                               + fields + f'<p><a class="button" href="/parallel/{page_num}" target="_blank" rel="noopener">Открыть актуальную версию в новой вкладке</a></p></div>')
+                    return self._html_response(shell(content).encode('utf-8'), status)
+                if params.get('expected', [''])[0] != book_document.page_translation_revision(page):
+                    return rejected('Страница уже изменилась или форма устарела. Новая версия не перезаписана.', 409)
                 if action == 'reset':
-                    book_document.save_user_page_edits(page_num, {}, reset=True)
+                    try:
+                        book_document.save_user_page_edits(page_num, {}, reset=True)
+                    except (OSError, ValueError):
+                        return rejected('Не удалось безопасно прочитать или записать файл перевода.', 500)
                     saved_flag = 'reset'
                 else:
-                    new_blocks = {}
-                    for eid in expected_ids:
-                        val = params.get(eid, [''])[0]
-                        if '\x00' in val or len(val) > 30000:
-                            return self.send_error(400)
-                        new_blocks[eid] = val
-                    book_document.save_user_page_edits(page_num, new_blocks, reset=False)
+                    if any(eid not in params or len(params[eid]) != 1 for eid in expected_ids):
+                        return rejected('Форма неполная: сохранение отменено, чтобы не потерять данные.', 400)
+                    new_blocks = {eid: params[eid][0] for eid in expected_ids}
+                    if any('\x00' in val or len(val) > 30000 for val in new_blocks.values()):
+                        return rejected('В одном из блоков недопустимый символ или слишком длинный текст.', 400)
+                    try:
+                        book_document.save_user_page_edits(page_num, new_blocks, reset=False)
+                    except (OSError, ValueError):
+                        return rejected('Не удалось безопасно прочитать или записать файл перевода.', 500)
                     saved_flag = 'saved'
             qs = [f'msg={saved_flag}']
             if params.get('view', [''])[0] == 'aligned':
@@ -3088,7 +3110,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self._html_response(page.encode('utf-8'), head_only=head_only)
 
 if __name__ == '__main__':
-    SYNC = sync_reader.ReaderSync(ROOT, (_CORRECTIONS_LOCK, _SCAN_LOCK))
+    SYNC = sync_reader.ReaderSync(ROOT, (_CORRECTIONS_LOCK, _SCAN_LOCK, _TRANSLATION_STATUS_LOCK))
     SYNC.start()
     port = int(os.environ.get('PORT', '8080'))
     print(f'Book reader: http://0.0.0.0:{port}/ ({len(PAGES)} spreads)', flush=True)
