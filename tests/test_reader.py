@@ -865,7 +865,8 @@ assert.equal(elements['text-size-value'].textContent,'110%');
                     else:
                         self.key = None
 
-        self.assertIn('repeat(var(--numeric-cols),minmax(0,1fr))', reader.STYLE)
+        self.assertIn('.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(var(--numeric-cols),minmax(0,1fr))}', reader.STYLE)
+        self.assertIn('--numeric-cols:10', translation.render_translation(translation.BASE_TRANSLATIONS[152]))
         for number in range(145, 156):
             html, segs = reader.segment_state(number)
             self.assertNotIn('<pre class="ocr-table"', html)
@@ -1809,10 +1810,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–149 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(149).strip())
-        self.assertEqual(translation.current_text(150), '')
-        self.assertIn('перевод готовится', reader.reader_page(150))
+        # Развороты 1–155 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(155).strip())
+        self.assertEqual(translation.current_text(156), '')
+        self.assertIn('перевод готовится', reader.reader_page(156))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2663,6 +2664,57 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(181))
                 self.assertIn(custom, translation.panel(108, english_verified=True))
+
+    def test_transportation_tables_and_editorial_notes(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(253, 263):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+            for block in source.blocks:
+                if block.tag != 'table':
+                    continue
+                en_rows = [line.split('\t') for line in block.en_text.splitlines()]
+                ru_rows = [line.split('\t') for line in base[str(page)][block.block_id].splitlines()]
+                self.assertEqual(len(en_rows), len(ru_rows), (page, block.block_id))
+                for en, ru in zip(en_rows, ru_rows):
+                    self.assertEqual(len(en), len(ru), (page, block.block_id, en))
+                    for e, r in zip(en, ru):
+                        if not e.strip() or e.strip().isdigit() or e.strip() in ('—', '4²'):
+                            self.assertEqual(e, r, (page, block.block_id, en))
+        for spread in range(150, 156):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertTrue(translation.BASE_TRANSLATIONS[150].startswith('ТАБЛИЦА IV'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[152].endswith('Джордж Смит, бывший'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[153].startswith('смотритель исправительного дома'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[154].endswith('в конце'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[155].startswith('прошлого века'))
+        self.assertIn('«Уплачено тюремщиком графства Суррей за копию списка\t£0\t7\t6', base['254']['fn-1'])
+        self.assertIn('«И тюремщиком каждого из других графств\t0\t5\t0', translation.BASE_TRANSLATIONS[151])
+        self.assertIn('1782–1783\t—\t—\t6\t—\t52\t1\t—\t—\t49', base['256']['b10'])
+        self.assertIn('ПРИМЕЧАНИЕ F. — КАЗНИ В АНГЛИИ', translation.BASE_TRANSLATIONS[155])
+        self.assertIn('.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(var(--numeric-cols),minmax(0,1fr))}', reader.STYLE)
+        self.assertIn('--numeric-cols:10', translation.render_translation(translation.BASE_TRANSLATIONS[152]))
+        items = [x for x in book_document.load_translation_variants() if 253 <= x['page'] <= 262]
+        self.assertEqual(len(items), 10)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                for item in items:
+                    self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                    self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn('spread-var-' + item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательский судебный список'
+                ok, _ = book_document.apply_variant_choice('p254-calendar', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(254))
+                self.assertIn(custom, translation.panel(151, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
 
     def test_conclusion_and_statistical_tables(self):
         import book_document
