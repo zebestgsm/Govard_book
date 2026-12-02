@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–142 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(142).strip())
-        self.assertEqual(translation.current_text(143), '')
-        self.assertIn('перевод готовится', reader.reader_page(143))
+        # Развороты 1–149 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(149).strip())
+        self.assertEqual(translation.current_text(150), '')
+        self.assertIn('перевод готовится', reader.reader_page(150))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2663,6 +2663,54 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(181))
                 self.assertIn(custom, translation.panel(108, english_verified=True))
+
+    def test_conclusion_and_statistical_tables(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(243, 253):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+            for block in source.blocks:
+                if block.tag != 'table':
+                    continue
+                en_rows = [line.split('\t') for line in block.en_text.splitlines()]
+                ru_rows = [line.split('\t') for line in base[str(page)][block.block_id].splitlines()]
+                self.assertEqual(len(en_rows), len(ru_rows), (page, block.block_id))
+                for en, ru in zip(en_rows, ru_rows):
+                    self.assertEqual(len(en), len(ru), (page, block.block_id, en))
+                    for e, r in zip(en, ru):
+                        if not e.strip() or e.strip().isdigit():
+                            self.assertEqual(e, r, (page, block.block_id, en))
+        for spread in range(143, 150):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertTrue(translation.BASE_TRANSLATIONS[143].startswith('из содержащегося выше'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[143].endswith('необходимых целей,'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[144].startswith('ни какого-либо лица'))
+        self.assertIn('¹ Я не включаю тех больных осуждённых', translation.BASE_TRANSLATIONS[147])
+        self.assertIn('262', base['246']['b0'])
+        self.assertIn('282', base['248']['b1'])
+        self.assertIn('ТАБЛИЦА IV', base['252']['b2'])
+        self.assertNotIn('ТАБЛИЦА IV', translation.BASE_TRANSLATIONS[149])
+        items = [x for x in book_document.load_translation_variants() if 243 <= x['page'] <= 251]
+        self.assertEqual(len(items), 8)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                for item in items:
+                    self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                    self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательское обозначение заявителя'
+                ok, _ = book_document.apply_variant_choice('p243-informer', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(243))
+                self.assertIn(custom, translation.panel(144, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
 
     def test_penitentiary_regulations_and_conclusions(self):
         import book_document
