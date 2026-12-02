@@ -1810,10 +1810,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–155 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(155).strip())
-        self.assertEqual(translation.current_text(156), '')
-        self.assertIn('перевод готовится', reader.reader_page(156))
+        # Развороты 1–158 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(158).strip())
+        self.assertEqual(translation.current_text(159), '')
+        self.assertIn('перевод готовится', reader.reader_page(159))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2664,6 +2664,55 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(181))
                 self.assertIn(custom, translation.panel(108, english_verified=True))
+
+    def test_index_pages_and_spreads_preserve_references(self):
+        import book_document
+        import re
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        number_pattern = r'(?<![A-Za-zА-Яа-яЁё])\d+(?:[-–]\d+)?'
+        for page in range(263, 275):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            for block in source.blocks:
+                if block.tag == 'hr':
+                    continue
+                ru = base[str(page)][block.block_id]
+                self.assertTrue(ru.strip(), (page, block.block_id))
+                self.assertEqual(re.findall(number_pattern, block.en_text),
+                                 re.findall(number_pattern, ru), (page, block.block_id))
+        for n in range(156, 159):
+            english = '\n'.join(v for v in reader.segment_state(n)[1].values() if v != 'INDEX')
+            russian = translation.BASE_TRANSLATIONS[n]
+            self.assertEqual(re.findall(number_pattern, english), re.findall(number_pattern, russian), n)
+            panel = translation.panel(n, english_verified=True)
+            self.assertIn('translation-index', panel)
+            self.assertIn('\n', russian)
+        self.assertIn('.translation-index .verified-paragraph{white-space:pre-line', reader.STYLE)
+        self.assertTrue(translation.BASE_TRANSLATIONS[156].endswith('Бремен, 62\n299'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[157].startswith('Бретон, аббат'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[158].endswith('Число казней в Амстердаме, 54'))
+        self.assertIn('ro6', base['268']['b32'])
+        self.assertIn('ro2 n.', base['269']['b10'])
+        self.assertIn('g n.', base['268']['b2'])
+        items = [x for x in book_document.load_translation_variants() if 263 <= x['page'] <= 273]
+        self.assertEqual(len(items), 11)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                for item in items:
+                    self.assertEqual(base[str(item['page'])][item['block_id']].count(item['options'][0]), 1)
+                    self.assertEqual(translation.BASE_TRANSLATIONS[item['spread']].count(item['options'][0]), 1)
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn('spread-var-' + item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательский вариант записи о горячке'
+                ok, _ = book_document.apply_variant_choice('p270-missing-heading', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(270))
+                self.assertIn(custom, translation.panel(158, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
 
     def test_transportation_tables_and_editorial_notes(self):
         import book_document

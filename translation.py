@@ -328,7 +328,8 @@ def panel(number, query='', english_verified=False, edits=None):
     if text and not user and not english_verified:
         status = 'перевод по черновому английскому тексту'
     if text:
-        body = '<div class="translation-text book-text" lang="ru">' + render_translation(text, query, spread_number=number) + '</div>'
+        index_class = ' translation-index' if 156 <= number <= 160 else ''
+        body = '<div class="translation-text book-text' + index_class + '" lang="ru">' + render_translation(text, query, spread_number=number) + '</div>'
         if not user and not english_verified:
             body += ('<p class="notice translation-source-note">Русский текст подготовлен, но английский источник этого разворота '
                      'ещё не полностью сверен со сканом. Возможные ошибки распознавания могли перейти в перевод.</p>')
