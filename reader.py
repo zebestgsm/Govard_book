@@ -567,6 +567,13 @@ STYLE = '''
 .doc2-progress-fill{height:100%;background:#4a6741;border-radius:999px}
 .doc2-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
 .doc2-toolbar form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.tracking-card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 14px}
+.tracking-card h3{font:600 14px/1.3 Arial,sans-serif;margin:0 0 10px}
+.tracking-lists{display:flex;flex-wrap:wrap;gap:12px 20px}
+.tracking-lists form{display:flex;flex:1 1 260px;min-width:0;gap:8px;align-items:end;margin:0}
+.tracking-lists label{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;font:600 12px/1.4 Arial,sans-serif;color:var(--green)}
+.tracking-lists select{width:100%;min-width:0;max-width:100%;font-weight:400}
+.tracking-card p{margin:9px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
 .doc2-open-book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #cfc9bc;border-radius:10px;background:#fffefa;box-shadow:0 10px 28px rgba(45,40,30,.07);overflow:hidden;margin:14px 0 18px}
 .doc2-page{padding:28px clamp(18px,2.4vw,36px) 26px;display:flex;flex-direction:column;min-height:600px;min-width:0}
 .doc2-page-left{border-right:1px solid #d9d3c6;background:linear-gradient(to right,#fffefa 96.5%,#f4f0e5 100%)}
@@ -1261,6 +1268,79 @@ def export_russian_translation():
     return ('\n\n'.join(parts) + '\n').encode('utf-8')
 
 
+def _tracking_dropdown(select_id, label, entries, action, parameter, hidden=''):
+    """Server-rendered jump form; works with or without JavaScript."""
+    empty = not entries
+    placeholder = 'Пока нет страниц' if empty else 'Выберите из списка…'
+    options = '<option value="" selected>' + placeholder + '</option>'
+    options += ''.join(f'<option value="{n}">{escape(title)}</option>' for n, title in entries)
+    disabled = ' disabled' if empty else ''
+    return (f'<form action="{action}" method="get">{hidden}'
+            f'<label for="{select_id}">{escape(label)} · {len(entries)}'
+            f'<select id="{select_id}" class="input" name="{parameter}" required{disabled}>{options}</select></label>'
+            f'<button class="button" type="submit"{disabled}>Открыть</button></form>')
+
+
+def spread_tracking_panel(query=''):
+    """Track saved spread layers separately from page-based translations."""
+    english = inline_editor.load_edits()['spreads']
+    russian = translation.load_edits()['spreads']
+    corrections = load_corrections()
+    entries, accepted = [], []
+    for n in range(1, len(PAGES) + 1):
+        en = english.get(str(n), {})
+        ru = russian.get(str(n), {})
+        tags = []
+        if isinstance(en.get('segments'), dict) and en['segments']:
+            tags.append('английский текст')
+        if corrections.get(str(n)):
+            tags.append('правила замены')
+        if isinstance(ru.get('text'), str) and ru['text'].strip():
+            tags.append('отдельный перевод')
+        is_accepted = en.get('spread_review', {}).get('state') == 'accepted'
+        label = f'Разворот {n:03}'
+        if tags:
+            entries.append((n, label + ' — ' + ', '.join(tags) + (' · принято' if is_accepted else '')))
+        if is_accepted:
+            accepted.append((n, label + (' · есть сохранённый текст' if tags else '')))
+    hidden = f'<input type="hidden" name="q" value="{escape(query, quote=True)}">' if query else ''
+    return ('<section class="tracking-card" aria-label="Сохранения и проверка разворотов"><h3>Сохранения и проверка разворотов</h3>'
+            '<div class="tracking-lists">'
+            + _tracking_dropdown('spread-edited-select', 'Развороты с сохранённым текстом', entries, '/go', 'spread', hidden)
+            + _tracking_dropdown('spread-accepted-select', 'Принятые развороты', accepted, '/go', 'spread', hidden)
+            + '</div><p>Сохранённый английский текст может включать сверенную транскрипцию; отдельный перевод разворота не объединяется с постраничными правками. «Принято» — решение по развороту.</p></section>')
+
+
+def page_tracking_panel(corpus, user_all, statuses, choices, variant_items, query='', view='book'):
+    """Use explicit saved overrides, variant choices and page review statuses."""
+    total = len(corpus.pages)
+    edited = {int(key) for key, blocks in user_all.items()
+              if str(key).isdigit() and 1 <= int(key) <= total and isinstance(blocks, dict) and blocks}
+    for item in variant_items:
+        page_num = item.get('page')
+        if (isinstance(page_num, int) and 1 <= page_num <= total
+                and str(item.get('id', '')) in choices):
+            edited.add(page_num)
+    accepted = {n for n, state in statuses.items() if isinstance(n, int) and 1 <= n <= total and state == 'accepted'}
+    def label(n):
+        title = corpus.pages[n - 1].chapter_title_ru
+        flags = []
+        if n in edited:
+            flags.append('есть правки')
+        if n in accepted:
+            flags.append('принято')
+        return f'Стр. {n} — {title}' + (' · ' + ', '.join(flags) if flags else '')
+    edits_entries = [(n, label(n)) for n in sorted(edited)]
+    accepted_entries = [(n, label(n)) for n in sorted(accepted)]
+    hidden = (f'<input type="hidden" name="view" value="aligned">' if view == 'aligned' else '')
+    hidden += (f'<input type="hidden" name="q" value="{escape(query, quote=True)}">' if query else '')
+    return ('<section class="tracking-card" aria-label="Мои страницы"><h3>Мои страницы</h3>'
+            '<div class="tracking-lists">'
+            + _tracking_dropdown('doc2-edited-select', 'Страницы с моими правками', edits_entries, '/parallel-go', 'page', hidden)
+            + _tracking_dropdown('doc2-accepted-select', 'Принятые страницы', accepted_entries, '/parallel-go', 'page', hidden)
+            + '</div><p>Правки — сохранённый постраничный перевод и выбранные варианты. «Принято» — ваша отметка проверки страницы. Отдельные версии разворотов учитываются в основной читалке.</p></section>')
+
+
 def _reader_page(number, query=''):
     filename, body = PAGES[number-1]
     paragraphs, segments = segment_state(number, query=query)
@@ -1320,9 +1400,10 @@ def _reader_page(number, query=''):
                            .replace('id="translation"', 'id="spread-translation"', 1)
                            .replace('>Русский перевод</span>', '>Отдельная версия разворота</span>', 1))
     spread_decision = spread_review_panel(number)
+    tracking_panel = spread_tracking_panel(query)
     content = f'''<div class="heading-row"><div><span class="eyebrow">Режим чтения</span><h2>Книжный разворот</h2><p>Читайте разворот слева и сверяйте его со сканом справа.</p>{badge}</div><div class="top-actions edit-actions"><button type="button" id="edit-toggle" class="button primary">✎ Редактировать текст</button><button type="button" id="edit-save" class="button primary" hidden>Сохранить</button><button type="button" id="edit-cancel" class="button" hidden>Отмена</button><button type="button" id="edit-merge" class="button" hidden title="Соединить абзац с соседним (курсор в тексте)">⇔ Соединить абзац</button><button type="button" id="edit-split" class="button" hidden title="Разбить абзац в месте курсора">⇕ Разбить абзац</button><a class="button" href="/history/{number}">История правок</a>{pilot_link}{omissions_link}<a class="button" href="#translation">Русский перевод</a><a class="button" href="#original-scan">К скану</a><a class="button" href="{scan}" target="_blank" rel="noopener">Открыть PDF ↗</a></div></div>
 <nav class="nav" aria-label="Перелистывание"><div class="nav-group">{prev}{next_}</div><span class="muted">Разворот {number:03} / {len(PAGES)}</span></nav>
-{spread_decision}<p id="edit-status" class="edit-status" role="status" aria-live="polite" hidden></p><noscript><p class="notice">Для редактирования прямо в тексте включите JavaScript или используйте <a href="/edit/{number}"><u>замену слов</u></a>.</p></noscript><div class="reader"><section class="panel"><div class="panel-header"><span class="panel-title">Распознанный текст</span><span class="panel-subtitle">{text_status}</span></div><div class="text-size-tools" id="text-size-tools" role="group" aria-label="Размер распознанного текста" hidden><span>Размер текста</span><button class="button" type="button" id="text-size-down" aria-label="Уменьшить размер текста">А−</button><output id="text-size-value" aria-live="polite">100%</output><button class="button" type="button" id="text-size-up" aria-label="Увеличить размер текста">А+</button><button class="button" type="button" id="text-size-reset">Обычный</button></div>{page_notice}<div class="book-text" id="editable-book" data-spread="{number}" lang="en">{paragraphs}</div></section><section class="panel scan-panel" id="original-scan"><div class="panel-header"><span class="panel-title">{source_label}</span><span class="panel-subtitle">{escape(filename) if not replacement else "замена"}</span></div><div class="scan-zoom-toolbar" id="scan-zoom-toolbar" role="group" aria-label="Масштаб скана" hidden><button class="button" type="button" id="scan-zoom-out" aria-label="Уменьшить скан">−</button><output id="scan-zoom-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-zoom-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-zoom-reset">По ширине</button><span class="scan-zoom-hint">Прокручивайте увеличенный скан</span></div><div class="scan-wrap scan-zoom-viewport" id="scan-zoom-viewport" tabindex="0" aria-label="Скан: прокручиваемая область"><a id="scan-zoom-link" href="{image_url}&amp;detail=1" target="_blank" rel="noopener" title="Открыть скан на весь экран рабочей области"><img class="scan-frame scan-zoom-image" id="scan-zoom-image" src="{image_url}" data-detail-src="{image_url}&amp;detail=1" alt="Скан разворота {number}." loading="lazy"></a></div>{scan_controls}<p class="scan-fallback">Нажмите на скан, чтобы открыть его на всю рабочую область · <a href="{image_url}&amp;detail=1" target="_blank" rel="noopener"><u>Открыть скан отдельно ↗</u></a> · <a href="{scan}" target="_blank" rel="noopener"><u>Открыть оригинальный PDF ↗</u></a></p></section></div><section class="scan-fullscreen" id="scan-fullscreen" role="dialog" aria-modal="true" aria-labelledby="scan-fullscreen-title" hidden><div class="scan-fullscreen-bar"><span id="scan-fullscreen-title" class="scan-fullscreen-title">Скан · разворот {number:03}</span><button class="button" type="button" id="scan-fullscreen-out" aria-label="Уменьшить скан">−</button><output id="scan-fullscreen-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-fullscreen-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-fullscreen-fit">Вместить</button><span class="scan-fullscreen-help">Прокручивайте изображение · Esc — закрыть</span><button class="button" type="button" id="scan-fullscreen-close">Закрыть ✕</button></div><div class="scan-fullscreen-view" id="scan-fullscreen-view" tabindex="0" aria-label="Увеличенный скан, прокручиваемая область"><div class="scan-fullscreen-stage"><img id="scan-fullscreen-image" class="scan-fullscreen-image" alt="Скан разворота {number}" draggable="false"></div></div></section>{translation_panel}<nav class="nav bottom-nav" aria-label="Перелистывание в конце"><div class="nav-group">{prev}{next_}</div><a href="#top" class="muted">↑ В начало</a></nav><p class="notice book-note">{text_note} Скан показан рядом для сверки; на узких экранах — ниже. Номера страниц вводной части переведены из римских цифр в арабские; границы по OCR могут быть неточными.</p>'''
+{spread_decision}{tracking_panel}<p id="edit-status" class="edit-status" role="status" aria-live="polite" hidden></p><noscript><p class="notice">Для редактирования прямо в тексте включите JavaScript или используйте <a href="/edit/{number}"><u>замену слов</u></a>.</p></noscript><div class="reader"><section class="panel"><div class="panel-header"><span class="panel-title">Распознанный текст</span><span class="panel-subtitle">{text_status}</span></div><div class="text-size-tools" id="text-size-tools" role="group" aria-label="Размер распознанного текста" hidden><span>Размер текста</span><button class="button" type="button" id="text-size-down" aria-label="Уменьшить размер текста">А−</button><output id="text-size-value" aria-live="polite">100%</output><button class="button" type="button" id="text-size-up" aria-label="Увеличить размер текста">А+</button><button class="button" type="button" id="text-size-reset">Обычный</button></div>{page_notice}<div class="book-text" id="editable-book" data-spread="{number}" lang="en">{paragraphs}</div></section><section class="panel scan-panel" id="original-scan"><div class="panel-header"><span class="panel-title">{source_label}</span><span class="panel-subtitle">{escape(filename) if not replacement else "замена"}</span></div><div class="scan-zoom-toolbar" id="scan-zoom-toolbar" role="group" aria-label="Масштаб скана" hidden><button class="button" type="button" id="scan-zoom-out" aria-label="Уменьшить скан">−</button><output id="scan-zoom-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-zoom-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-zoom-reset">По ширине</button><span class="scan-zoom-hint">Прокручивайте увеличенный скан</span></div><div class="scan-wrap scan-zoom-viewport" id="scan-zoom-viewport" tabindex="0" aria-label="Скан: прокручиваемая область"><a id="scan-zoom-link" href="{image_url}&amp;detail=1" target="_blank" rel="noopener" title="Открыть скан на весь экран рабочей области"><img class="scan-frame scan-zoom-image" id="scan-zoom-image" src="{image_url}" data-detail-src="{image_url}&amp;detail=1" alt="Скан разворота {number}." loading="lazy"></a></div>{scan_controls}<p class="scan-fallback">Нажмите на скан, чтобы открыть его на всю рабочую область · <a href="{image_url}&amp;detail=1" target="_blank" rel="noopener"><u>Открыть скан отдельно ↗</u></a> · <a href="{scan}" target="_blank" rel="noopener"><u>Открыть оригинальный PDF ↗</u></a></p></section></div><section class="scan-fullscreen" id="scan-fullscreen" role="dialog" aria-modal="true" aria-labelledby="scan-fullscreen-title" hidden><div class="scan-fullscreen-bar"><span id="scan-fullscreen-title" class="scan-fullscreen-title">Скан · разворот {number:03}</span><button class="button" type="button" id="scan-fullscreen-out" aria-label="Уменьшить скан">−</button><output id="scan-fullscreen-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-fullscreen-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-fullscreen-fit">Вместить</button><span class="scan-fullscreen-help">Прокручивайте изображение · Esc — закрыть</span><button class="button" type="button" id="scan-fullscreen-close">Закрыть ✕</button></div><div class="scan-fullscreen-view" id="scan-fullscreen-view" tabindex="0" aria-label="Увеличенный скан, прокручиваемая область"><div class="scan-fullscreen-stage"><img id="scan-fullscreen-image" class="scan-fullscreen-image" alt="Скан разворота {number}" draggable="false"></div></div></section>{translation_panel}<nav class="nav bottom-nav" aria-label="Перелистывание в конце"><div class="nav-group">{prev}{next_}</div><a href="#top" class="muted">↑ В начало</a></nav><p class="notice book-note">{text_note} Скан показан рядом для сверки; на узких экранах — ниже. Номера страниц вводной части переведены из римских цифр в арабские; границы по OCR могут быть неточными.</p>'''
     return shell(content, number, query).replace('</body>', inline_editor.SCRIPT + TEXT_SIZE_SCRIPT + SCAN_ZOOM_SCRIPT + '</body>')
 
 def _parallel_render_mixed_block(sub, query, seg_id=None):
@@ -1772,6 +1853,8 @@ def parallel_page(number, query='', view='book', saved_msg=''):
                 f'</form>'
             )
 
+        tracking_panel = page_tracking_panel(corpus, user_all, statuses, var_choices, all_var_items, query, v_param)
+
         full_chs = [ch.chapter_idx for ch in corpus.chapters if chapter_done.get(ch.chapter_idx, 0) >= ch.page_count]
         if full_chs and full_chs == list(range(1, len(full_chs) + 1)):
             last_done_page = corpus.chapters[len(full_chs) - 1].end_page
@@ -1829,6 +1912,7 @@ def parallel_page(number, query='', view='book', saved_msg=''):
     <button class="button" type="submit">Перейти</button>
   </form>
 </div>
+{tracking_panel}
 <form action="/parallel/{page_num}" method="get" class="editor-card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px">{v_hidden}<label style="flex:1">Подсветить слово на обеих страницах<input class="input" name="q" value="{search_val}" placeholder="напр. prison, fever, бейлиф, тюремная горячка…" maxlength="200"></label><button class="button primary" type="submit">Подсветить</button>{f'<a class="button" href="{page_url(page_num).split("?")[0] + ("?view=aligned" if v_param == "aligned" else "")}">Сбросить</a><span class="small">Найдено: EN {en_cnt} · RU {ru_cnt}</span>' if query else ''}</form>
 {book_html}
 {variants_panel}
@@ -3013,6 +3097,8 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/go':
             number = params.get('spread', ['1'])[0]
             dest = '/spread/' + number if number.isdigit() and 1 <= int(number) <= len(PAGES) else '/'
+            if query and dest != '/':
+                dest += '?q=' + quote(query)
             self.send_response(303)
             self.send_header('Location', dest)
             self.end_headers()

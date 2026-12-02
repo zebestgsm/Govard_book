@@ -1128,9 +1128,11 @@ assert.equal(elements['text-size-value'].textContent,'110%');
         from html.parser import HTMLParser
         class Options(HTMLParser):
             def __init__(self):
-                super().__init__(); self.active = None; self.options = {}
+                super().__init__(); self.active = None; self.options = {}; self.in_spread = False
             def handle_starttag(self, tag, attrs):
-                if tag == 'option':
+                if tag == 'select':
+                    self.in_spread = dict(attrs).get('id') == 'spread'
+                elif tag == 'option' and self.in_spread:
                     self.active = dict(attrs).get('value')
                     self.options[self.active] = ''
             def handle_data(self, data):
@@ -1139,6 +1141,8 @@ assert.equal(elements['text-size-value'].textContent,'110%');
             def handle_endtag(self, tag):
                 if tag == 'option':
                     self.active = None
+                elif tag == 'select':
+                    self.in_spread = False
         parser = Options(); parser.feed(self.request('/spread/14')[1])
         self.assertEqual(len(parser.options), 165)
         self.assertIn('скан повёрнут', parser.options['14'])
@@ -2339,6 +2343,8 @@ class Reader2ParallelBookTests(unittest.TestCase):
                         edited_html = resp.read().decode('utf-8')
                         self.assertIn('Пользовательский заголовок вступления', edited_html)
                         self.assertIn('С вашими правками', edited_html)
+                        tracker = edited_html.split('<section class="tracking-card"', 1)[1].split('</section>', 1)[0]
+                        self.assertIn('<option value="2">Стр. 2', tracker)
 
                     reset_data = urllib.parse.urlencode({'action': 'reset', 'expected': book_document.page_translation_revision(page)}).encode('utf-8')
                     req_reset = urllib.request.Request(f'{base_url}/parallel-translation/2', data=reset_data, method='POST')
@@ -2347,6 +2353,8 @@ class Reader2ParallelBookTests(unittest.TestCase):
                         reset_html = resp.read().decode('utf-8')
                         self.assertIn('Вступительная статья редактора', reset_html)
                         self.assertNotIn('Пользовательский заголовок вступления', reset_html)
+                        tracker = reset_html.split('<section class="tracking-card"', 1)[1].split('</section>', 1)[0]
+                        self.assertNotIn('<option value="2">Стр. 2', tracker)
 
                     # Status update on page 2
                     st_data = urllib.parse.urlencode({'status': 'accepted'}).encode('utf-8')
@@ -2355,10 +2363,104 @@ class Reader2ParallelBookTests(unittest.TestCase):
                     with urllib.request.urlopen(req_st) as resp:
                         st_html = resp.read().decode('utf-8')
                         self.assertIn('принято', st_html.lower())
+                        tracker = st_html.split('<section class="tracking-card"', 1)[1].split('</section>', 1)[0]
+                        self.assertIn('<option value="2">Стр. 2', tracker)
+                        self.assertIn('Принятые страницы · 1', tracker)
+                    # Both jump forms retain the selected view and search.
+                    class NoRedirect(urllib.request.HTTPRedirectHandler):
+                        def redirect_request(self, req, fp, code, msg, headers, newurl):
+                            return None
+                    opener = urllib.request.build_opener(NoRedirect)
+                    try:
+                        opener.open(base_url + '/parallel-go?page=2&view=aligned&q=prison')
+                    except urllib.error.HTTPError as exc:
+                        self.assertEqual(exc.code, 303)
+                        self.assertEqual(exc.headers['Location'], '/parallel/2?view=aligned&q=prison')
+                    try:
+                        opener.open(base_url + '/go?spread=15&q=prison')
+                    except urllib.error.HTTPError as exc:
+                        self.assertEqual(exc.code, 303)
+                        self.assertEqual(exc.headers['Location'], '/spread/15?q=prison')
                 finally:
                     srv.shutdown()
                     srv.server_close()
                     t.join()
+
+    def test_tracking_lists_follow_page_saves_choices_and_statuses(self):
+        from html.parser import HTMLParser
+        import book_document
+        class Selects(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.current = None; self.options = {}
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == 'select':
+                    self.current = attrs.get('id')
+                    self.options[self.current] = []
+                elif tag == 'option' and self.current is not None:
+                    self.options[self.current].append(attrs.get('value'))
+            def handle_endtag(self, tag):
+                if tag == 'select': self.current = None
+        def lists(html):
+            parser = Selects(); parser.feed(html); return parser.options
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p, status_p = Path(tmp) / 'edits.json', Path(tmp) / 'status.json'
+            edits_p.write_text(json.dumps({'pages': {'3': {'b1': 'правка'}, '5': {'b0': ''}, '999': {'b0': 'x'}, '8': {}},
+                                               'variant_choices': {'chosen': 'вариант'}}), encoding='utf-8')
+            status_p.write_text(json.dumps({'2': 'accepted', '3': 'accepted', '4': 'needs_work', '999': 'accepted'}), encoding='utf-8')
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(book_document, 'BOOK_STATUS_PATH', status_p):
+                corpus = book_document.get_corpus()
+                items = [{'id': 'chosen', 'page': 7}, {'id': 'missing', 'page': 9}, {'id': 'chosen', 'page': 999}]
+                def panel():
+                    return reader.page_tracking_panel(corpus, book_document.load_user_page_edits(),
+                        book_document.load_page_statuses(), book_document.load_variant_choices(), items, 'a & b', 'aligned')
+                html = panel(); selectors = lists(html)
+                self.assertEqual(selectors['doc2-edited-select'], ['', '3', '5', '7'])
+                self.assertEqual(selectors['doc2-accepted-select'], ['', '2', '3'])
+                self.assertIn('name="q" value="a &amp; b"', html)
+                self.assertIn('name="view" value="aligned"', html)
+                self.assertIn('Стр. 3 —', html)
+                self.assertIn('есть правки, принято', html)
+                book_document.set_page_status(3, 'needs_work')
+                book_document.set_page_status(5, 'accepted')
+                book_document.save_user_page_edits(3, {}, reset=True)
+                selectors = lists(panel())
+                self.assertEqual(selectors['doc2-edited-select'], ['', '5', '7'])
+                self.assertEqual(selectors['doc2-accepted-select'], ['', '2', '5'])
+                empty = reader.page_tracking_panel(corpus, {}, {}, {}, [])
+                self.assertEqual(lists(empty)['doc2-edited-select'], [''])
+                self.assertIn('Пока нет страниц', empty)
+                self.assertIn('required disabled', empty)
+
+    def test_tracking_lists_include_saved_spreads_without_calling_them_page_edits(self):
+        from html.parser import HTMLParser
+        class Selects(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.current = None; self.options = {}
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == 'select':
+                    self.current = attrs.get('id'); self.options[self.current] = []
+                elif tag == 'option' and self.current is not None:
+                    self.options[self.current].append(attrs.get('value'))
+            def handle_endtag(self, tag):
+                if tag == 'select': self.current = None
+        with tempfile.TemporaryDirectory() as tmp:
+            ef, rf, cf = Path(tmp) / 'english.json', Path(tmp) / 'russian.json', Path(tmp) / 'corrections.json'
+            ef.write_text(json.dumps({'version': 1, 'spreads': {'14': {'segments': {'s1': ''}, 'history': [], 'spread_review': {'state': 'accepted'}},
+                '15': {'segments': {}, 'history': [], 'spread_review': {'state': 'accepted'}},
+                '16': {'segments': {}, 'history': [], 'spread_review': {'state': 'needs_work'}}}}), encoding='utf-8')
+            rf.write_text(json.dumps({'version': 1, 'spreads': {'20': {'text': 'мой перевод'}, '21': {'text': ''}}}), encoding='utf-8')
+            cf.write_text(json.dumps({'17': [{'old': 'a', 'new': 'b'}]}))
+            with patch.object(inline_editor, 'EDITS_FILE', ef), patch.object(translation, 'EDITS_FILE', rf), patch.object(reader, 'CORRECTIONS_FILE', cf):
+                html = reader.spread_tracking_panel('x & y')
+                parsed = Selects(); parsed.feed(html)
+                self.assertEqual(parsed.options['spread-edited-select'], ['', '14', '17', '20'])
+                self.assertEqual(parsed.options['spread-accepted-select'], ['', '14', '15'])
+                self.assertIn('Разворот 020 — отдельный перевод', html)
+                self.assertIn('name="q" value="x &amp; y"', html)
+                self.assertIn('не объединяется с постраничными правками', html)
 
     def test_parallel_save_conflicts_incomplete_and_unknown_blocks_are_safe(self):
         import book_document
