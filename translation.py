@@ -328,7 +328,7 @@ def panel(number, query='', english_verified=False, edits=None):
     if text and not user and not english_verified:
         status = 'перевод по черновому английскому тексту'
     if text:
-        index_class = ' translation-index' if 156 <= number <= 160 else ''
+        index_class = ' translation-index' if 156 <= number <= 165 else ''
         body = '<div class="translation-text book-text' + index_class + '" lang="ru">' + render_translation(text, query, spread_number=number) + '</div>'
         if not user and not english_verified:
             body += ('<p class="notice translation-source-note">Русский текст подготовлен, но английский источник этого разворота '
@@ -348,9 +348,13 @@ def panel(number, query='', english_verified=False, edits=None):
             f'В таблицах разделяйте ячейки табуляцией, строки — переносом строки.</p>'
             f'<button class="button primary" type="submit">Сохранить перевод</button>'
             f'</form></details>')
-    coverage = (f'Перевод сделан заново для {len(BASE_TRANSLATIONS)} разворотов из {TOTAL_SPREADS}. '
-                'Прежний перевод из репозитория не используется: на остальных разворотах '
-                'показано «перевод готовится».')
+    if len(BASE_TRANSLATIONS) == TOTAL_SPREADS and all(BASE_TRANSLATIONS.values()):
+        coverage = (f'Новый базовый перевод подготовлен для всех {TOTAL_SPREADS} разворотов; '
+                    'он предназначен для ручной вычитки. Прежний перевод из репозитория не используется.')
+    else:
+        coverage = (f'Перевод сделан заново для {len(BASE_TRANSLATIONS)} разворотов из {TOTAL_SPREADS}. '
+                    'Прежний перевод из репозитория не используется: на остальных разворотах '
+                    'показано «перевод готовится».')
     return (f'<section class="panel translation-panel" id="translation"><div class="panel-header">'
             f'<span class="panel-title">Русский перевод</span><span class="panel-subtitle">{escape(status)}</span></div>'
             f'{body}{spread_variants_html(number, text)}{context_notes_html(number)}<div class="translation-tools">{edit}'

@@ -1807,13 +1807,14 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(len(translation.BASE_TRANSLATIONS), len(translation.V2))
         self.assertTrue(set(translation.BASE_TRANSLATIONS) <= set(range(1, 166)))
         panel=translation.panel(1,english_verified=False)
-        self.assertIn('из 165',panel)
+        self.assertIn('всех 165 разворотов',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
-        self.assertIn('перевод готовится',panel)
-        # Развороты 1–158 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(158).strip())
-        self.assertEqual(translation.current_text(159), '')
-        self.assertIn('перевод готовится', reader.reader_page(159))
+        self.assertNotIn('перевод готовится',panel)
+        self.assertEqual(set(translation.BASE_TRANSLATIONS), set(range(1, 166)))
+        self.assertTrue(translation.current_text(165).strip())
+        # Missing translations must still be reported honestly if the layer is incomplete.
+        with patch.dict(translation.BASE_TRANSLATIONS, {1: 'тест'}, clear=True):
+            self.assertIn('перевод готовится', translation.panel(165, english_verified=True))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2722,6 +2723,61 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(181))
                 self.assertIn(custom, translation.panel(108, english_verified=True))
+
+    def test_final_index_and_front_matter_complete_the_book(self):
+        import book_document
+        import re
+        corpus = book_document.get_corpus()
+        base = book_document.load_base_translations()
+        pattern = r'(?<![A-Za-zА-Яа-яЁё])\d+(?:[-–]\d+)?'
+        self.assertEqual(len(corpus.pages), 281)
+        for page in corpus.pages:
+            expected = {b.block_id for b in page.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in page.footnotes)
+            self.assertEqual(set(base[str(page.page_num)]), expected, page.page_num)
+            self.assertTrue(all(value.strip() for value in base[str(page.page_num)].values()), page.page_num)
+        for page in corpus.pages[274:]:
+            for block in page.blocks:
+                if block.tag == 'hr':
+                    continue
+                self.assertEqual(re.findall(pattern, block.en_text),
+                                 re.findall(pattern, base[str(page.page_num)][block.block_id]),
+                                 (page.page_num, block.block_id))
+        for n in (159, 160):
+            english = '\n'.join(v for v in reader.segment_state(n)[1].values() if v != 'INDEX')
+            self.assertEqual(re.findall(pattern, english),
+                             re.findall(pattern, translation.BASE_TRANSLATIONS[n]), n)
+            self.assertIn('translation-index', translation.panel(n, english_verified=True))
+        self.assertTrue(translation.BASE_TRANSLATIONS[159].startswith('Число жителей в Амстердаме'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[160].endswith('Зволле, 60'))
+        self.assertIn('СОДЕРЖАНИЕ', translation.BASE_TRANSLATIONS[164])
+        self.assertIn('ИЗДАТЕЛИ:', base['281']['b10'])
+        items = [x for x in book_document.load_translation_variants() if 275 <= x['page'] <= 280]
+        self.assertEqual(len(items), 10)
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file, spread_file = Path(tmp) / 'pages.json', Path(tmp) / 'spreads.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file):
+                for item in items:
+                    self.assertEqual(base[str(item['page'])][item['block_id']].count(item['options'][0]), 1)
+                    self.assertEqual(translation.BASE_TRANSLATIONS[item['spread']].count(item['options'][0]), 1)
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn('spread-var-' + item['id'], translation.panel(item['spread'], english_verified=True))
+                output = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('Перевод подготовлен для всех страниц', output)
+                self.assertIn('СТРАНИЦА 281', output)
+                self.assertIn('ИЗДАТЕЛИ:', output)
+                self.assertNotIn('перевод книги ещё не завершён', output)
+                custom = 'проверенный исторический термин'
+                ok, _ = book_document.apply_variant_choice('p276-ransomers', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(276))
+                self.assertIn(custom, translation.panel(159, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
+                data = json.loads(page_file.read_text())
+                data['pages']['1'] = {'b0': ''}
+                page_file.write_text(json.dumps(data, ensure_ascii=False))
+                self.assertIn('перевод книги ещё не завершён', reader.export_russian_translation().decode('utf-8'))
 
     def test_index_pages_and_spreads_preserve_references(self):
         import book_document

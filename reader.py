@@ -1184,9 +1184,8 @@ def export_russian_translation():
     spread_edits = translation.load_edits()['spreads']
     translated = [int(n) for n in set(base) | set(edits) if str(n).isdigit() and int(n) <= len(corpus.pages)]
     last = max(translated, default=0)
-    parts = ['Джон Говард. Состояние тюрем',
-             'Постраничный перевод с сохранёнными правками Читалки 2.0. '
-             'Незаполненные места отмечены; перевод книги ещё не завершён.']
+    parts = ['Джон Говард. Состояние тюрем', '']
+    complete = last == len(corpus.pages)
     for page in corpus.pages[:last]:
         merged = {**base.get(str(page.page_num), {}), **edits.get(str(page.page_num), {})}
         parts.append(f'СТРАНИЦА {page.page_num} · {page.chapter_title_ru}')
@@ -1197,6 +1196,8 @@ def export_russian_translation():
             value = merged.get(block.block_id, '')
             if isinstance(value, dict):
                 value = value.get('text', '')
+            if not isinstance(value, str) or not value.strip():
+                complete = False
             text = value if isinstance(value, str) and value.strip() else f'[Блок {block.block_id} ожидает перевода]'
             if thomson_note_fragment(page.page_num, block.block_id):
                 note_fragments.append(text)
@@ -1210,10 +1211,15 @@ def export_russian_translation():
             value = merged.get(fn.fn_id, '')
             if isinstance(value, dict):
                 value = value.get('text', '')
+            if not isinstance(value, str) or not value.strip():
+                complete = False
             text = f'Сноска {fn.num}. ' + (value if isinstance(value, str) and value.strip() else '[Ожидает перевода]')
             if page.page_num == 21 and fn.num == '2' and note_fragments:
                 text += '\n' + '\n'.join(note_fragments)
             parts.append(text)
+    parts[1] = ('Постраничный перевод с сохранёнными правками Читалки 2.0. ' +
+                ('Перевод подготовлен для всех страниц и предназначен для ручной вычитки.' if complete
+                 else 'Незаполненные места отмечены; перевод книги ещё не завершён.'))
     overrides = [(int(n), entry['text']) for n, entry in spread_edits.items()
                  if n.isdigit() and isinstance(entry.get('text'), str) and entry['text'].strip()]
     if overrides:
