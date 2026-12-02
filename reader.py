@@ -278,6 +278,16 @@ STYLE = '''
 @media(max-width:760px){.chapter-cover{min-height:280px;padding:38px 22px}.chapter-cover .cover-title{font-size:26px}}
 /* Verified printed footnote; marker is CSS-generated so the editable text is unchanged. */
 .footnote-ref{color:var(--green);text-decoration:none}.footnote-ref::after{content:"1";font:600 .7em Arial,sans-serif;vertical-align:super;margin-left:1px}.book-footnote{display:block;border-top:1px solid #d8d4c8;margin-top:1.2em;padding-top:.8em;font:14px/1.55 Georgia,serif;white-space:pre-line;scroll-margin-top:20px}
+/* Thomson's verse on spread 14 is part of footnote 2, not the main prose. */
+.thomson-note-verse{font-size:.78em;line-height:1.5;margin:.25em auto .5em}
+.thomson-note-continuation{border-top:1px solid #d8d4c8;padding-top:.8em;margin-top:1em}
+.thomson-note-continuation::before{content:"Примечание 2 с левой страницы · продолжение";display:block;font:600 10px/1.4 Arial,sans-serif;color:var(--green);margin-bottom:.45em}
+.translation-text .verified-footnote{white-space:pre-line}
+/* The note was split out of the middle of two sentences by the EPUB paginator. */
+.doc2-joined-start,.doc2-joined-end,.doc2-joined-start>p,.doc2-joined-end>p{display:inline}
+.doc2-note-verse{white-space:pre-line;font-size:.96em;margin:.55em 0}
+.doc2-note-verse blockquote,.doc2-note-verse p{margin:.2em 0}
+.doc2-note-continuation>strong{display:block;font:600 11px/1.4 Arial,sans-serif;color:var(--green)}
 /* In-place editing keeps the book and its scan visible side by side. */
 .edit-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.edit-status{font:12px/1.5 Arial,sans-serif;color:#52664f;margin:10px 15px;padding:10px 12px;background:#eff5ea;border-radius:5px}.is-editing [data-edit-id]{outline:1px dashed #a1b49b;outline-offset:3px;cursor:text;white-space:pre-wrap}.is-editing [data-edit-id]:empty{display:block;min-height:1.4em}.is-editing [data-edit-id]:empty:before{content:"Пустой фрагмент — нажмите, чтобы добавить текст";color:#999;font:12px Arial,sans-serif}.is-editing [data-edit-id]:focus{outline:2px solid #52664f;background:#f5faef;border-radius:2px}.button[hidden],.edit-status[hidden]{display:none}.button:disabled{opacity:.5;cursor:not-allowed}.history-item{margin-bottom:14px}.history-values{display:grid;grid-template-columns:1fr 1fr;gap:12px}.history-text{font:15px/1.6 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f5ef;padding:12px;border-radius:5px}.history-text strong{display:block;font:600 10px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#777;margin-bottom:8px}@media(max-width:700px){.history-values{grid-template-columns:1fr}}
 .history-review{border-top:1px solid var(--line);margin-top:15px;padding-top:8px}.history-review form{display:flex;flex-wrap:wrap;gap:8px}.history-review .button[disabled]{opacity:.6;cursor:default}
@@ -1087,6 +1097,36 @@ def book_pages_for_spread(number, segments=None):
     return [n for n, _ in max(groups, key=lambda group: sum(score for _, score in group))]
 
 
+def thomson_note_fragment(page_num, block_id):
+    """Poem blocks split by the EPUB paginator, belonging to note 2 on page 21.
+
+    Leave their stable block IDs and stored edits untouched; only move their
+    rendered/exported position to the notes. Page 22 contains the continuation.
+    """
+    return (page_num == 21 and block_id == 'b3') or (page_num == 22 and block_id in ('b2', 'b3', 'b4'))
+
+
+def thomson_join_class(page_num, block_id):
+    """Join the prose on either side of the misplaced note blocks visually."""
+    if (page_num, block_id) in ((21, 'b2'), (22, 'b1')):
+        return ' doc2-joined-start'
+    if (page_num, block_id) in ((21, 'b4'), (22, 'b5')):
+        return ' doc2-joined-end'
+    return ''
+
+
+def _note_verse_html(parts):
+    return '<div class="doc2-note-verse">' + ''.join(parts) + '</div>' if parts else ''
+
+
+def _note_continuation_html(parts, lang):
+    if not parts:
+        return ''
+    label = 'Continuation of note 2 on the previous page' if lang == 'en' else 'Продолжение примечания 2 с предыдущей страницы'
+    return ('<aside class="doc2-footnotes doc2-note-continuation" aria-label="' + escape(label, quote=True) + '">'
+            '<strong>' + escape(label) + '</strong>' + _note_verse_html(parts) + '</aside>')
+
+
 def canonical_translation_panel(number, segments):
     """Display whole book pages with their live overrides, without rewriting either store."""
     corpus = book_document.get_corpus()
@@ -1098,18 +1138,28 @@ def canonical_translation_panel(number, segments):
         page = corpus.pages[n - 1]
         merged = {**base.get(str(n), {}), **edits.get(str(n), {})}
         blocks = []
+        note_fragments = []
         for block in page.blocks:
             value = merged.get(block.block_id, '')
             if block.tag != 'hr' and not isinstance(value, str):
                 value = value.get('text', '') if isinstance(value, dict) else ''
-            blocks.append(book_document.render_ru_block_html(block, value))
+            rendered = book_document.render_ru_block_html(block, value)
+            if thomson_note_fragment(n, block.block_id):
+                note_fragments.append(rendered)
+            else:
+                join_class = thomson_join_class(n, block.block_id)
+                prefix = ' ' if join_class == ' doc2-joined-end' else ''
+                blocks.append('<div class="doc2-block' + join_class + '">' + prefix + rendered + '</div>' if join_class else rendered)
+        if n == 22:
+            blocks.append(_note_continuation_html(note_fragments, 'ru'))
         if page.footnotes:
             notes = []
             for fn in page.footnotes:
                 value = merged.get(fn.fn_id, '')
                 if isinstance(value, dict):
                     value = value.get('text', '')
-                notes.append('<li>' + escape(value or '[Сноска ожидает перевода]') + '</li>')
+                verse = _note_verse_html(note_fragments) if n == 21 and fn.num == '2' else ''
+                notes.append('<li>' + escape(value or '[Сноска ожидает перевода]') + verse + '</li>')
             blocks.append('<aside class="doc2-footnotes"><ol>' + ''.join(notes) + '</ol></aside>')
         label = ' · ваши правки' if str(n) in edits else ''
         sections.append(f'<section class="doc2-body" lang="ru"><h3>Книжная страница {n}{label}</h3>'
@@ -1140,18 +1190,30 @@ def export_russian_translation():
     for page in corpus.pages[:last]:
         merged = {**base.get(str(page.page_num), {}), **edits.get(str(page.page_num), {})}
         parts.append(f'СТРАНИЦА {page.page_num} · {page.chapter_title_ru}')
+        note_fragments = []
         for block in page.blocks:
             if block.tag == 'hr':
                 continue
             value = merged.get(block.block_id, '')
             if isinstance(value, dict):
                 value = value.get('text', '')
-            parts.append(value if isinstance(value, str) and value.strip() else f'[Блок {block.block_id} ожидает перевода]')
+            text = value if isinstance(value, str) and value.strip() else f'[Блок {block.block_id} ожидает перевода]'
+            if thomson_note_fragment(page.page_num, block.block_id):
+                note_fragments.append(text)
+            elif thomson_join_class(page.page_num, block.block_id) == ' doc2-joined-end' and parts:
+                parts[-1] = parts[-1].rstrip() + ' ' + text.lstrip()
+            else:
+                parts.append(text)
+        if page.page_num == 22 and note_fragments:
+            parts.append('Продолжение сноски 2 с предыдущей страницы.\n' + '\n'.join(note_fragments))
         for fn in page.footnotes:
             value = merged.get(fn.fn_id, '')
             if isinstance(value, dict):
                 value = value.get('text', '')
-            parts.append(f'Сноска {fn.num}. ' + (value if isinstance(value, str) and value.strip() else '[Ожидает перевода]'))
+            text = f'Сноска {fn.num}. ' + (value if isinstance(value, str) and value.strip() else '[Ожидает перевода]')
+            if page.page_num == 21 and fn.num == '2' and note_fragments:
+                text += '\n' + '\n'.join(note_fragments)
+            parts.append(text)
     overrides = [(int(n), entry['text']) for n, entry in spread_edits.items()
                  if n.isdigit() and isinstance(entry.get('text'), str) and entry['text'].strip()]
     if overrides:
@@ -1344,6 +1406,8 @@ def parallel_page(number, query='', view='book', saved_msg=''):
         ru_block_htmls: list[str] = []
         aligned_rows: list[str] = []
         edit_rows: list[str] = []
+        en_note_fragments: list[str] = []
+        ru_note_fragments: list[str] = []
 
         en_plain_all: list[str] = []
         ru_plain_all: list[str] = []
@@ -1357,7 +1421,7 @@ def parallel_page(number, query='', view='book', saved_msg=''):
 
         for blk in page.blocks:
             is_h = blk.tag in ('h1', 'h2', 'h3', 'h4')
-            h_cls = ' doc2-heading-block' if is_h else ''
+            h_cls = (' doc2-heading-block' if is_h else '') + thomson_join_class(page_num, blk.block_id)
             blk_vars = variants_by_bid.get(blk.block_id)
             if blk.tag == 'table' and blk.table_spec is not None and query_re is not None:
                 en_rendered = book_document.render_table_from_spec(blk.table_spec, blk.en_text, lang='en', query_re=query_re)
@@ -1371,16 +1435,21 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             if ru_val:
                 ru_plain_all.append(ru_val)
 
-            en_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{en_rendered}</div>'
-            ru_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{ru_rendered}</div>'
-            en_block_htmls.append(en_wrapped)
-            ru_block_htmls.append(ru_wrapped)
-            aligned_rows.append(
-                f'<div class="doc2-aligned-row">'
-                f'<div class="doc2-aligned-cell doc2-body" lang="en">{en_wrapped}</div>'
-                f'<div class="doc2-aligned-cell doc2-body" lang="ru">{ru_wrapped}</div>'
-                f'</div>'
-            )
+            join_space = ' ' if thomson_join_class(page_num, blk.block_id) == ' doc2-joined-end' else ''
+            en_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{join_space}{en_rendered}</div>'
+            ru_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{join_space}{ru_rendered}</div>'
+            if thomson_note_fragment(page_num, blk.block_id):
+                en_note_fragments.append(en_wrapped)
+                ru_note_fragments.append(ru_wrapped)
+            else:
+                en_block_htmls.append(en_wrapped)
+                ru_block_htmls.append(ru_wrapped)
+                aligned_rows.append(
+                    f'<div class="doc2-aligned-row">'
+                    f'<div class="doc2-aligned-cell doc2-body" lang="en">{en_wrapped}</div>'
+                    f'<div class="doc2-aligned-cell doc2-body" lang="ru">{ru_wrapped}</div>'
+                    f'</div>'
+                )
 
             if blk.tag != 'hr':
                 rows_hint = max(2, min(14, len(blk.en_text) // 90 + blk.en_text.count('\n') + 1))
@@ -1402,8 +1471,9 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             fn_key = f'fn-{fn.num}'
             fn_vars = variants_by_bid.get(fn_key)
             en_fn_h = book_document.highlight_en_html(fn.en_html, query_re, block_variants=fn_vars, choices=var_choices)
+            en_verse = _note_verse_html(en_note_fragments) if page_num == 21 and fn.num == '2' else ''
             en_fn_items.append(
-                f'<li id="en-fn-{escape(fn.num)}">{en_fn_h} '
+                f'<li id="en-fn-{escape(fn.num)}">{en_fn_h}{en_verse} '
                 f'<a class="doc-fn-ref" href="#en-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
             )
             en_plain_all.append(fn.en_text)
@@ -1412,8 +1482,9 @@ def parallel_page(number, query='', view='book', saved_msg=''):
             if ru_fn_val.strip():
                 ru_plain_all.append(ru_fn_val)
                 ru_fn_h = book_document.highlight_with_variants(ru_fn_val, query_re, block_variants=fn_vars, choices=var_choices, lang='ru')
+                ru_verse = _note_verse_html(ru_note_fragments) if page_num == 21 and fn.num == '2' else ''
                 ru_fn_items.append(
-                    f'<li id="ru-fn-{escape(fn.num)}">{ru_fn_h} '
+                    f'<li id="ru-fn-{escape(fn.num)}">{ru_fn_h}{ru_verse} '
                     f'<a class="doc-fn-ref" href="#ru-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
                 )
             else:
@@ -1434,6 +1505,10 @@ def parallel_page(number, query='', view='book', saved_msg=''):
 
         en_fn_html = f'<aside class="doc2-footnotes" aria-label="Footnotes"><ol>{"".join(en_fn_items)}</ol></aside>' if en_fn_items else ''
         ru_fn_html = f'<aside class="doc2-footnotes" aria-label="Сноски"><ol>{"".join(ru_fn_items)}</ol></aside>' if (ru_fn_items and state_kind != 'empty') else ''
+        if page_num == 22:
+            en_fn_html = _note_continuation_html(en_note_fragments, 'en') + en_fn_html
+            if state_kind != 'empty':
+                ru_fn_html = _note_continuation_html(ru_note_fragments, 'ru') + ru_fn_html
 
         if state_kind == 'empty':
             ru_leaf_body = (

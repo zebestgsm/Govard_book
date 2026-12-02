@@ -2075,6 +2075,64 @@ class DocxExportTests(unittest.TestCase):
 
 
 class CanonicalRussianTranslationTests(unittest.TestCase):
+    def test_spread_14_poem_is_note_and_saved_edits_are_preserved(self):
+        import book_document
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file = Path(tmp) / 'pages.json'
+            spread_file = Path(tmp) / 'spreads.json'
+            english_file = Path(tmp) / 'english.json'
+            page_data = {'pages': {'21': {'b0': 'ПРАВКА ОСНОВНОГО ТЕКСТА',
+                                           'b3': 'ПРАВКА СТИХА СНОСКИ',
+                                           'fn-2': 'ПРАВКА ПРИМЕЧАНИЯ'},
+                                   '22': {'b2': 'ПРАВКА ПРОДОЛЖЕНИЯ СТИХА'}},
+                         'variant_choices': {'example': 'сохранённый выбор'}}
+            page_file.write_text(json.dumps(page_data, ensure_ascii=False), encoding='utf-8')
+            spread_file.write_text(json.dumps({'version': 1, 'spreads': {}}, ensure_ascii=False), encoding='utf-8')
+            english_file.write_text(json.dumps({'version': 1, 'spreads': {}}, ensure_ascii=False), encoding='utf-8')
+            before = [x.read_bytes() for x in (page_file, spread_file, english_file)]
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file), \
+                 patch.object(inline_editor, 'EDITS_FILE', english_file):
+                english, segments = reader.segment_state(14)
+                self.assertIn('href="#footnote-14-s0-2"', english)
+                self.assertIn('id="footnote-14-s0-2"', english)
+                self.assertIn('book-verse thomson-note-verse', english)
+                self.assertIn('thomson-note-continuation', english)
+                self.assertTrue(segments['s3'].startswith('prison, 20th March'))
+                saved = {'version': 1, 'spreads': {'14': {'segments': {'s1': 'ПОЛЬЗОВАТЕЛЬСКИЕ СТРОКИ'}, 'history': []}}}
+                rendered, modified = reader.segment_state(14, edits=saved)
+                self.assertEqual(modified['s1'], 'ПОЛЬЗОВАТЕЛЬСКИЕ СТРОКИ')
+                self.assertIn('aria-label="Примечание 2: стихотворение Томсона">ПОЛЬЗОВАТЕЛЬСКИЕ СТРОКИ', rendered)
+                ru = translation.BASE_TRANSLATIONS[14]
+                self.assertIn('Флит от 20 марта 1728 года', ru)
+                self.assertLess(ru.index('² Комитет этот воспет'), ru.index('Могу ли позабыть'))
+                self.assertLess(ru.index('Могу ли позабыть'), ru.index('Слава союзу патриотов'))
+                self.assertIn('попытки к бегству.¹', ru)
+                self.assertIn('«Рассуждении о преступлениях и наказаниях»²', ru)
+                self.assertIn('² Комитет этот воспет', translation.render_translation(ru))
+                for view in ('book', 'aligned'):
+                    p21 = reader.parallel_page(21, view=view)
+                    p22 = reader.parallel_page(22, view=view)
+                    self.assertIn('doc2-joined-start', p21)
+                    self.assertIn('doc2-joined-end', p21)
+                    self.assertIn('ПРАВКА ОСНОВНОГО ТЕКСТА', p21)
+                    self.assertIn('id="en-fn-2">This committee', p21)
+                    self.assertIn('id="ru-fn-2">ПРАВКА ПРИМЕЧАНИЯ', p21)
+                    self.assertLess(p21.index('id="ru-fn-2">ПРАВКА ПРИМЕЧАНИЯ'), p21.index('ПРАВКА СТИХА СНОСКИ'))
+                    self.assertLess(p22.index('doc2-note-continuation" aria-label="Продолжение'), p22.index('ПРАВКА ПРОДОЛЖЕНИЯ СТИХА'))
+                    self.assertIn('name="b3"', p21)
+                    self.assertIn('name="b2"', p22)
+                canonical = reader.reader_page(14)
+                self.assertIn('ПРАВКА ОСНОВНОГО ТЕКСТА', canonical)
+                self.assertLess(canonical.index('ПРАВКА ПРИМЕЧАНИЯ'), canonical.index('ПРАВКА СТИХА СНОСКИ'))
+                output = reader.export_russian_translation().decode('utf-8')
+                p21txt = output[output.index('СТРАНИЦА 21 ·'):output.index('СТРАНИЦА 22 ·')]
+                p22txt = output[output.index('СТРАНИЦА 22 ·'):output.index('СТРАНИЦА 23 ·')]
+                self.assertIn('Флит от 20 марта', p21txt)
+                self.assertIn('Сноска 2. ПРАВКА ПРИМЕЧАНИЯ\nПРАВКА СТИХА СНОСКИ', p21txt)
+                self.assertIn('Продолжение сноски 2 с предыдущей страницы.\nПРАВКА ПРОДОЛЖЕНИЯ СТИХА', p22txt)
+                self.assertEqual(before, [x.read_bytes() for x in (page_file, spread_file, english_file)])
+
     def test_page_mapping_does_not_use_chapter_start_as_page_number(self):
         self.assertEqual(reader.book_pages_for_spread(2), [2, 3, 4])
         self.assertEqual(reader.book_pages_for_spread(7), [9, 10, 11])

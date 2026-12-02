@@ -571,8 +571,13 @@ def render_verified_block(value, spread, segment_id, query):
             output.append('<span class="book-verse inscription">' + text_html(chunk) + '</span>')
         elif spread == 35 and segment_id == 's7' and chunk == 'Virtutis est domare\nQuæ cuncti pavent.':
             output.append('<span class="book-verse">' + text_html(chunk) + '</span>')
-        elif spread == 14 and (segment_id == 's1' or chunk.startswith(('Hail Patriot Band!', 'Much still untouch’d'))):
-            output.append('<span class="book-verse">' + text_html(chunk) + '</span>')
+        elif spread == 14 and (segment_id == 's1' or
+                               (segment_id == 's3' and (chunk.startswith(('Hail Patriot Band!', 'Much still untouch’d')) or chunk == '. . .'))):
+            # Thomson's quotation belongs to note 2 on the left printed page;
+            # its remaining lines continue among the notes on the right page.
+            # Keep the existing editable segment IDs and their text unchanged.
+            continuation = ' thomson-note-continuation' if segment_id == 's3' and chunk.startswith('Hail Patriot Band!') else ''
+            output.append('<span class="book-verse thomson-note-verse' + continuation + '" aria-label="Примечание 2: стихотворение Томсона">' + text_html(chunk) + '</span>')
         else:
             output.append(prose_html(chunk))
     return ''.join(output)
