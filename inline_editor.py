@@ -351,18 +351,27 @@ def render_verified_block(value, spread, segment_id, query):
             return ''.join(styled)
 
     output = []
+    fee_note_open = False
     for chunk in re.split(r'(\n\n)', value):
         if chunk == '\n\n' or not chunk:
             output.append(chunk)
             continue
         note = re.match(r'^([¹²³⁴⁵1-5])\s', chunk)
         marker = note.group(1) if note else ''
+        if fee_note_open and marker and marker not in ('²', '2'):
+            output.append('</span><!--fee-note-group-end-->')
+            fee_note_open = False
         number = superscripts.get(marker, marker)
         # Arabic numerals are footnotes only at explicitly mapped destinations;
         # otherwise numbered prose must remain ordinary text.
         destinations = NOTE_TARGETS.get(spread, {}).values()
         mapped_note = any(mapping.get(number) == segment_id for mapping in destinations)
         if note and (marker in superscripts or mapped_note):
+            if (spread, segment_id, number) == (15, 's5', '2'):
+                # The following introduction and fee table also belong to note 2.
+                # The group adds no text, preserving the editable segment exactly.
+                output.append('<span class="book-footnote verified-footnote fee-note-group">')
+                fee_note_open = True
             target = 'footnote-' + str(spread) + '-' + segment_id + '-' + number
             output.append('<span class="book-footnote verified-footnote" id="' + target + '">' + text_html(chunk, True) + '</span>')
         elif '\t' in chunk:
@@ -580,6 +589,8 @@ def render_verified_block(value, spread, segment_id, query):
             output.append('<span class="book-verse thomson-note-verse' + continuation + '" aria-label="Примечание 2: стихотворение Томсона">' + text_html(chunk) + '</span>')
         else:
             output.append(prose_html(chunk))
+    if fee_note_open:
+        output.append('</span><!--fee-note-group-end-->')
     return ''.join(output)
 
 

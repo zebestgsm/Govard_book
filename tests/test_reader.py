@@ -2134,6 +2134,87 @@ class CanonicalRussianTranslationTests(unittest.TestCase):
                 self.assertIn('Продолжение сноски 2 с предыдущей страницы.\nПРАВКА ПРОДОЛЖЕНИЯ СТИХА', p22txt)
                 self.assertEqual(before, [x.read_bytes() for x in (page_file, spread_file, english_file)])
 
+    def test_spread_14_and_15_note_editing_and_fee_table(self):
+        from html.parser import HTMLParser
+        import book_document
+
+        class CaptureText(HTMLParser):
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.parts = []
+            def handle_data(self, value):
+                self.parts.append(value)
+
+        # Inline render markup must not change a single character of the
+        # editable segment, including tabs and user corrections.
+        _, segments = reader.segment_state(15)
+        original = segments['s5'].replace('Petty larceny', 'CUSTOM FEE')
+        rendered = inline_editor.render_verified_block(original, 15, 's5', '')
+        parser = CaptureText()
+        parser.feed(rendered)
+        self.assertEqual(''.join(parser.parts), original)
+        group = rendered[rendered.index('fee-note-group'):]
+        self.assertLess(group.index('footnote-15-s5-2'), group.index('The Clerk of the Peace'))
+        self.assertLess(group.index('The Clerk of the Peace'), group.index('role="table"'))
+        self.assertIn('.is-editing .spread-14 .thomson-note-verse{display:block', reader.STYLE)
+        self.assertIn('.is-editing .spread-15 .verified-footnote{display:block', reader.STYLE)
+        self.assertIn('.doc2-footnotes .doc2-note-table .doc-book-table{font:inherit}', reader.STYLE)
+        # If English pagination changes, never move unrelated page-23 prose.
+        from types import SimpleNamespace
+        changed_page = SimpleNamespace(page_num=23, blocks=[SimpleNamespace(block_id='b1', tag='p', en_text='Different prose')], footnotes=[])
+        self.assertFalse(reader.misplaced_note_fragment(23, 'b1', changed_page))
+        self.assertEqual(reader.note_interrupted_join_class(23, 'b3', changed_page), '')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file, spread_file, english_file = [Path(tmp) / n for n in ('pages.json', 'spreads.json', 'english.json')]
+            page_data = {'pages': {'21': {'b3': 'МОЙ СТИХ', 'fn-2': 'МОЯ СНОСКА'},
+                                   '22': {'b2': 'МОЁ ПРОДОЛЖЕНИЕ'},
+                                   '23': {'b1': 'МОЯ ТАКСА', 'b2': 'Побор\t£\ts.\td.\nМОЯ СТРОКА\t1\t2\t3',
+                                          'fn-2': 'МОЁ ПРИМЕЧАНИЕ'}},
+                         'variant_choices': {'example': 'выбор'}}
+            spread_value = translation.BASE_TRANSLATIONS[15].replace('Разбор тюремных дел', 'МОЯ ПРАВКА')
+            spread_data = {'version': 1, 'spreads': {'15': {'text': spread_value, 'history': [{'text': 'ИСТОРИЯ'}]}}}
+            page_file.write_text(json.dumps(page_data, ensure_ascii=False), encoding='utf-8')
+            spread_file.write_text(json.dumps(spread_data, ensure_ascii=False), encoding='utf-8')
+            english_file.write_text(json.dumps({'version': 1, 'spreads': {}}, ensure_ascii=False), encoding='utf-8')
+            before = [f.read_bytes() for f in (page_file, spread_file, english_file)]
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file), \
+                 patch.object(inline_editor, 'EDITS_FILE', english_file):
+                for view in ('book', 'aligned'):
+                    p21 = reader.parallel_page(21, view=view)
+                    p22 = reader.parallel_page(22, view=view)
+                    p23 = reader.parallel_page(23, view=view)
+                    e21 = p21.split('id="edit-doc-translation"', 1)[1]
+                    e22 = p22.split('id="edit-doc-translation"', 1)[1]
+                    e23 = p23.split('id="edit-doc-translation"', 1)[1]
+                    self.assertLess(e21.index('name="b4"'), e21.index('name="fn-2"'))
+                    self.assertLess(e21.index('name="fn-2"'), e21.index('name="b3"'))
+                    self.assertLess(e22.index('name="b8"'), e22.index('Продолжение примечания 2'))
+                    self.assertLess(e22.index('Продолжение примечания 2'), e22.index('name="b2"'))
+                    self.assertLess(e23.index('name="b3"'), e23.index('name="fn-2"'))
+                    self.assertLess(e23.index('name="fn-2"'), e23.index('name="b1"'))
+                    self.assertLess(e23.index('name="b1"'), e23.index('name="b2"'))
+                    self.assertIn('doc2-note-table', p23[p23.index('id="en-fn-2"'):p23.index('id="en-fn-3"')])
+                    self.assertLess(p23.index('id="ru-fn-2">МОЁ ПРИМЕЧАНИЕ'), p23.index('МОЯ ТАКСА'))
+                    self.assertIn('МОЯ СТРОКА', p23)
+                html = reader.reader_page(15)
+                self.assertLess(html.index('МОЁ ПРИМЕЧАНИЕ'), html.index('МОЯ ТАКСА'))
+                self.assertIn('МОЯ ПРАВКА', html)
+                fixed = translation.presentation_text(spread_value, 15)
+                self.assertLess(fixed.index('по заключению под стражу'), fixed.index('² См. таблицу'))
+                self.assertLess(fixed.index('² См. таблицу'), fixed.index('Клерк мирового суда в одном из'))
+                self.assertLess(fixed.index('Побор\t'), fixed.index('³ Клерки'))
+                ru_html = translation.render_translation(spread_value, spread_number=15)
+                self.assertIn('fee-note-group', ru_html)
+                self.assertLess(ru_html.index('fee-note-group'), ru_html.index('translation-table'))
+                self.assertEqual(translation.presentation_text(fixed, 15), fixed)
+                self.assertEqual(translation.presentation_text('мой произвольный текст', 15), 'мой произвольный текст')
+                out = reader.export_russian_translation().decode('utf-8')
+                p23txt = out[out.index('СТРАНИЦА 23 ·'):out.index('СТРАНИЦА 24 ·')]
+                self.assertIn('Сноска 2. МОЁ ПРИМЕЧАНИЕ\nМОЯ ТАКСА\nПобор\t', p23txt)
+                self.assertEqual(before, [f.read_bytes() for f in (page_file, spread_file, english_file)])
+
     def test_page_mapping_does_not_use_chapter_start_as_page_number(self):
         self.assertEqual(reader.book_pages_for_spread(2), [2, 3, 4])
         self.assertEqual(reader.book_pages_for_spread(7), [9, 10, 11])

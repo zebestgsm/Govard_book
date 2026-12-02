@@ -597,6 +597,10 @@ def build_epub_bytes(edits: dict | None = None, rules_all: dict | None = None) -
     spread_trees: dict[int, list[DomNode]] = {}
     for n in range(1, len(reader.PAGES) + 1):
         html, _ = reader.segment_state(n, edits, rules=rules_all.get(str(n), []))
+        # This display-only wrapper must not change EPUB extraction or its
+        # downstream paginated block IDs and existing user translations.
+        html = html.replace('<span class="book-footnote verified-footnote fee-note-group">', '')
+        html = html.replace('</span><!--fee-note-group-end-->', '')
         tree = parse_html(html)
         articles: list[DomNode] = []
         for spread_div in tree.children:

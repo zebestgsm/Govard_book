@@ -211,6 +211,30 @@ def _highlight_spread_chunk(text, query, spread_variants=None, var_choices=None)
     return ''.join(out)
 
 
+def presentation_text(text, spread_number):
+    """Repair the known old ordering on spread 15 without touching saved edits.
+
+    Move only the recognizable introduction and tabular chunk immediately
+    after note 2. Unknown/custom layouts are left completely unchanged.
+    """
+    if spread_number != 15:
+        return text
+    chunks = text.split('\n\n')
+    intros = [i for i, chunk in enumerate(chunks)
+              if chunk.startswith('Клерк мирового суда в одном из графств требует')]
+    notes = [i for i, chunk in enumerate(chunks) if chunk.startswith('² См. таблицу поборов клерков выездных сессий')]
+    if len(intros) != 1 or len(notes) != 1:
+        return text
+    i, note = intros[0], notes[0]
+    if i + 1 >= len(chunks) or i >= note or not chunks[i + 1].startswith('Побор\t'):
+        return text
+    moved = chunks[i:i + 2]
+    del chunks[i:i + 2]
+    note -= 2
+    chunks[note + 1:note + 1] = moved
+    return '\n\n'.join(chunks)
+
+
 def render_translation(text, query='', spread_number=None):
     """Render the editable plain text without changing its source string."""
     spread_variants = None
@@ -222,9 +246,20 @@ def render_translation(text, query='', spread_number=None):
             var_choices = book_document.load_variant_choices() if spread_variants else None
         except Exception:
             spread_variants = None
+    text = presentation_text(text, spread_number)
     out = []
     table_index = 0
+    fee_note_open = False
+    fee_note_chunks = re.search(
+        r'(?:^|\n\n)² См\. таблицу поборов клерков выездных сессий[^\n]*\n\n'
+        r'Клерк мирового суда в одном из графств требует[^\n]*\n\nПобор\t', text)
     for chunk in re.split(r'(\n\n)', text):
+        if fee_note_open and re.match(r'^[¹³⁴⁵⁶⁷⁸⁹]\s', chunk):
+            out.append('</span>')
+            fee_note_open = False
+        if spread_number == 15 and fee_note_chunks and chunk.startswith('² См. таблицу поборов клерков выездных сессий'):
+            out.append('<span class="book-footnote verified-footnote fee-note-group">')
+            fee_note_open = True
         if chunk == '\n\n' or not chunk:
             out.append(chunk)
         elif '\t' in chunk:
@@ -236,6 +271,8 @@ def render_translation(text, query='', spread_number=None):
             out.append('<h3 class="chapter-heading">' + highlight(chunk, query) + '</h3>')
         else:
             out.append('<span class="verified-paragraph">' + _highlight_spread_chunk(chunk, query, spread_variants, var_choices) + '</span>')
+    if fee_note_open:
+        out.append('</span>')
     return ''.join(out)
 
 
@@ -337,14 +374,16 @@ def panel(number, query='', english_verified=False, edits=None):
         body = ('<p class="notice">Русский перевод этого разворота ещё не добавлен. '
                 'Он будет появляться здесь по мере последовательной сверки и перевода книги. '
                 'Вы можете добавить свой вариант в форме ниже.</p>')
-    current = escape(text)
+    displayed_text = presentation_text(text, number)
+    current = escape(displayed_text)
     expected = revision(number, saved)
     edit = (f'<details class="translation-edit"><summary class="button">Редактировать перевод</summary>'
             f'<form method="post" action="/translation/{number}">'
             f'<input type="hidden" name="expected" value="{expected}">'
             f'<label class="label" for="translation-text-{number}">Текст перевода</label>'
             f'<textarea id="translation-text-{number}" class="input translation-textarea" name="text" rows="12">{current}</textarea>'
-            f'<p class="small">Пустое поле возвращает подготовленный перевод; прежние варианты остаются в истории. '
+            + ('<p class="small">Таблица показана после примечания 2; при сохранении новый порядок запишется в эту отдельную версию, прежняя сохранится в истории.</p>' if displayed_text != text else '')
+            + f'<p class="small">Пустое поле возвращает подготовленный перевод; прежние варианты остаются в истории. '
             f'В таблицах разделяйте ячейки табуляцией, строки — переносом строки.</p>'
             f'<button class="button primary" type="submit">Сохранить перевод</button>'
             f'</form></details>')
