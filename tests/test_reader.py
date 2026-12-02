@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–123 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(123).strip())
-        self.assertEqual(translation.current_text(124), '')
-        self.assertIn('перевод готовится', reader.reader_page(124))
+        # Развороты 1–128 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(128).strip())
+        self.assertEqual(translation.current_text(129), '')
+        self.assertIn('перевод готовится', reader.reader_page(129))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2663,6 +2663,48 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertIn(custom, reader.parallel_page(181))
                 self.assertIn(custom, translation.panel(108, english_verified=True))
+
+    def test_section_vii_finished_through_wales(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(207, 213):
+            source = corpus.pages[page - 1]
+            self.assertEqual(source.chapter_idx, 11)
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        self.assertEqual(corpus.pages[212].chapter_idx, 12)
+        self.assertNotIn('213', base)
+        for spread in range(124, 129):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('под землёй,²', translation.BASE_TRANSLATIONS[124])
+        self.assertIn('² В винный погреб', translation.BASE_TRANSLATIONS[124])
+        self.assertIn('¹ Над скамьёй судьи', translation.BASE_TRANSLATIONS[124])
+        self.assertIn('двадцать семь недель', translation.BASE_TRANSLATIONS[124])
+        self.assertTrue(translation.BASE_TRANSLATIONS[125].startswith('в 2s. 6d.'))
+        self.assertIn('¹ «Все постельные принадлежности', translation.BASE_TRANSLATIONS[126])
+        self.assertIn('² «В городской тюрьме Честера', translation.BASE_TRANSLATIONS[126])
+        self.assertIn('1782. 24 сентября\t3\t0', translation.BASE_TRANSLATIONS[128])
+        self.assertIn('¹ «Прежде чем оставить этот предмет', translation.BASE_TRANSLATIONS[128])
+        for item in book_document.load_translation_variants():
+            if 207 <= item['page'] <= 212:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p209-oakum', reader.parallel_page(209))
+                self.assertIn('p209-oakum', translation.panel(126, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p209-oakum', 'работой по разборке канатов')
+                self.assertTrue(ok)
+                self.assertIn('работой по разборке канатов', reader.parallel_page(209))
+                self.assertIn('работой по разборке канатов', translation.panel(126, english_verified=True))
+                export = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('работой по разборке канатов', export)
+                self.assertIn('СТРАНИЦА 212', export)
+                self.assertNotIn('СТРАНИЦА 213', export)
 
     def test_prisons_bodmin_through_lancaster(self):
         import book_document
