@@ -1809,10 +1809,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('из 165',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
         self.assertIn('перевод готовится',panel)
-        # Развороты 1–128 переведены; следующий разворот ещё готовится.
-        self.assertTrue(translation.current_text(128).strip())
-        self.assertEqual(translation.current_text(129), '')
-        self.assertIn('перевод готовится', reader.reader_page(129))
+        # Развороты 1–132 переведены; следующий разворот ещё готовится.
+        self.assertTrue(translation.current_text(132).strip())
+        self.assertEqual(translation.current_text(133), '')
+        self.assertIn('перевод готовится', reader.reader_page(133))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -2664,6 +2664,42 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 self.assertIn(custom, reader.parallel_page(181))
                 self.assertIn(custom, translation.panel(108, english_verified=True))
 
+    def test_quarantine_schools_and_start_of_hulks(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(213, 223):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(129, 133):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('¹ «Эта комната была побелена', translation.BASE_TRANSLATIONS[129])
+        self.assertIn('¹ «Через несколько дней после отплытия', translation.BASE_TRANSLATIONS[130])
+        self.assertIn('¹ «Я часто упоминал', translation.BASE_TRANSLATIONS[130])
+        self.assertIn('² Говард построил', translation.BASE_TRANSLATIONS[130])
+        self.assertIn('приходящих учеников', translation.BASE_TRANSLATIONS[131])
+        self.assertIn('ОБЩИЕ ПРАВИЛА', translation.BASE_TRANSLATIONS[132])
+        self.assertIn('сто семьдесят шесть', base['222']['b1'])
+        for item in book_document.load_translation_variants():
+            if 213 <= item['page'] <= 219:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p213-foul-bill', reader.parallel_page(213))
+                self.assertIn('p213-foul-bill', translation.panel(129, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p213-foul-bill', 'с особым свидетельством')
+                self.assertTrue(ok)
+                self.assertIn('с особым свидетельством', reader.parallel_page(213))
+                self.assertIn('с особым свидетельством', translation.panel(129, english_verified=True))
+                export = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('с особым свидетельством', export)
+                self.assertIn('СТРАНИЦА 222', export)
+
     def test_section_vii_finished_through_wales(self):
         import book_document
         base = book_document.load_base_translations()
@@ -2676,7 +2712,7 @@ class Reader2ParallelBookTests(unittest.TestCase):
             self.assertEqual(set(base[str(page)]), expected, page)
             self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
         self.assertEqual(corpus.pages[212].chapter_idx, 12)
-        self.assertNotIn('213', base)
+        self.assertIn('213', base)
         for spread in range(124, 129):
             self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
         self.assertIn('под землёй,²', translation.BASE_TRANSLATIONS[124])
@@ -2704,7 +2740,7 @@ class Reader2ParallelBookTests(unittest.TestCase):
                 export = reader.export_russian_translation().decode('utf-8')
                 self.assertIn('работой по разборке канатов', export)
                 self.assertIn('СТРАНИЦА 212', export)
-                self.assertNotIn('СТРАНИЦА 213', export)
+                self.assertIn('СТРАНИЦА 213', export)
 
     def test_prisons_bodmin_through_lancaster(self):
         import book_document
