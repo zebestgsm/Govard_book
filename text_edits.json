@@ -413,7 +413,7 @@
         }
       },
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "NOTES",
           "s1": "In this process three main periods can be The first,from the time of Howard's appeara reformer until 1835 may be called the peric Endeavour;the second,from 1835 to 1877 tha Supervision;the third,from 1877 to the pres of National Administration.",
@@ -436,6 +436,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:55:18+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:39:25+00:00"
           }
         ],
         "after": {
@@ -1860,7 +1864,7 @@
         }
       ],
       "spread_review": {
-        "state": "accepted",
+        "state": "needs_work",
         "before": {
           "s0": "lately in use. I am not an enemy to diverting exercise: yet the riot, brawling, and profaneness, that are the usual consequences of their play; the circumstances of debtors gaming away the property of their creditors, which I know they have done in some prisons to a considerable amount; accomplishing themselves in the frauds of gamblers, who, if they be not themselves prisoners, are sure to haunt where gaming is practised; hindering their fellow-prisoners from walking in the courts while they play, of which inconvenience I have heard them complain: these seem to me cogent reasons for prohibiting all kinds of gaming within the walls of a prison.\n\nLoading prisoners with heavy irons, which make their walking, and even lying down to sleep, difficult and painful, is another custom which I cannot but condemn. In some county gaols and even bridewells the women do not escape this severity: but in London they do: and therefore it is not necessary in the country.¹ The practice must be mere tyranny: unless it proceed from avarice; which I rather suspect; because county gaolers do sometimes grant dispensations, and indulge their prisoners, men as well as women, with what they call “the choice of irons,” if they will pay for it.\n\nThe author of A Letter to Sir Robert Ladbroke on prisons (particularly on Newgate, which was then to be rebuilt) cites in page 79, the opinion of Lord Coke, Horn’s Mirror of Justice, etc., against this oppression; and adds afterwards, “The learned editor of Hale’s History of the Pleas of the Crown likewise declares, that fetters ought not to be used, unless there is just reason to fear an escape, as where the prisoner is unruly, or makes an attempt to that purpose; otherwise, notwithstanding the common practice of gaolers, it seems altogether unwarrantable, and contrary to the mildness and humanity of the laws of England, by which gaolers are forbid to put their prisoners to any pain or torment.”\n\nThe gentlemen of the gaol committee, who distinguished themselves by an accurate and zealous inquiry into the abuses practised by gaolers²; in their report concerning the Fleet\n\n¹ Lord Loughborough, Lent assize 1782, at Thetford laid a fine of £20 on the gaoler of Norwich Castle, for putting irons on a woman.\n\n² This committee is celebrated by Thomson, in his poem entitled Winter, p. 340, etc., present edition 1738.",
           "s1": ". . . Can I forget the generous few,\nWho, touched with human woe, redressive sought\nInto the horrours of the gloomy jail?\nUnpitied, and unheard, where misery moans;\nWhere sickness pines . . .",
@@ -1880,6 +1884,10 @@
           {
             "action": "accept",
             "time": "2026-11-18T10:07:20+00:00"
+          },
+          {
+            "action": "needs_work",
+            "time": "2026-12-02T20:49:52+00:00"
           }
         ],
         "after": {
@@ -12007,7 +12015,7 @@
         "s4": " In three or four rooms there were near one hundred and fifty women crowded together, many young creatures with the old and hardened, some of whom had been confined upwards of two years: on the men’s side likewise there were many boys of twelve or fourteen years of age; some almost naked. In the men’s infirmary, there were only seven iron bedsteads; and at my last visit, there being twenty sick, some of them, naked and with sores, in a miserable condition, lay on the floor with only a rug. There were four sick in the infirmary for women, which is only fifteen feet and a half by twelve, has but one window, and no bedsteads; sewers offensive: prison not whitewashed. Keeper’s salary £450 in lieu of the tap. I found some of the debtors had in their apartments casks of beer for sale; and on the felons’ side a person stood with cans of beer. At my last visit I went over the wards of the criminals with Mr. Curtis the new sheriff, from whose activity and zeal I would hope something may be done for the naked objects left by the late sheriffs.\n\n1787, 18 March,\tDebtors 140.\tFelons, etc. 350.\n1788, 26 Aug.,\t„ 114.\t„ 499, viz.\n\n Men debtors 96, women 12; County Court debtors 5; Excise debtor 1; capital convicts, 10 men and 1 woman; capital convicts respited, 63 men and 19 women; transports, 183 men and 103 women; fines, 40 men and 4 women; for trial, 57 men and 19 women.",
         "s5": "",
         "s6": "LONDON",
-        "s7": "HIS MAJESTY’S PRISON\n\nTHE FLEET,¹ FOR DEBTORS\n\nWarden. John Eyles, Esq.\nDeputy Warden and Clerk of the Papers: Daniel Hopkins, now William Lowe.\nSalary:\nFees: £1 6s. 8d.\n£0 2s. 0d. turnkey.\nLicence: Beer and Wine to John Cartwright, now William Hall, who holds of the warden on lease the tap, etc. (See remarks.)\n\nPrisoners.\nAllowance: none.\nGarnish: £0 2s. 0d.\nNumber:\n\tIn House\tIn Rules²\t\tIn House\tIn Rules\n1774. 26 April\t171\t71\t1782. 8 Jan.\t62\t6\n1776. 2 April\t241\t78\t1782. 30 Dec.\t159\t31\n1779. 13 Aug.\t147\t37\t1783. 27 Aug.\t141\t49\n\nChaplain. Rev. Mr. Horner.\nDuty: Sunday; Wednesday prayers.\nSalary:\n\nSurgeon. None.\n\n To this prison were committed formerly those who incurred the displeasure of the Star-chamber. In the sixteenth of Charles I, when that court was abolished, it became a prison for debtors; and for persons charged with contempts of the Courts of Chancery, Exchequer, and Common Pleas.\n In 1728, many abuses practised by the warden were the subject of parliamentary inquiry.\n The prison was rebuilt a few years since. At the front is a narrow court. At each end of the building, there is a small projection, or wing. There are four floors, they call them galleries, besides the cellar floor, called Bartholomew Fair. Each gallery consists of a passage in the middle, the whole length of the prison, sixty-six yards; and rooms on each side of it about fourteen and a half by twelve and a half feet, and nine and a half feet high. A chimney and window in every room. The passages are narrow (not seven feet wide) and\n1 Demolished 1845–6.—[Ed.]\n\n2 “Rules” is another word for bounds. A few prisons had a certain number of houses within their boundaries.—[Ed.]",
+        "s7": "HIS MAJESTY’S PRISON\n\nTHE FLEET,¹ FOR DEBTORS\n\nWarden. John Eyles, Esq.\nDeputy Warden and Clerk of the Papers: Daniel Hopkins, now William Lowe.\nSalary:\nFees: £1 6s. 8d.\n£0 2s. 0d. turnkey.\nLicence: Beer and Wine to John Cartwright, now William Hall, who holds of the warden on lease the tap, etc. (See remarks.)\n\nPrisoners.\nAllowance: none.\nGarnish: £0 2s. 0d.\nNumber:\n\tIn House\tIn Rules²\t\tIn House\tIn Rules\n1774. 26 April\t171\t71\t1782. 8 Jan.\t62\t6\n1776. 2 April\t241\t78\t1782. 30 Dec.\t159\t31\n1779. 13 Aug.\t147\t37\t1783. 27 Aug.\t141\t49\n\nChaplain. Rev. Mr. Horner.\nDuty: Sunday; Wednesday prayers.\nSalary:\n\nSurgeon. None.\n\n To this prison were committed formerly those who incurred the displeasure of the Star-chamber. In the sixteenth of Charles I, when that court was abolished, it became a prison for debtors; and for persons charged with contempts of the Courts of Chancery, Exchequer, and Common Pleas.\n In 1728, many abuses practised by the warden were the subject of parliamentary inquiry.\n The prison was rebuilt a few years since. At the front is a narrow court. At each end of the building, there is a small projection, or wing. There are four floors, they call them galleries, besides the cellar floor, called Bartholomew Fair. Each gallery consists of a passage in the middle, the whole length of the prison, sixty-six yards; and rooms on each side of it about fourteen and a half by twelve and a half feet, and nine and a half feet high. A chimney and window in every room. The passages are narrow (not seven feet wide) and\n\n1 Demolished 1845–6.—[Ed.]\n\n2 “Rules” is another word for bounds. A few prisons had a certain number of houses within their boundaries.—[Ed.]",
         "s8": "",
         "s9": "",
         "s10": "",
@@ -12139,10 +12147,17 @@
           "after": "In three or four rooms there were near one hundred and fifty women crowded together, many young creatures with the old and hardened, some of whom had been confined upwards of two years: on the men’s side likewise there were many boys of twelve or fourteen years of age; some almost naked. In the men’s infirmary, there were only seven iron bedsteads; and at my last visit, there being twenty sick, some of them, naked and with sores, in a miserable condition, lay on the floor with only a rug. There were four sick in the infirmary for women, which is only fifteen feet and a half by twelve, has but one window, and no bedsteads; sewers offensive: prison not whitewashed. Keeper’s salary £450 in lieu of the tap. I found some of the debtors had in their apartments casks of beer for sale; and on the felons’ side a person stood with cans of beer. At my last visit I went over the wards of the criminals with Mr. Curtis the new sheriff, from whose activity and zeal I would hope something may be done for the naked objects left by the late sheriffs.\n\n1787, 18 March,\tDebtors 140.\tFelons, etc. 350.\n1788, 26 Aug.,\t„ 114.\t„ 499, viz.\n\nMen debtors 96, women 12; County Court debtors 5; Excise debtor 1; capital convicts, 10 men and 1 woman; capital convicts respited, 63 men and 19 women; transports, 183 men and 103 women; fines, 40 men and 4 women; for trial, 57 men and 19 women.",
           "time": "2026-11-20T10:49:50+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s7",
+          "before": "HIS MAJESTY’S PRISON\n\nTHE FLEET,¹ FOR DEBTORS\n\nWarden. John Eyles, Esq.\nDeputy Warden and Clerk of the Papers: Daniel Hopkins, now William Lowe.\nSalary:\nFees: £1 6s. 8d.\n£0 2s. 0d. turnkey.\nLicence: Beer and Wine to John Cartwright, now William Hall, who holds of the warden on lease the tap, etc. (See remarks.)\n\nPrisoners.\nAllowance: none.\nGarnish: £0 2s. 0d.\nNumber:\n\tIn House\tIn Rules²\t\tIn House\tIn Rules\n1774. 26 April\t171\t71\t1782. 8 Jan.\t62\t6\n1776. 2 April\t241\t78\t1782. 30 Dec.\t159\t31\n1779. 13 Aug.\t147\t37\t1783. 27 Aug.\t141\t49\n\nChaplain. Rev. Mr. Horner.\nDuty: Sunday; Wednesday prayers.\nSalary:\n\nSurgeon. None.\n\n To this prison were committed formerly those who incurred the displeasure of the Star-chamber. In the sixteenth of Charles I, when that court was abolished, it became a prison for debtors; and for persons charged with contempts of the Courts of Chancery, Exchequer, and Common Pleas.\n In 1728, many abuses practised by the warden were the subject of parliamentary inquiry.\n The prison was rebuilt a few years since. At the front is a narrow court. At each end of the building, there is a small projection, or wing. There are four floors, they call them galleries, besides the cellar floor, called Bartholomew Fair. Each gallery consists of a passage in the middle, the whole length of the prison, sixty-six yards; and rooms on each side of it about fourteen and a half by twelve and a half feet, and nine and a half feet high. A chimney and window in every room. The passages are narrow (not seven feet wide) and\n1 Demolished 1845–6.—[Ed.]\n\n2 “Rules” is another word for bounds. A few prisons had a certain number of houses within their boundaries.—[Ed.]",
+          "after": "HIS MAJESTY’S PRISON\n\nTHE FLEET,¹ FOR DEBTORS\n\nWarden. John Eyles, Esq.\nDeputy Warden and Clerk of the Papers: Daniel Hopkins, now William Lowe.\nSalary:\nFees: £1 6s. 8d.\n£0 2s. 0d. turnkey.\nLicence: Beer and Wine to John Cartwright, now William Hall, who holds of the warden on lease the tap, etc. (See remarks.)\n\nPrisoners.\nAllowance: none.\nGarnish: £0 2s. 0d.\nNumber:\n\tIn House\tIn Rules²\t\tIn House\tIn Rules\n1774. 26 April\t171\t71\t1782. 8 Jan.\t62\t6\n1776. 2 April\t241\t78\t1782. 30 Dec.\t159\t31\n1779. 13 Aug.\t147\t37\t1783. 27 Aug.\t141\t49\n\nChaplain. Rev. Mr. Horner.\nDuty: Sunday; Wednesday prayers.\nSalary:\n\nSurgeon. None.\n\n To this prison were committed formerly those who incurred the displeasure of the Star-chamber. In the sixteenth of Charles I, when that court was abolished, it became a prison for debtors; and for persons charged with contempts of the Courts of Chancery, Exchequer, and Common Pleas.\n In 1728, many abuses practised by the warden were the subject of parliamentary inquiry.\n The prison was rebuilt a few years since. At the front is a narrow court. At each end of the building, there is a small projection, or wing. There are four floors, they call them galleries, besides the cellar floor, called Bartholomew Fair. Each gallery consists of a passage in the middle, the whole length of the prison, sixty-six yards; and rooms on each side of it about fourteen and a half by twelve and a half feet, and nine and a half feet high. A chimney and window in every room. The passages are narrow (not seven feet wide) and\n\n1 Demolished 1845–6.—[Ed.]\n\n2 “Rules” is another word for bounds. A few prisons had a certain number of houses within their boundaries.—[Ed.]",
+          "time": "2026-11-25T21:41:22+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "LONDON",
           "s1": "\t£\ts.\td.\nEvery debtor’s entrance on the master’s side\t0\t3\t0\nEvery felon’s entrance on the master’s side\t0\t10\t6\nEvery person admitted into the press-yard\t3\t3\t0\nFor every transport’s discharge\t0\t14\t10\nFor every bailable warrant\t3\t6\t8",
@@ -12233,6 +12248,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T10:51:12+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T21:54:58+00:00"
           }
         ],
         "after": {
@@ -13178,10 +13197,10 @@
         "s0": "LONDON",
         "s1": "every Sunday. The men and women are separated from each other, and from the rest of the congregation.\n On the walls of the hall and court-room are hung up many tables of very considerable gifts and legacies to this hospital, in common with others: sufficient, to have made this prison more commodious, by providing courts; and several workrooms, and lodging-rooms, for keeping the prisoners more separate, as now is very prudently done for the faulty apprentices and Bridewell boys, who were formerly confined in one room.\n The Bridewell boys are upon a quite different foundation, and foreign to my subject.",
         "s2": "",
-        "s3": "To this prison were committed,\n1772\t1709\t1778\t1027\n1773\t777\t1779\t681\n1774\t808\t1780\t459\n1775\t1084\t1781\t484\n1776\t983\t1782\t659\n1777\t544\t\t\n\nI found there in\n1776. 13 March\tPrisoners 20\t1782. 18 Dec.\tPrisoners 32\n1 May\t„ 7\t1783. 26 Aug.\t„ 38\n3 Dec.\t„ 24\t31 Oct.\t„ 41\n1779. 12 Aug.\t„ 13\t\t\n\nWHITECHAPEL PRISON FOR DEBTORS\n\n In it are confined those whose debts are above £2, and under £5. The master’s-side prisoners have four sizable chambers, fronting the road; i.e. two on each story. They pay 2s. 6d. a week; and lie two in a bed; two beds in a room.\n The common-side debtors are in two long rooms in the court, near the tap-room; men in one room, women in the other: the courtyard in common. They hang out a begging-box from a little closet in the front of the house; and attend it in turn. It brings them only a few pence a day; and of this pittance none partake but those who at entrance have paid the keeper 2s. 6d. and treated the prisoners with half a gallon of beer. When I was there in 1777, no more than three had purchased this privilege.\n The prison is out of repair. It is the property of the lady of",
+        "s3": "To this prison were committed,\n1772\t1709\t1778\t1027\n1773\t777\t1779\t681\n1774\t808\t1780\t459\n1775\t1084\t1781\t484\n1776\t983\t1782\t659\n1777\t544\t\t\n\nI found there in\n1776. 13 March\tPrisoners 20\t1782. 18 Dec.\tPrisoners 32\n1 May\t„ 7\t1783. 26 Aug.\t„ 38\n3 Dec.\t„ 24\t31 Oct.\t„ 41\n1779. 12 Aug.\t„ 13\t\t\n\nWHITECHAPEL PRISON FOR DEBTORS In it are confined those whose debts are above £2, and under £5. The master’s-side prisoners have four sizable chambers, fronting the road; i.e. two on each story. They pay 2s. 6d. a week; and lie two in a bed; two beds in a room. The common-side debtors are in two long rooms in the court, near the tap-room; men in one room, women in the other: the courtyard in common. They hang out a begging-box from a little closet in the front of the house; and attend it in turn. It brings them only a few pence a day; and of this pittance none partake but those who at entrance have paid the keeper 2s. 6d. and treated the prisoners with half a gallon of beer. When I was there in 1777, no more than three had purchased this privilege.\n The prison is out of repair. It is the property of the lady of",
         "s4": "",
         "s5": "WESTMINSTER",
-        "s6": "the manor. The keeper, George Garred, is an officer: he pays rent £24; and window-tax, and all other taxes. He keeps the tap. Fees, £0 8s. 1d. No table: but in November 1776, I saw a paper hung up, on which was written as follows:\n A TABLE of FEES to be taken by the Keeper of this Prison\n\n\t£\ts.\td.\nFor the discharge of every person upon any civil action, process or execution\t0\t8\t1\nFor every person who chooses to lie on the master’s-side, for the first night\t0\t2\t0\nFor every person who chooses to lie on the master’s-side after the first night to pay every week\t0\t2\t6\n\nGEORGE GARRED, keeper, 10th August, 1776.\n At the same time I saw another paper entitled Rules and Orders to be observed in this Prison. It was dated 6 August, 1776. The first rule is, “That every person who comes into this prison as a prisoner, shall pay for his garnish 2s. 10½d.” The clauses of the Act against spirituous liquors hung up.\n At my first visit there were on the common-side two prisoners in hammocks, sick and very poor. No chaplain. A compassionate man, who was not a regular clergyman, sometimes preached to them on Sunday; and gave them some small relief. Lady Townshend sends a guinea twice a year, which her servant distributes equally among the prisoners.\n As debtors here are generally very poor, I was surprised to see once ten or twelve noisy men at skittles; but the turnkey said they were only visitants. I found they were admitted here as at another public house. No prisoners were at play with them. The court-room is near this prison.\n\nTHE SAVOY\n\n This prison for the military, has two rooms called the guard-rooms; because in them are confined offenders who are of the king’s guards. The remainder of the building over the gate is the keeper’s house. On the opposite side of the court, is a large room down five steps, the hall. On the left-hand side of the court is another hall, not so large: at each end of it is a room with barrack-bedsteads and beds; both rooms very close and unhealthy. Over them are other barrack-rooms, somewhat",
+        "s6": "the manor. The keeper, George Garred, is an officer: he pays rent £24; and window-tax, and all other taxes. He keeps the tap. Fees, £0 8s. 1d. No table: but in November 1776, I saw a paper hung up, on which was written as follows:\n A TABLE of FEES to be taken by the Keeper of this Prison\n\n\t£\ts.\td.\nFor the discharge of every person upon any civil action, process or execution\t0\t8\t1\nFor every person who chooses to lie on the master’s-side, for the first night\t0\t2\t0\nFor every person who chooses to lie on the master’s-side after the first night to pay every week\t0\t2\t6\n\nGEORGE GARRED, keeper, 10th August, 1776.\n At the same time I saw another paper entitled Rules and Orders to be observed in this Prison. It was dated 6 August, 1776. The first rule is, “That every person who comes into this prison as a prisoner, shall pay for his garnish 2s. 10½d.” \n The clauses of the Act against spirituous liquors hung up.\n At my first visit there were on the common-side two prisoners in hammocks, sick and very poor. No chaplain. A compassionate man, who was not a regular clergyman, sometimes preached to them on Sunday; and gave them some small relief. \n Lady Townshend sends a guinea twice a year, which her servant distributes equally among the prisoners.\n As debtors here are generally very poor, I was surprised to see once ten or twelve noisy men at skittles; but the turnkey said they were only visitants. I found they were admitted here as at another public house. No prisoners were at play with them. The court-room is near this prison.\n\nTHE SAVOY\n\n This prison for the military, has two rooms called the guard-rooms; because in them are confined offenders who are of the king’s guards. The remainder of the building over the gate is the keeper’s house. On the opposite side of the court, is a large room down five steps, the hall. On the left-hand side of the court is another hall, not so large: at each end of it is a room with barrack-bedsteads and beds; both rooms very close and unhealthy. Over them are other barrack-rooms, somewhat",
         "s7": "",
         "s8": "",
         "s9": "",
@@ -13250,10 +13269,24 @@
           "after": "",
           "time": "2026-11-20T10:26:25+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s3",
+          "before": "To this prison were committed,\n1772\t1709\t1778\t1027\n1773\t777\t1779\t681\n1774\t808\t1780\t459\n1775\t1084\t1781\t484\n1776\t983\t1782\t659\n1777\t544\t\t\n\nI found there in\n1776. 13 March\tPrisoners 20\t1782. 18 Dec.\tPrisoners 32\n1 May\t„ 7\t1783. 26 Aug.\t„ 38\n3 Dec.\t„ 24\t31 Oct.\t„ 41\n1779. 12 Aug.\t„ 13\t\t\n\nWHITECHAPEL PRISON FOR DEBTORS\n\n In it are confined those whose debts are above £2, and under £5. The master’s-side prisoners have four sizable chambers, fronting the road; i.e. two on each story. They pay 2s. 6d. a week; and lie two in a bed; two beds in a room.\n The common-side debtors are in two long rooms in the court, near the tap-room; men in one room, women in the other: the courtyard in common. They hang out a begging-box from a little closet in the front of the house; and attend it in turn. It brings them only a few pence a day; and of this pittance none partake but those who at entrance have paid the keeper 2s. 6d. and treated the prisoners with half a gallon of beer. When I was there in 1777, no more than three had purchased this privilege.\n The prison is out of repair. It is the property of the lady of",
+          "after": "To this prison were committed,\n1772\t1709\t1778\t1027\n1773\t777\t1779\t681\n1774\t808\t1780\t459\n1775\t1084\t1781\t484\n1776\t983\t1782\t659\n1777\t544\t\t\n\nI found there in\n1776. 13 March\tPrisoners 20\t1782. 18 Dec.\tPrisoners 32\n1 May\t„ 7\t1783. 26 Aug.\t„ 38\n3 Dec.\t„ 24\t31 Oct.\t„ 41\n1779. 12 Aug.\t„ 13\t\t\n\nWHITECHAPEL PRISON FOR DEBTORS In it are confined those whose debts are above £2, and under £5. The master’s-side prisoners have four sizable chambers, fronting the road; i.e. two on each story. They pay 2s. 6d. a week; and lie two in a bed; two beds in a room. The common-side debtors are in two long rooms in the court, near the tap-room; men in one room, women in the other: the courtyard in common. They hang out a begging-box from a little closet in the front of the house; and attend it in turn. It brings them only a few pence a day; and of this pittance none partake but those who at entrance have paid the keeper 2s. 6d. and treated the prisoners with half a gallon of beer. When I was there in 1777, no more than three had purchased this privilege.\n The prison is out of repair. It is the property of the lady of",
+          "time": "2026-11-25T22:37:04+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s6",
+          "before": "the manor. The keeper, George Garred, is an officer: he pays rent £24; and window-tax, and all other taxes. He keeps the tap. Fees, £0 8s. 1d. No table: but in November 1776, I saw a paper hung up, on which was written as follows:\n A TABLE of FEES to be taken by the Keeper of this Prison\n\n\t£\ts.\td.\nFor the discharge of every person upon any civil action, process or execution\t0\t8\t1\nFor every person who chooses to lie on the master’s-side, for the first night\t0\t2\t0\nFor every person who chooses to lie on the master’s-side after the first night to pay every week\t0\t2\t6\n\nGEORGE GARRED, keeper, 10th August, 1776.\n At the same time I saw another paper entitled Rules and Orders to be observed in this Prison. It was dated 6 August, 1776. The first rule is, “That every person who comes into this prison as a prisoner, shall pay for his garnish 2s. 10½d.” The clauses of the Act against spirituous liquors hung up.\n At my first visit there were on the common-side two prisoners in hammocks, sick and very poor. No chaplain. A compassionate man, who was not a regular clergyman, sometimes preached to them on Sunday; and gave them some small relief. Lady Townshend sends a guinea twice a year, which her servant distributes equally among the prisoners.\n As debtors here are generally very poor, I was surprised to see once ten or twelve noisy men at skittles; but the turnkey said they were only visitants. I found they were admitted here as at another public house. No prisoners were at play with them. The court-room is near this prison.\n\nTHE SAVOY\n\n This prison for the military, has two rooms called the guard-rooms; because in them are confined offenders who are of the king’s guards. The remainder of the building over the gate is the keeper’s house. On the opposite side of the court, is a large room down five steps, the hall. On the left-hand side of the court is another hall, not so large: at each end of it is a room with barrack-bedsteads and beds; both rooms very close and unhealthy. Over them are other barrack-rooms, somewhat",
+          "after": "the manor. The keeper, George Garred, is an officer: he pays rent £24; and window-tax, and all other taxes. He keeps the tap. Fees, £0 8s. 1d. No table: but in November 1776, I saw a paper hung up, on which was written as follows:\n A TABLE of FEES to be taken by the Keeper of this Prison\n\n\t£\ts.\td.\nFor the discharge of every person upon any civil action, process or execution\t0\t8\t1\nFor every person who chooses to lie on the master’s-side, for the first night\t0\t2\t0\nFor every person who chooses to lie on the master’s-side after the first night to pay every week\t0\t2\t6\n\nGEORGE GARRED, keeper, 10th August, 1776.\n At the same time I saw another paper entitled Rules and Orders to be observed in this Prison. It was dated 6 August, 1776. The first rule is, “That every person who comes into this prison as a prisoner, shall pay for his garnish 2s. 10½d.” \n The clauses of the Act against spirituous liquors hung up.\n At my first visit there were on the common-side two prisoners in hammocks, sick and very poor. No chaplain. A compassionate man, who was not a regular clergyman, sometimes preached to them on Sunday; and gave them some small relief. \n Lady Townshend sends a guinea twice a year, which her servant distributes equally among the prisoners.\n As debtors here are generally very poor, I was surprised to see once ten or twelve noisy men at skittles; but the turnkey said they were only visitants. I found they were admitted here as at another public house. No prisoners were at play with them. The court-room is near this prison.\n\nTHE SAVOY\n\n This prison for the military, has two rooms called the guard-rooms; because in them are confined offenders who are of the king’s guards. The remainder of the building over the gate is the keeper’s house. On the opposite side of the court, is a large room down five steps, the hall. On the left-hand side of the court is another hall, not so large: at each end of it is a room with barrack-bedsteads and beds; both rooms very close and unhealthy. Over them are other barrack-rooms, somewhat",
+          "time": "2026-11-25T22:37:04+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "LONDON",
           "s1": "every Sunday. The men and women are separated from each other, and from the rest of the congregation.\n\nOn the walls of the hall and court-room are hung up many tables of very considerable gifts and legacies to this hospital, in common with others: sufficient, to have made this prison more commodious, by providing courts; and several workrooms, and lodging-rooms, for keeping the prisoners more separate, as now is very prudently done for the faulty apprentices and Bridewell boys, who were formerly confined in one room.\n\nThe Bridewell boys are upon a quite different foundation, and foreign to my subject.",
@@ -13320,6 +13353,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T12:36:13+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:37:35+00:00"
           }
         ],
         "after": {
@@ -13733,7 +13770,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "SOUTHWARK",
           "s1": "work for the poor of this parish of St. Margaret’s Westminster, as also the county according to law, and for such as will beg and live idle in this city and liberty of Westminster. Anno 1655.”\n\nThis prison has—for men, two day-rooms and three night-rooms—for faulty apprentices, five rooms, ten feet by seven feet two inches; the upper and lower panels of the doors are iron-latticed. For women, a day-room, and four night-rooms. All the night-rooms have barrack beds. They are constantly washed every day; and are quite fresh. The prisoners wash their hands and faces every morning before they come for their allowance. No straw. No infirmary. A little room used as a surgery. A chapel, in which Mr. Smith reads a chapter, and part of the Common Prayer Book every morning.\n\nThe women should have another day-room: and one of the day-rooms for men should be enlarged. The courts adjacent might also be enlarged. The rooms for women, and their court, are now more airy, the garden pales being set farther off. The keeper pays window-tax, and for water. Over the gate is a paper with this inscription: “No person admitted into this prison on a Sunday after nine o’clock in the morning until five in the evening.”\n\nAt my visit in 1777, there were among the felons, two debtors from the Court of Conscience; in 1779, three; and in 1783, six. I always found this prison very clean: and the prisoners calm and placid. There is now a workshop with hemp-blocks, and a room over it. Two of the women’s night-rooms are appropriated to female convicts, who have also a separate court with water, etc. As I have seen several sick objects on the floors, the gentlemen, who are so ready to relieve the sufferings of their fellow-creatures, will forgive the intimation that an infirmary might be made over the women’s ward.\n\nTHE KING’S BENCH PRISON, FOR DEBTORS\n\nNumber:\n\tIn House\tIn Rules\n1774. 26 April\t324\t100\n1776. 28 Jan.\t364\t80\n1776. 28 May\t395 (See remarks.)\t\n1779. 11 Aug.\t511\t75\n1779. 26 Oct.\t438\t60\n1782. 2 Jan.\t450\t7\n1782. 28 Dec.\t485\t30\n1783. 23 Aug.\t532\t50\n\nThis prison was part old buildings, part new.\n\nThe old buildings were—a coffee-room just within the gate—and a street called King Street. On the right hand was the",
@@ -13815,6 +13852,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T12:36:13+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:39:23+00:00"
           }
         ],
         "after": {
@@ -14227,7 +14268,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "HOME CIRCUIT",
           "s1": "HERTFORDSHIRE",
@@ -14291,6 +14332,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T12:36:13+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:40:24+00:00"
           }
         ],
         "after": {
@@ -15038,7 +15083,7 @@
         }
       ],
       "spread_review": {
-        "state": "needs_work",
+        "state": "accepted",
         "before": {
           "s0": "NORFOLK CIRCUIT",
           "s1": "BEDFORDSHIRE",
@@ -15121,6 +15166,10 @@
           {
             "action": "needs_work",
             "time": "2026-11-20T12:37:44+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:41:26+00:00"
           }
         ],
         "after": {
@@ -15155,16 +15204,45 @@
         "s8": "SUFFOLK",
         "s9": "though they are never out in the court except on Sundays.",
         "s10": " The very small quantity of straw on the floor was worn almost to dust. There is a dungeon down eight steps with the stocks in it. It is fifteen and a half feet by eight, and six feet high; now arched with brick; a dirt floor; has two apertures at the top, of a foot diameter. The justices seem to have overlooked a clause in a late Act of Parliament (fourteenth George III, chap. xliii) “to prevent the prisoners from being kept underground, whenever they can do it conveniently,” as there is abundant room on the premises.",
-        "s11": " Neither the rooms nor the spacious court secure.",
-        "s12": " Prisoners in this bridewell are not only confined within doors, but generally in irons.",
+        "s11": " Neither the rooms nor the spacious court secure. Prisoners in this bridewell are not only confined within doors, but generally in irons.",
+        "s12": "",
         "s13": "",
         "s14": "SUFFOLK\n\nCOUNTY GAOL AT IPSWICH",
-        "s15": " This is also the town gaol: yet only one courtyard. For debtors, a kitchen, or day-room; and several chambers: one of these is lately made a free ward. For felons a day-room: and for the men a strong night-room; with beds well contrived for cleanliness and health. Each prisoner has a crib-bedstead, ten or twelve inches high; the head raised a few inches; strong feet, low sides. These are easily moved when the ward is to be washed. The county allows to each crib a straw bed, and a blanket. The women have no separate day-room: and their ward, or night-room, has no fire-place. One of the two drinking-rooms is called the garnish room. Two rooms for the sick; not distinct enough from the rest. No bath. Debtors weave in hand-frames, like those at Lincoln, good garters, etc., and make purses, nets and laces which they sell at the front grate. I found this close prison clean, though full of prisoners.",
-        "s16": " The water from the pump is conveyed through the sewers, which prevents the courtyard, which is small, from being offensive.\n In the centre of the ceiling of a neat chapel lately built, is an aperture covered by a small turret, which keeps the room airy and pleasant. (All prison chapels should be thus supplied with fresh air.) Mr. Brome, the chaplain, does not content himself merely with the regular and punctual performance of his stated duty; he is a friend to the prisoners on all occasions."
+        "s15": " This is also the town gaol: yet only one courtyard. For debtors, a kitchen, or day-room; and several chambers: one of these is lately made a free ward. For felons a day-room: and for the men a strong night-room; with beds well contrived for cleanliness and health. Each prisoner has a crib-bedstead, ten or twelve inches high; the head raised a few inches; strong feet, low sides. These are easily moved when the ward is to be washed. The county allows to each crib a straw bed, and a blanket. The women have no separate day-room: and their ward, or night-room, has no fire-place. One of the two drinking-rooms is called the garnish room. Two rooms for the sick; not distinct enough from the rest. No bath. Debtors weave in hand-frames, like those at Lincoln, good garters, etc., and make purses, nets and laces which they sell at the front grate. I found this close prison clean, though full of prisoners. The water from the pump is conveyed through the sewers, which prevents the courtyard, which is small, from being offensive.\n In the centre of the ceiling of a neat chapel lately built, is an aperture covered by a small turret, which keeps the room airy and pleasant. (All prison chapels should be thus supplied with fresh air.) Mr. Brome, the chaplain, does not content himself merely with the regular and punctual performance of his stated duty; he is a friend to the prisoners on all occasions.",
+        "s16": ""
       },
-      "history": [],
+      "history": [
+        {
+          "id": "s11",
+          "before": " Neither the rooms nor the spacious court secure.",
+          "after": " Neither the rooms nor the spacious court secure. Prisoners in this bridewell are not only confined within doors, but generally in irons.",
+          "time": "2026-11-25T22:24:11+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s12",
+          "before": " Prisoners in this bridewell are not only confined within doors, but generally in irons.",
+          "after": "",
+          "time": "2026-11-25T22:24:11+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s15",
+          "before": " This is also the town gaol: yet only one courtyard. For debtors, a kitchen, or day-room; and several chambers: one of these is lately made a free ward. For felons a day-room: and for the men a strong night-room; with beds well contrived for cleanliness and health. Each prisoner has a crib-bedstead, ten or twelve inches high; the head raised a few inches; strong feet, low sides. These are easily moved when the ward is to be washed. The county allows to each crib a straw bed, and a blanket. The women have no separate day-room: and their ward, or night-room, has no fire-place. One of the two drinking-rooms is called the garnish room. Two rooms for the sick; not distinct enough from the rest. No bath. Debtors weave in hand-frames, like those at Lincoln, good garters, etc., and make purses, nets and laces which they sell at the front grate. I found this close prison clean, though full of prisoners.",
+          "after": " This is also the town gaol: yet only one courtyard. For debtors, a kitchen, or day-room; and several chambers: one of these is lately made a free ward. For felons a day-room: and for the men a strong night-room; with beds well contrived for cleanliness and health. Each prisoner has a crib-bedstead, ten or twelve inches high; the head raised a few inches; strong feet, low sides. These are easily moved when the ward is to be washed. The county allows to each crib a straw bed, and a blanket. The women have no separate day-room: and their ward, or night-room, has no fire-place. One of the two drinking-rooms is called the garnish room. Two rooms for the sick; not distinct enough from the rest. No bath. Debtors weave in hand-frames, like those at Lincoln, good garters, etc., and make purses, nets and laces which they sell at the front grate. I found this close prison clean, though full of prisoners. The water from the pump is conveyed through the sewers, which prevents the courtyard, which is small, from being offensive.\n In the centre of the ceiling of a neat chapel lately built, is an aperture covered by a small turret, which keeps the room airy and pleasant. (All prison chapels should be thus supplied with fresh air.) Mr. Brome, the chaplain, does not content himself merely with the regular and punctual performance of his stated duty; he is a friend to the prisoners on all occasions.",
+          "time": "2026-11-25T22:24:11+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s16",
+          "before": " The water from the pump is conveyed through the sewers, which prevents the courtyard, which is small, from being offensive.\n In the centre of the ceiling of a neat chapel lately built, is an aperture covered by a small turret, which keeps the room airy and pleasant. (All prison chapels should be thus supplied with fresh air.) Mr. Brome, the chaplain, does not content himself merely with the regular and punctual performance of his stated duty; he is a friend to the prisoners on all occasions.",
+          "after": "",
+          "time": "2026-11-25T22:24:11+00:00",
+          "kind": "edit"
+        }
+      ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "NORFOLK",
           "s1": "ELY GAOL",
@@ -15249,6 +15327,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T12:36:13+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:25:04+00:00"
           }
         ],
         "after": {
@@ -15692,9 +15774,9 @@
     },
     "112": {
       "segments": {
-        "s0": "ABINGDON. Two dirty day-rooms; and three offensive night-rooms: that for men eight feet square: one of the women’s, nine by eight; the other four and a half feet square: the straw, worn to dust, swarmed with vermin: no court: no water accessible to prisoners. The petty offenders were in irons: at my last visit, eight were women. Allowance, if felons, threepence a day. Keeper’s salary, £18: fees, 4s. 4d., no table. At all my visits the prisoners had no employment.\n\n1776, 2 Jan.\tprisoners 3.\t1782, 25 Dec.\tprisoners 13, drs. 1.\n1779, 22 Apr.\t„ 3.\t\t\n\n WINDSOR CASTLE PRISON, for debtors. I need not observe that his Majesty is proprietor. The Duke of Montague is constable: he appoints a janitor with a salary: the janitor appoints a deputy, who for a house rent-free, and certain perquisites, does the duty. The prison out of repair. It consists of three rooms on the first floor and three rooms over them.\n At my last visit I found that the old keeper had been murdered in the tap-room by a soldier, who also killed another, and was then shot himself. This is not the first instance I have known of persons being murdered in the tap-room of gaols. Such are the bad effects of selling liquors in prisons.\nhabit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n “In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n “A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
+        "s0": "ABINGDON. Two dirty day-rooms; and three offensive night-rooms: that for men eight feet square: one of the women’s, nine by eight; the other four and a half feet square: the straw, worn to dust, swarmed with vermin: no court: no water accessible to prisoners. The petty offenders were in irons: at my last visit, eight were women. Allowance, if felons, threepence a day. Keeper’s salary, £18: fees, 4s. 4d., no table. At all my visits the prisoners had no employment.\n\n1776, 2 Jan.\tprisoners 3.\t1782, 25 Dec.\tprisoners 13, drs. 1.\n1779, 22 Apr.\t„ 3.\t\t\n\n WINDSOR CASTLE PRISON, for debtors. I need not observe that his Majesty is proprietor. The Duke of Montague is constable: he appoints a janitor with a salary: the janitor appoints a deputy, who for a house rent-free, and certain perquisites, does the duty. The prison out of repair. It consists of three rooms on the first floor and three rooms over them.\n At my last visit I found that the old keeper had been murdered in the tap-room by a soldier, who also killed another, and was then shot himself. This is not the first instance I have known of persons being murdered in the tap-room of gaols. Such are the bad effects of selling liquors in prisons.\n",
         "s1": "",
-        "s2": "",
+        "s2": "habit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n “In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n “A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
         "s3": "OXFORDSHIRE",
         "s4": "OXFORDSHIRE\n\nCOUNTY GAOL, OXFORD CASTLE\n\nGaoler. Solomon Wisdom.\nSalary: £20.\nFees: Debtors, £0 9s. 2d.\nFelons, £0 15s. 10d.\nTransports: He made a bill of the expense.\nLicence: Beer and wine.\n\nPrisoners.\nAllowance: Debtors, none. (See remarks.)\nFelons, County, 16d. each per week in bread; City, 1s. (See remarks.)\nGarnish: Cancelled.\nNumber:\n\tDebtors\tFelons, etc.\t\tDebtors\tFelons, etc.\n1773. 26 Nov.\t14\t13\t1779. 25 Feb.\t12\t15\n1774. 4 July\t11\t17\t1779. 29 July\t13\t4\n1776. 2 Jan.\t13\t10\t1782. 28 April\t16\t10\n1776. 31 Oct.\t7\t14\t1782. 25 Dec.\t25\t31\n\nChaplain. Rev. Mr. Swinton, now Rev. Mr. Cotton.\nDuty: Sunday, Wednesday, Friday; the sacrament four times a year.\nSalary: £50, now £40.\nSurgeon. Mr. Rawlins.\nSalary: £25 for felons.\n\n For the castle gaol the county pays £40 a year to Mr. Etty, who holds it of Christchurch College on lease. Debtors’ apartments small; and not enough of them for the general number of prisoners. No free ward: for lodging even in the tower on their own beds they must pay 1s. 6d. a week: see the table. Their court is too small. Felons’ day-room or hall for men and women down five steps, twenty-three feet by eleven, the men’s dungeon (eighteen and a half feet by sixteen and a half), down five more; only small apertures: the women’s night-room six and a half feet by four feet two inches. The court common to both, twenty-nine feet by twenty-three. The gaoler has a spacious garden.\n Since the north gate was taken down, this prison has been also the city gaol: for which Mr. Wisdom has £5 a year. In 1773, eleven died of the smallpox. In 1774, that distemper",
         "s5": "",
@@ -15822,10 +15904,38 @@
           "after": "",
           "time": "2026-11-20T11:29:10+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s0",
+          "before": "ABINGDON. Two dirty day-rooms; and three offensive night-rooms: that for men eight feet square: one of the women’s, nine by eight; the other four and a half feet square: the straw, worn to dust, swarmed with vermin: no court: no water accessible to prisoners. The petty offenders were in irons: at my last visit, eight were women. Allowance, if felons, threepence a day. Keeper’s salary, £18: fees, 4s. 4d., no table. At all my visits the prisoners had no employment.\n\n1776, 2 Jan.\tprisoners 3.\t1782, 25 Dec.\tprisoners 13, drs. 1.\n1779, 22 Apr.\t„ 3.\t\t\n\n WINDSOR CASTLE PRISON, for debtors. I need not observe that his Majesty is proprietor. The Duke of Montague is constable: he appoints a janitor with a salary: the janitor appoints a deputy, who for a house rent-free, and certain perquisites, does the duty. The prison out of repair. It consists of three rooms on the first floor and three rooms over them.\n At my last visit I found that the old keeper had been murdered in the tap-room by a soldier, who also killed another, and was then shot himself. This is not the first instance I have known of persons being murdered in the tap-room of gaols. Such are the bad effects of selling liquors in prisons.\nhabit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n “In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n “A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
+          "after": "ABINGDON. Two dirty day-rooms; and three offensive night-rooms: that for men eight feet square: one of the women’s, nine by eight; the other four and a half feet square: the straw, worn to dust, swarmed with vermin: no court: no water accessible to prisoners. The petty offenders were in irons: at my last visit, eight were women. Allowance, if felons, threepence a day. Keeper’s salary, £18: fees, 4s. 4d., no table. At all my visits the prisoners had no employment.\n\n1776, 2 Jan.\tprisoners 3.\t1782, 25 Dec.\tprisoners 13, drs. 1.\n1779, 22 Apr.\t„ 3.\t\t\n\n WINDSOR CASTLE PRISON, for debtors. I need not observe that his Majesty is proprietor. The Duke of Montague is constable: he appoints a janitor with a salary: the janitor appoints a deputy, who for a house rent-free, and certain perquisites, does the duty. The prison out of repair. It consists of three rooms on the first floor and three rooms over them.\n At my last visit I found that the old keeper had been murdered in the tap-room by a soldier, who also killed another, and was then shot himself. This is not the first instance I have known of persons being murdered in the tap-room of gaols. Such are the bad effects of selling liquors in prisons.\n",
+          "time": "2026-11-25T22:11:40+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s1",
+          "before": "",
+          "after": "habit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n “In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n “A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
+          "time": "2026-11-25T22:11:40+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s1",
+          "before": "habit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n “In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n “A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
+          "after": "",
+          "time": "2026-11-25T22:12:32+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s2",
+          "before": "",
+          "after": "habit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n “In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n “A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
+          "time": "2026-11-25T22:12:32+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "ABINGDON. Two dirty day-rooms; and three offensive night-rooms: that for men eight feet square: one of the women’s, nine by eight; the other four and a half feet square: the straw, worn to dust, swarmed with vermin: no court: no water accessible to prisoners. The petty offenders were in irons: at my last visit, eight were women. Allowance, if felons, threepence a day. Keeper’s salary, £18: fees, 4s. 4d., no table. At all my visits the prisoners had no employment.\n\n1776, 2 Jan.\tprisoners 3.\t1782, 25 Dec.\tprisoners 13, drs. 1.\n1779, 22 Apr.\t„ 3.\t\t\n\nWINDSOR CASTLE PRISON, for debtors. I need not observe that his Majesty is proprietor. The Duke of Montague is constable: he appoints a janitor with a salary: the janitor appoints a deputy, who for a house rent-free, and certain perquisites, does the duty. The prison out of repair. It consists of three rooms on the first floor and three rooms over them.\n\nAt my last visit I found that the old keeper had been murdered in the tap-room by a soldier, who also killed another, and was then shot himself. This is not the first instance I have known of persons being murdered in the tap-room of gaols. Such are the bad effects of selling liquors in prisons.\n\nhabit of idleness or inability to labour in future, is in danger of being acquired. The beneficial effects on the mind, of such a punishment, are speedy, proceeding from the horror of a vicious person left entirely to his own reflections. This may wear off by long continuance, and a sullen insensibility may succeed.\n\n“In all manufacturing towns it would be proper to have solitary cells for the confinement of faulty apprentices and servants for a few days, where they should be constrained to work, and have no visitors unless clergymen: for a short term would probably do more to effect a reformation, than three or four months’ confinement; as it is generally found that in the first two or three days prisoners seem to have their minds most affected and penitent.\n\n“A county magistrate said: ‘We have thought it necessary to refrain from commitment in many cases where that mode of proceeding would otherwise have been salutary, from a full persuasion of the total unfitness of the places of confinement or of correction, to answer those reformatory purposes for which a well-regulated restraint is peculiarly calculated.’”",
           "s1": "",
@@ -15910,6 +16020,14 @@
           {
             "action": "finish",
             "time": "2026-11-20T12:19:03+00:00"
+          },
+          {
+            "action": "needs_work",
+            "time": "2026-11-25T22:27:40+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T12:15:56+00:00"
           }
         ],
         "after": {
@@ -16394,7 +16512,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "GLOUCESTERSHIRE",
           "s1": "COUNTY BRIDEWELL",
@@ -16473,6 +16591,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T12:19:03+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:28:40+00:00"
           }
         ],
         "after": {
@@ -16697,14 +16819,14 @@
         "s0": "CORNWALL",
         "s1": "allowance, have only one-sixth of what they earn. Clauses against spirituous liquors are hung up. The Act for preserving the health of prisoners is not hung up, but the gaol is now kept very neat and clean.",
         "s2": " By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
-        "s3": " Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n The following table of fees and regulations were printed and hung up, though not signed.\n A TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
-        "s4": "Second Class\n\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
-        "s5": "Debtors in General\n\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
+        "s3": " Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n The following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+        "s4": "Second Class\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
+        "s5": "Debtors in General\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
         "s6": "",
         "s7": "CORNWALL",
         "s8": "From Felons\n\n\t£\ts.\td.\nFor every felon acquitted and discharged\t0\t13\t4\nFor every person bailed out, or discharged, for which the fee is not paid by the county\t0\t13\t4\nFor every convict discharged\t0\t13\t4\n\nFrom Persons Committed to Bridewell\n\nFor every person discharged from bridewell\t0\t13\t4",
-        "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\nI. No garnish or other exactions at entrance permitted to be taken.\nII. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\nIII. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\nIV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\nV. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\nVI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\nVII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment.",
-        "s10": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+        "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\n I. No garnish or other exactions at entrance permitted to be taken.\n II. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\n III. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\n IV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\n V. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\n VI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\n VII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment. The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+        "s10": "",
         "s11": " VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
       },
       "history": [
@@ -16756,15 +16878,50 @@
           "after": "From Felons\n\n\t£\ts.\td.\nFor every felon acquitted and discharged\t0\t13\t4\nFor every person bailed out, or discharged, for which the fee is not paid by the county\t0\t13\t4\nFor every convict discharged\t0\t13\t4\n\nFrom Persons Committed to Bridewell\n\nFor every person discharged from bridewell\t0\t13\t4",
           "time": "2026-11-20T11:48:15+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s3",
+          "before": " Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n The following table of fees and regulations were printed and hung up, though not signed.\n A TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+          "after": " Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n The following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+          "time": "2026-11-30T12:29:49+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s4",
+          "before": "Second Class\n\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
+          "after": "Second Class\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
+          "time": "2026-11-30T12:29:49+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s5",
+          "before": "Debtors in General\n\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
+          "after": "Debtors in General\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
+          "time": "2026-11-30T12:29:49+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s9",
+          "before": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\nI. No garnish or other exactions at entrance permitted to be taken.\nII. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\nIII. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\nIV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\nV. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\nVI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\nVII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment.",
+          "after": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\n I. No garnish or other exactions at entrance permitted to be taken.\n II. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\n III. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\n IV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\n V. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\n VI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\n VII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment. The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+          "time": "2026-11-30T12:29:49+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s10",
+          "before": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+          "after": "",
+          "time": "2026-11-30T12:29:49+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "CORNWALL",
           "s1": "allowance, have only one-sixth of what they earn. Clauses against spirituous liquors are hung up. The Act for preserving the health of prisoners is not hung up, but the gaol is now kept very neat and clean.",
-          "s2": "By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
-          "s3": "Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n\nThe following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+          "s2": " By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
+          "s3": " Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n The following table of fees and regulations were printed and hung up, though not signed.\n A TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
           "s4": "Second Class\n\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
           "s5": "Debtors in General\n\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
           "s6": "",
@@ -16772,7 +16929,7 @@
           "s8": "From Felons\n\n\t£\ts.\td.\nFor every felon acquitted and discharged\t0\t13\t4\nFor every person bailed out, or discharged, for which the fee is not paid by the county\t0\t13\t4\nFor every convict discharged\t0\t13\t4\n\nFrom Persons Committed to Bridewell\n\nFor every person discharged from bridewell\t0\t13\t4",
           "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\nI. No garnish or other exactions at entrance permitted to be taken.\nII. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\nIII. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\nIV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\nV. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\nVI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\nVII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment.",
           "s10": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
-          "s11": "VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
+          "s11": " VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
         },
         "cycles": [
           {
@@ -16819,31 +16976,80 @@
               "s10": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
               "s11": "VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
             }
+          },
+          {
+            "state": "needs_work",
+            "before": {
+              "s0": "CORNWALL",
+              "s1": "allowance, have only one-sixth of what they earn. Clauses against spirituous liquors are hung up. The Act for preserving the health of prisoners is not hung up, but the gaol is now kept very neat and clean.",
+              "s2": "By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
+              "s3": "Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n\nThe following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+              "s4": "Second Class\n\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
+              "s5": "Debtors in General\n\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
+              "s6": "",
+              "s7": "CORNWALL",
+              "s8": "From Felons\n\n\t£\ts.\td.\nFor every felon acquitted and discharged\t0\t13\t4\nFor every person bailed out, or discharged, for which the fee is not paid by the county\t0\t13\t4\nFor every convict discharged\t0\t13\t4\n\nFrom Persons Committed to Bridewell\n\nFor every person discharged from bridewell\t0\t13\t4",
+              "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\nI. No garnish or other exactions at entrance permitted to be taken.\nII. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\nIII. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\nIV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\nV. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\nVI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\nVII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment.",
+              "s10": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+              "s11": "VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
+            },
+            "events": [
+              {
+                "action": "start",
+                "time": "2026-11-20T12:16:22+00:00"
+              },
+              {
+                "action": "finish",
+                "time": "2026-11-20T12:19:03+00:00"
+              },
+              {
+                "action": "needs_work",
+                "time": "2026-11-25T22:30:47+00:00"
+              }
+            ],
+            "after": {
+              "s0": "CORNWALL",
+              "s1": "allowance, have only one-sixth of what they earn. Clauses against spirituous liquors are hung up. The Act for preserving the health of prisoners is not hung up, but the gaol is now kept very neat and clean.",
+              "s2": "By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
+              "s3": "Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n\nThe following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+              "s4": "Second Class\n\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
+              "s5": "Debtors in General\n\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
+              "s6": "",
+              "s7": "CORNWALL",
+              "s8": "From Felons\n\n\t£\ts.\td.\nFor every felon acquitted and discharged\t0\t13\t4\nFor every person bailed out, or discharged, for which the fee is not paid by the county\t0\t13\t4\nFor every convict discharged\t0\t13\t4\n\nFrom Persons Committed to Bridewell\n\nFor every person discharged from bridewell\t0\t13\t4",
+              "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\nI. No garnish or other exactions at entrance permitted to be taken.\nII. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\nIII. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\nIV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\nV. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\nVI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\nVII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment.",
+              "s10": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+              "s11": "VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
+            }
           }
         ],
         "events": [
           {
             "action": "start",
-            "time": "2026-11-20T12:16:22+00:00"
+            "time": "2026-11-30T12:29:49+00:00"
           },
           {
             "action": "finish",
-            "time": "2026-11-20T12:19:03+00:00"
+            "time": "2026-11-30T12:29:49+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T12:55:41+00:00"
           }
         ],
         "after": {
           "s0": "CORNWALL",
           "s1": "allowance, have only one-sixth of what they earn. Clauses against spirituous liquors are hung up. The Act for preserving the health of prisoners is not hung up, but the gaol is now kept very neat and clean.",
-          "s2": "By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
-          "s3": "Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n\nThe following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
-          "s4": "Second Class\n\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
-          "s5": "Debtors in General\n\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
+          "s2": " By a spirited exertion, the gentlemen of this county have erected a monument of their humanity, and attention to the health and morals of prisoners.",
+          "s3": " Here were committed from 13 January, 1780, to 27 July, 1782, Debtors 75, Felons, etc., 92, Petty offenders 94.\n The following table of fees and regulations were printed and hung up, though not signed.\n\nA TABLE of FEES AND RATES, proposed to be taken by the Head Gaoler and Turnkeys, at Bodmin\n\nFrom Debtors, First Class\n\n\t£\ts.\td.\nEvery debtor voluntarily going into the master’s ward, to pay the keeper at entrance\t0\t3\t4\nTo the turnkeys\t0\t1\t6\nTo keeper at discharge\t0\t6\t8\nTo the turnkeys\t0\t2\t6\nEvery debtor lodging in the master’s house, a bed to himself, per week\t0\t2\t6\nTwo such debtors in a bed each\t0\t1\t3\nEvery debtor in master’s house, bringing his own bed for lodging-room\t0\t1\t3",
+          "s4": "Second Class\n\nEvery debtor lodged over the arcades, to the keeper at entrance\t0\t2\t6\nTo turnkeys\t0\t1\t0\nTo keeper at discharge\t0\t5\t0\nTo turnkeys\t0\t2\t0\nEvery such debtor over the arcades lodged in the keeper’s bed and room to himself, per week\t0\t1\t6\nTwo such debtors in a bed, each per week\t0\t0\t9\nCommon debtors having only straw, mattress, or their own bed, to keeper at discharge\t0\t6\t0\nTo turnkeys\t0\t2\t0",
+          "s5": "Debtors in General\n\nFor signing every certificate to obtain a supersedeas, or a rule, or order of court\t0\t1\t6\nFor copy of sheriff’s warrant, if demanded\t0\t1\t0\nFor registering any declaration against prisoner\t0\t1\t0\nFor discharge of every debtor on composition, or by any act of insolvency, or for want of prosecution, (of which 2s. 5d. is to be the turnkey’s fee)\t0\t17\t5",
           "s6": "",
           "s7": "CORNWALL",
           "s8": "From Felons\n\n\t£\ts.\td.\nFor every felon acquitted and discharged\t0\t13\t4\nFor every person bailed out, or discharged, for which the fee is not paid by the county\t0\t13\t4\nFor every convict discharged\t0\t13\t4\n\nFrom Persons Committed to Bridewell\n\nFor every person discharged from bridewell\t0\t13\t4",
-          "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\nI. No garnish or other exactions at entrance permitted to be taken.\nII. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\nIII. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\nIV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\nV. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\nVI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\nVII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment.",
-          "s10": "The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
-          "s11": "VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
+          "s9": "ARTICLES, REGULATIONS, and ALLOWANCES, established for the Gaol, Bridewell, and Sheriff’s Ward, at Bodmin\n\n I. No garnish or other exactions at entrance permitted to be taken.\n II. No abuse, ill-treatment, or affray, to be suffered between the prisoners; if such do happen, the actors and abettors to be punished at the discretion of the head gaoler, by closer confinement, harder labour, or reduced allowance.\n III. All sorts of games for money or liquors, are strictly prohibited, and must be prevented, and innocent exercises and such as are conducive to health only to be allowed.\n IV. Irons to be provided at the county expense, and kept ready, but not used, except they are absolutely necessary for punishment or security.\n V. Master or principal debtors of property, are to be lodged at their own request and choice, in the keeper’s house, paying the established rates and no more, for rooms, beds, and diet.—Ordinary debtors are to be lodged over the arcades in beds of the keepers, or their own, according to their choice or ability of paying the established rates.\n VI. Every man felon, and bridewell criminal, shall be allowed every day one pound and three ounces of good wholesome bread, and every woman felon, and bridewell criminal, one pound of the same sort of bread, unless such allowances shall be reduced by order of the head gaoler for ill-behaviour.\n VII. All felons who receive a daily allowance, should be kept to some work. All persons committed to hard labour shall be strictly kept thereto; and all other criminals in bridewell should have some employment. The stated time of labouring to be ten hours per day in summer, and eight hours in winter. The keeper to have one sixth part of the earnings, the persons labouring one sixth part for their own use, besides the full amount of their extra work, and the remaining two third parts to go to the county stock, towards the expense of their maintenance.",
+          "s10": "",
+          "s11": " VIII. The head gaoler to ring his bell at the hour of locking-up, which is to be at six o’clock in the evening, from the first day of October to the thirty-first of March, and at eight o’clock during the rest of the year. To ring also at opening the cells, which is to be at sun rising in the morning, from the first of November to the thirty-first of March, and at six o’clock the rest of the year. No"
         }
       }
     },
@@ -17173,7 +17379,7 @@
         "s2": "",
         "s3": "",
         "s4": "CUMBERLAND",
-        "s5": "firing and candles in plenty: and every prisoner has a chaff bed, two blankets, and a coverlet: debtors and felons are thus accommodated in few other prisons in England. They also allow brooms, mops, and all such necessaries. The sums generously allowed for those articles, amount to £40 12s. 8d. per annum. This is one of the very few gaols that have what is called in London the rules. Part of two streets near the gaol is in the prison-liberty.\n\nCOUNTY GAOL AT MORPETH\n\n The debtors have six sizable rooms which are out of repair, and a free ward called the middle tower. Some commodious rooms lately built are occupied by the gaoler. Only one court, which is for debtors. Felons are always shut up in the tower. In the women’s room I saw (January 1776) two; who, the gaoler said, were cast for transportation; one in September 1773, the other in November 1774: but at my visit in 1779, I found they had been humanely released at the assize.\n Of the other two rooms, generally appropriated to men felons, one is a day-room (fourteen feet two inches by six feet nine), the other an offensive dungeon, the window only eighteen inches by nine. In the latter were three transports (1776) who, upon suspicion of intending an escape, were chained to the floor. They had not the king’s allowance of 2s. 6d. a week.\n Gaol delivery once a year. Assize held at Newcastle, whither prisoners are conveyed; and men and women confined together seven or eight nights in a dirty damp dungeon down six steps in the old castle, which having no roof, in a wet season the water is some inches deep. The felons are chained to rings in the wall. The county for some years paid the gaoler’s fees for acquitted prisoners, if poor: and clothed such transports as were quite indigent.\n\nCUMBERLAND\n\nCOUNTY GAOL AT CARLISLE\n\n The court spacious, eighty-five yards by thirty-six: it was common to all prisoners; but now a part is appropriated to the felons, and separated by iron palisades. In the court is a chapel, built, as appears by the date, in 1734. Five rooms for master’s-side debtors: and as many on the common-side.",
+        "s5": "firing and candles in plenty: and every prisoner has a chaff bed, two blankets, and a coverlet: debtors and felons are thus accommodated in few other prisons in England. They also allow brooms, mops, and all such necessaries. The sums generously allowed for those articles, amount to £40 12s. 8d. per annum. This is one of the very few gaols that have what is called in London the rules. Part of two streets near the gaol is in the prison-liberty.\n\nCOUNTY GAOL AT MORPETH\n\n The debtors have six sizable rooms which are out of repair, and a free ward called the middle tower. Some commodious rooms lately built are occupied by the gaoler. Only one court, which is for debtors. Felons are always shut up in the tower. In the women’s room I saw (January 1776) two; who, the gaoler said, were cast for transportation; one in September 1773, the other in November 1774: but at my visit in 1779, I found they had been humanely released at the assize.\n Of the other two rooms, generally appropriated to men felons, one is a day-room (fourteen feet two inches by six feet nine), the other an offensive dungeon, the window only eighteen inches by nine. In the latter were three transports (1776) who, upon suspicion of intending an escape, were chained to the floor. They had not the king’s allowance of 2s. 6d. a week.\n Gaol delivery once a year. Assize held at Newcastle, whither prisoners are conveyed; and men and women confined together seven or eight nights in a dirty damp dungeon down six steps in the old castle, which having no roof, in a wet season the water is some inches deep. The felons are chained to rings in the wall.\n The county for some years paid the gaoler’s fees for acquitted prisoners, if poor: and clothed such transports as were quite indigent.\n\nCUMBERLAND\n\nCOUNTY GAOL AT CARLISLE\n\n The court spacious, eighty-five yards by thirty-six: it was common to all prisoners; but now a part is appropriated to the felons, and separated by iron palisades. In the court is a chapel, built, as appears by the date, in 1734. Five rooms for master’s-side debtors: and as many on the common-side.",
         "s6": "",
         "s7": ""
       },
@@ -17219,10 +17425,17 @@
           "after": "",
           "time": "2026-11-20T11:50:59+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s5",
+          "before": "firing and candles in plenty: and every prisoner has a chaff bed, two blankets, and a coverlet: debtors and felons are thus accommodated in few other prisons in England. They also allow brooms, mops, and all such necessaries. The sums generously allowed for those articles, amount to £40 12s. 8d. per annum. This is one of the very few gaols that have what is called in London the rules. Part of two streets near the gaol is in the prison-liberty.\n\nCOUNTY GAOL AT MORPETH\n\n The debtors have six sizable rooms which are out of repair, and a free ward called the middle tower. Some commodious rooms lately built are occupied by the gaoler. Only one court, which is for debtors. Felons are always shut up in the tower. In the women’s room I saw (January 1776) two; who, the gaoler said, were cast for transportation; one in September 1773, the other in November 1774: but at my visit in 1779, I found they had been humanely released at the assize.\n Of the other two rooms, generally appropriated to men felons, one is a day-room (fourteen feet two inches by six feet nine), the other an offensive dungeon, the window only eighteen inches by nine. In the latter were three transports (1776) who, upon suspicion of intending an escape, were chained to the floor. They had not the king’s allowance of 2s. 6d. a week.\n Gaol delivery once a year. Assize held at Newcastle, whither prisoners are conveyed; and men and women confined together seven or eight nights in a dirty damp dungeon down six steps in the old castle, which having no roof, in a wet season the water is some inches deep. The felons are chained to rings in the wall. The county for some years paid the gaoler’s fees for acquitted prisoners, if poor: and clothed such transports as were quite indigent.\n\nCUMBERLAND\n\nCOUNTY GAOL AT CARLISLE\n\n The court spacious, eighty-five yards by thirty-six: it was common to all prisoners; but now a part is appropriated to the felons, and separated by iron palisades. In the court is a chapel, built, as appears by the date, in 1734. Five rooms for master’s-side debtors: and as many on the common-side.",
+          "after": "firing and candles in plenty: and every prisoner has a chaff bed, two blankets, and a coverlet: debtors and felons are thus accommodated in few other prisons in England. They also allow brooms, mops, and all such necessaries. The sums generously allowed for those articles, amount to £40 12s. 8d. per annum. This is one of the very few gaols that have what is called in London the rules. Part of two streets near the gaol is in the prison-liberty.\n\nCOUNTY GAOL AT MORPETH\n\n The debtors have six sizable rooms which are out of repair, and a free ward called the middle tower. Some commodious rooms lately built are occupied by the gaoler. Only one court, which is for debtors. Felons are always shut up in the tower. In the women’s room I saw (January 1776) two; who, the gaoler said, were cast for transportation; one in September 1773, the other in November 1774: but at my visit in 1779, I found they had been humanely released at the assize.\n Of the other two rooms, generally appropriated to men felons, one is a day-room (fourteen feet two inches by six feet nine), the other an offensive dungeon, the window only eighteen inches by nine. In the latter were three transports (1776) who, upon suspicion of intending an escape, were chained to the floor. They had not the king’s allowance of 2s. 6d. a week.\n Gaol delivery once a year. Assize held at Newcastle, whither prisoners are conveyed; and men and women confined together seven or eight nights in a dirty damp dungeon down six steps in the old castle, which having no roof, in a wet season the water is some inches deep. The felons are chained to rings in the wall.\n The county for some years paid the gaoler’s fees for acquitted prisoners, if poor: and clothed such transports as were quite indigent.\n\nCUMBERLAND\n\nCOUNTY GAOL AT CARLISLE\n\n The court spacious, eighty-five yards by thirty-six: it was common to all prisoners; but now a part is appropriated to the felons, and separated by iron palisades. In the court is a chapel, built, as appears by the date, in 1734. Five rooms for master’s-side debtors: and as many on the common-side.",
+          "time": "2026-11-25T22:32:49+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "NORTHUMBERLAND",
           "s1": "weeks;and were very sickly.Their straw on the st almost worn to dust.Long confinement,and not ha king’s allowance of 2s.6d.a week,had urged them to an escape:after which the gaoler chained them as above is another dungeon for women felons twelve feetH and upstairs a separate room or two.",
@@ -17242,6 +17455,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T11:51:53+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:32:59+00:00"
           }
         ],
         "after": {
@@ -17259,13 +17476,13 @@
     "124": {
       "segments": {
         "s0": "CUMBERLAND",
-        "s1": " Four of these are twenty-three feet by eighteen and a half. They have windows now opening into the court, as well as the street. Where there are so many rooms, not to separate the men and women is certainly inexcusable.\n The wards for felons are two rooms down a step or two; dark and dirty. One of them, the day-room, had a window to the street; through which spirituous liquors and tools for mischief might be easily conveyed: but it is now bricked up. The night-room is only eleven feet by nine: at one of my visits, men and women were lodged together in it. Two rooms over the felons’ wards, which have been used as tap-rooms, seem to be intended for the women only, but in one of these I also found three men and four women lodged together. In the court, near the pump, there is the too common nuisance of a dunghill, which seems to have been accumulating for a year or two. Transports had not the king’s allowance of 2s. 6d. a week. No infirmary: no bath. Act for preserving the health of prisoners not hung up. Prison not whitewashed for three years. Gaol delivery once a year. Few gaols have so many convenient rooms for common-side debtors. It is the more remarkable here, because there is no table signed by the magistrates to particularise the free wards. Some gaolers avail themselves of such a circumstance, and demand rent for rooms which were undoubtedly designed for common-side prisoners.\n The gaol-fever, which some years ago carried off many of the prisoners, did not deter Mr. Farish from visiting the sick every day.\n\n“1788, 2 Jan., Debtors 32.¹ Felons, etc., 20. Deserters 2.”\n[From An Account of Lazarettos, p. 200.]\n\n1 “Here was a prisoner, lately the widow of an old gentleman, who left her an estate of £300 per annum and about £7000 in mortgages. She was afterwards married in Scotland to a Mr. Milbourne of this city, who soon spent £4000, but upon some disagreement she refused to give up the mortgages of the other £3000. By an attachment from the Court of Chancery, her husband sent her to the common gaol, which confinement prevented her compliance with an order for appearance at that court in fifteen days of St. Hilary’s term next ensuing. At first she was on the master’s side; but the late gaoler, after cruelly seizing her clothes, etc., for chamber-rent, turned her to the common side. Her room (nine feet and a half by eight and a half) has no fire-place. She, not having the county allowance, supports herself by spinning and knitting, and the occasional kindness of her late husband’s relations, while her present husband is living and rioting on her estate.\n\n “By a letter dated 14 October, 1788, from a respectable gentleman at Carlisle, I am informed that Mrs. Milbourne is still in the gaol, and that for above two years, Mr. Milbourne did not give her one farthing, her subsistence being wholly on occasional charities, and the small earnings",
+        "s1": " Four of these are twenty-three feet by eighteen and a half. They have windows now opening into the court, as well as the street. Where there are so many rooms, not to separate the men and women is certainly inexcusable.\n The wards for felons are two rooms down a step or two; dark and dirty. One of them, the day-room, had a window to the street; through which spirituous liquors and tools for mischief might be easily conveyed: but it is now bricked up. The night-room is only eleven feet by nine: at one of my visits, men and women were lodged together in it. Two rooms over the felons’ wards, which have been used as tap-rooms, seem to be intended for the women only, but in one of these I also found three men and four women lodged together. In the court, near the pump, there is the too common nuisance of a dunghill, which seems to have been accumulating for a year or two. Transports had not the king’s allowance of 2s. 6d. a week. No infirmary: no bath. Act for preserving the health of prisoners not hung up. Prison not whitewashed for three years. Gaol delivery once a year. Few gaols have so many convenient rooms for common-side debtors. It is the more remarkable here, because there is no table signed by the magistrates to particularise the free wards. Some gaolers avail themselves of such a circumstance, and demand rent for rooms which were undoubtedly designed for common-side prisoners.\n The gaol-fever, which some years ago carried off many of the prisoners, did not deter Mr. Farish from visiting the sick every day.\n\n“1788, 2 Jan., Debtors 32.¹ Felons, etc., 20. Deserters 2.”\n[From An Account of Lazarettos, p. 200.]\n\n1 “Here was a prisoner, lately the widow of an old gentleman, who left her an estate of £300 per annum and about £7000 in mortgages. She was afterwards married in Scotland to a Mr. Milbourne of this city, who soon spent £4000, but upon some disagreement she refused to give up the mortgages of the other £3000. By an attachment from the Court of Chancery, her husband sent her to the common gaol, which confinement prevented her compliance with an order for appearance at that court in fifteen days of St. Hilary’s term next ensuing. At first she was on the master’s side; but the late gaoler, after cruelly seizing her clothes, etc., for chamber-rent, turned her to the common side. Her room (nine feet and a half by eight and a half) has no fire-place. She, not having the county allowance, supports herself by spinning and knitting, and the occasional kindness of her late husband’s relations, while her present husband is living and rioting on her estate.\n“By a letter dated 14 October, 1788, from a respectable gentleman at Carlisle, I am informed that Mrs. Milbourne is still in the gaol, and that for above two years, Mr. Milbourne did not give her one farthing, her subsistence being wholly on occasional charities, and the small earnings\n\n ",
         "s2": "",
         "s3": "",
         "s4": "",
         "s5": "",
         "s6": "LANCASHIRE",
-        "s7": "LANCASHIRE\n\nCOUNTY GAOL, LANCASTER CASTLE\n\nThe castle yard is spacious, and is supplied with water. Part of it is an enclosed bowling-green. Master’s-side debtors have many apartments. One of them which they call the oven, is said to have been used as such in the time of John of Gaunt, Duke of Lancaster: the diameter, twenty-four feet; the height, that of an ordinary room. Debtors are allowed to walk and work (spin, knit, etc.) in the crown and shire halls. The latter is used as a chapel.¹\n One of the rooms for debtors (sixty feet by twenty-seven) is a free ward, and called the Quakers’ room; because, it is said, when those people were so cruelly persecuted in the last century, vast numbers of them were confined in it.\n Petty offenders are sometimes sent hither, because the bridewells are distant. There is a large room for them near the gate; and they are kept separate from felons.\n Men and women felons have their day-rooms apart, at the upper end of the court. Women sleep in their day-room: but the court being common, the men associate with them. Men have for their night-rooms two vaulted cells. One of them, the low dungeon, is ten steps underground,² twenty-one feet by nine, extremely close, dark, and unwholesome; very hot even in winter. Their other cell, the high dungeon (twenty feet two inches by eleven feet two), is close and offensive, though not underground; and has an iron-latticed door.\n In one of these dungeons, there were three felons sick: the recorder, Mr. Fenton, gave immediate orders for their relief by better nourishment, etc., and they soon recovered. No infirmary: no bath. Transports had not the king’s allowance\nof spinning, at which employment she could not get more than fourpence, but now by practice and extremely close application (when health permits) can earn tenpence a week. In March last her husband sent her twenty shillings, and in October 1788 (twenty-seven weeks after) the same sum. The justices last quarter sessions commiserating her hardships, have allowed her the county bounty; the first shilling of which, this modest poor woman received, 11 October, 1788.”\n\n1 Over the judge’s bench in the shirehall is this text: “Let judgment run down as waters, and righteousness as a mighty stream.”\n\n2 The gaoler’s wine cellar is down twenty steps, and has evidently been used for the confinement of prisoners. The different purpose to which it is now applied is the only instance I know of the benefit of taps in gaols.",
+        "s7": "LANCASHIRE\n\nCOUNTY GAOL, LANCASTER CASTLE\n\nThe castle yard is spacious, and is supplied with water. Part of it is an enclosed bowling-green. Master’s-side debtors have many apartments. One of them which they call the oven, is said to have been used as such in the time of John of Gaunt, Duke of Lancaster: the diameter, twenty-four feet; the height, that of an ordinary room. Debtors are allowed to walk and work (spin, knit, etc.) in the crown and shire halls. The latter is used as a chapel.¹\n One of the rooms for debtors (sixty feet by twenty-seven) is a free ward, and called the Quakers’ room; because, it is said, when those people were so cruelly persecuted in the last century, vast numbers of them were confined in it.\n Petty offenders are sometimes sent hither, because the bridewells are distant. There is a large room for them near the gate; and they are kept separate from felons.\n Men and women felons have their day-rooms apart, at the upper end of the court. Women sleep in their day-room: but the court being common, the men associate with them. Men have for their night-rooms two vaulted cells. One of them, the low dungeon, is ten steps underground,² twenty-one feet by nine, extremely close, dark, and unwholesome; very hot even in winter. Their other cell, the high dungeon (twenty feet two inches by eleven feet two), is close and offensive, though not underground; and has an iron-latticed door.\n In one of these dungeons, there were three felons sick: the recorder, Mr. Fenton, gave immediate orders for their relief by better nourishment, etc., and they soon recovered. No infirmary: no bath. Transports had not the king’s allowance\n\nof spinning, at which employment she could not get more than fourpence, but now by practice and extremely close application (when health permits) can earn tenpence a week. In March last her husband sent her twenty shillings, and in October 1788 (twenty-seven weeks after) the same sum. The justices last quarter sessions commiserating her hardships, have allowed her the county bounty; the first shilling of which, this modest poor woman received, 11 October, 1788.”\n1 Over the judge’s bench in the shirehall is this text: “Let judgment run down as waters, and righteousness as a mighty stream.”\n\n2 The gaoler’s wine cellar is down twenty steps, and has evidently been used for the confinement of prisoners. The different purpose to which it is now applied is the only instance I know of the benefit of taps in gaols.",
         "s8": "",
         "s9": "",
         "s10": "",
@@ -17365,10 +17582,24 @@
           "after": "",
           "time": "2026-11-20T11:50:59+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s1",
+          "before": " Four of these are twenty-three feet by eighteen and a half. They have windows now opening into the court, as well as the street. Where there are so many rooms, not to separate the men and women is certainly inexcusable.\n The wards for felons are two rooms down a step or two; dark and dirty. One of them, the day-room, had a window to the street; through which spirituous liquors and tools for mischief might be easily conveyed: but it is now bricked up. The night-room is only eleven feet by nine: at one of my visits, men and women were lodged together in it. Two rooms over the felons’ wards, which have been used as tap-rooms, seem to be intended for the women only, but in one of these I also found three men and four women lodged together. In the court, near the pump, there is the too common nuisance of a dunghill, which seems to have been accumulating for a year or two. Transports had not the king’s allowance of 2s. 6d. a week. No infirmary: no bath. Act for preserving the health of prisoners not hung up. Prison not whitewashed for three years. Gaol delivery once a year. Few gaols have so many convenient rooms for common-side debtors. It is the more remarkable here, because there is no table signed by the magistrates to particularise the free wards. Some gaolers avail themselves of such a circumstance, and demand rent for rooms which were undoubtedly designed for common-side prisoners.\n The gaol-fever, which some years ago carried off many of the prisoners, did not deter Mr. Farish from visiting the sick every day.\n\n“1788, 2 Jan., Debtors 32.¹ Felons, etc., 20. Deserters 2.”\n[From An Account of Lazarettos, p. 200.]\n\n1 “Here was a prisoner, lately the widow of an old gentleman, who left her an estate of £300 per annum and about £7000 in mortgages. She was afterwards married in Scotland to a Mr. Milbourne of this city, who soon spent £4000, but upon some disagreement she refused to give up the mortgages of the other £3000. By an attachment from the Court of Chancery, her husband sent her to the common gaol, which confinement prevented her compliance with an order for appearance at that court in fifteen days of St. Hilary’s term next ensuing. At first she was on the master’s side; but the late gaoler, after cruelly seizing her clothes, etc., for chamber-rent, turned her to the common side. Her room (nine feet and a half by eight and a half) has no fire-place. She, not having the county allowance, supports herself by spinning and knitting, and the occasional kindness of her late husband’s relations, while her present husband is living and rioting on her estate.\n\n “By a letter dated 14 October, 1788, from a respectable gentleman at Carlisle, I am informed that Mrs. Milbourne is still in the gaol, and that for above two years, Mr. Milbourne did not give her one farthing, her subsistence being wholly on occasional charities, and the small earnings",
+          "after": " Four of these are twenty-three feet by eighteen and a half. They have windows now opening into the court, as well as the street. Where there are so many rooms, not to separate the men and women is certainly inexcusable.\n The wards for felons are two rooms down a step or two; dark and dirty. One of them, the day-room, had a window to the street; through which spirituous liquors and tools for mischief might be easily conveyed: but it is now bricked up. The night-room is only eleven feet by nine: at one of my visits, men and women were lodged together in it. Two rooms over the felons’ wards, which have been used as tap-rooms, seem to be intended for the women only, but in one of these I also found three men and four women lodged together. In the court, near the pump, there is the too common nuisance of a dunghill, which seems to have been accumulating for a year or two. Transports had not the king’s allowance of 2s. 6d. a week. No infirmary: no bath. Act for preserving the health of prisoners not hung up. Prison not whitewashed for three years. Gaol delivery once a year. Few gaols have so many convenient rooms for common-side debtors. It is the more remarkable here, because there is no table signed by the magistrates to particularise the free wards. Some gaolers avail themselves of such a circumstance, and demand rent for rooms which were undoubtedly designed for common-side prisoners.\n The gaol-fever, which some years ago carried off many of the prisoners, did not deter Mr. Farish from visiting the sick every day.\n\n“1788, 2 Jan., Debtors 32.¹ Felons, etc., 20. Deserters 2.”\n[From An Account of Lazarettos, p. 200.]\n\n1 “Here was a prisoner, lately the widow of an old gentleman, who left her an estate of £300 per annum and about £7000 in mortgages. She was afterwards married in Scotland to a Mr. Milbourne of this city, who soon spent £4000, but upon some disagreement she refused to give up the mortgages of the other £3000. By an attachment from the Court of Chancery, her husband sent her to the common gaol, which confinement prevented her compliance with an order for appearance at that court in fifteen days of St. Hilary’s term next ensuing. At first she was on the master’s side; but the late gaoler, after cruelly seizing her clothes, etc., for chamber-rent, turned her to the common side. Her room (nine feet and a half by eight and a half) has no fire-place. She, not having the county allowance, supports herself by spinning and knitting, and the occasional kindness of her late husband’s relations, while her present husband is living and rioting on her estate.\n“By a letter dated 14 October, 1788, from a respectable gentleman at Carlisle, I am informed that Mrs. Milbourne is still in the gaol, and that for above two years, Mr. Milbourne did not give her one farthing, her subsistence being wholly on occasional charities, and the small earnings\n\n ",
+          "time": "2026-11-25T22:09:01+00:00",
+          "kind": "edit"
+        },
+        {
+          "id": "s7",
+          "before": "LANCASHIRE\n\nCOUNTY GAOL, LANCASTER CASTLE\n\nThe castle yard is spacious, and is supplied with water. Part of it is an enclosed bowling-green. Master’s-side debtors have many apartments. One of them which they call the oven, is said to have been used as such in the time of John of Gaunt, Duke of Lancaster: the diameter, twenty-four feet; the height, that of an ordinary room. Debtors are allowed to walk and work (spin, knit, etc.) in the crown and shire halls. The latter is used as a chapel.¹\n One of the rooms for debtors (sixty feet by twenty-seven) is a free ward, and called the Quakers’ room; because, it is said, when those people were so cruelly persecuted in the last century, vast numbers of them were confined in it.\n Petty offenders are sometimes sent hither, because the bridewells are distant. There is a large room for them near the gate; and they are kept separate from felons.\n Men and women felons have their day-rooms apart, at the upper end of the court. Women sleep in their day-room: but the court being common, the men associate with them. Men have for their night-rooms two vaulted cells. One of them, the low dungeon, is ten steps underground,² twenty-one feet by nine, extremely close, dark, and unwholesome; very hot even in winter. Their other cell, the high dungeon (twenty feet two inches by eleven feet two), is close and offensive, though not underground; and has an iron-latticed door.\n In one of these dungeons, there were three felons sick: the recorder, Mr. Fenton, gave immediate orders for their relief by better nourishment, etc., and they soon recovered. No infirmary: no bath. Transports had not the king’s allowance\nof spinning, at which employment she could not get more than fourpence, but now by practice and extremely close application (when health permits) can earn tenpence a week. In March last her husband sent her twenty shillings, and in October 1788 (twenty-seven weeks after) the same sum. The justices last quarter sessions commiserating her hardships, have allowed her the county bounty; the first shilling of which, this modest poor woman received, 11 October, 1788.”\n\n1 Over the judge’s bench in the shirehall is this text: “Let judgment run down as waters, and righteousness as a mighty stream.”\n\n2 The gaoler’s wine cellar is down twenty steps, and has evidently been used for the confinement of prisoners. The different purpose to which it is now applied is the only instance I know of the benefit of taps in gaols.",
+          "after": "LANCASHIRE\n\nCOUNTY GAOL, LANCASTER CASTLE\n\nThe castle yard is spacious, and is supplied with water. Part of it is an enclosed bowling-green. Master’s-side debtors have many apartments. One of them which they call the oven, is said to have been used as such in the time of John of Gaunt, Duke of Lancaster: the diameter, twenty-four feet; the height, that of an ordinary room. Debtors are allowed to walk and work (spin, knit, etc.) in the crown and shire halls. The latter is used as a chapel.¹\n One of the rooms for debtors (sixty feet by twenty-seven) is a free ward, and called the Quakers’ room; because, it is said, when those people were so cruelly persecuted in the last century, vast numbers of them were confined in it.\n Petty offenders are sometimes sent hither, because the bridewells are distant. There is a large room for them near the gate; and they are kept separate from felons.\n Men and women felons have their day-rooms apart, at the upper end of the court. Women sleep in their day-room: but the court being common, the men associate with them. Men have for their night-rooms two vaulted cells. One of them, the low dungeon, is ten steps underground,² twenty-one feet by nine, extremely close, dark, and unwholesome; very hot even in winter. Their other cell, the high dungeon (twenty feet two inches by eleven feet two), is close and offensive, though not underground; and has an iron-latticed door.\n In one of these dungeons, there were three felons sick: the recorder, Mr. Fenton, gave immediate orders for their relief by better nourishment, etc., and they soon recovered. No infirmary: no bath. Transports had not the king’s allowance\n\nof spinning, at which employment she could not get more than fourpence, but now by practice and extremely close application (when health permits) can earn tenpence a week. In March last her husband sent her twenty shillings, and in October 1788 (twenty-seven weeks after) the same sum. The justices last quarter sessions commiserating her hardships, have allowed her the county bounty; the first shilling of which, this modest poor woman received, 11 October, 1788.”\n1 Over the judge’s bench in the shirehall is this text: “Let judgment run down as waters, and righteousness as a mighty stream.”\n\n2 The gaoler’s wine cellar is down twenty steps, and has evidently been used for the confinement of prisoners. The different purpose to which it is now applied is the only instance I know of the benefit of taps in gaols.",
+          "time": "2026-11-25T22:09:01+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "CUMBERLAND",
           "s1": "Four of these are twenty-three feet by eighteen an They have windows now opening into the court,as w street.Where there are so many rooms,not to sep men'andwomen is certainly inexcusable.",
@@ -17395,6 +17626,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T11:51:53+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:09:48+00:00"
           }
         ],
         "after": {
@@ -17427,7 +17662,7 @@
         "s6": "",
         "s7": "",
         "s8": "LANCASHIRE",
-        "s9": "properly underground, being on the declivity of a hill. Women have three rooms on the ground-floor, and three chambers: here is a dungeon, down nine steps, fourteen feet by thirteen; an inconvenient bath, no water in it. The iron-grate door into each court has a lock and fastenings of a contrivance singularly curious. No allowance. Keeper’s salary was raised from £25 to £60, in lieu of fees, and is now raised to £80 in lieu of the tap.\n The Act for preserving the health of prisoners, and the clauses against spirituous liquors, hung up. The keeper is a chandler, and employs some of the prisoners in spinning candlewick at three-halfpence a pound. In the front of the prison is a stone with an aperture into a box, having this inscription: “Sick, and in prison, and ye visited me not.”—Matt. xxv, 43.\n\n“By the spirited exertions of Mr. Bayley, and other magistrates, a new prison is building on a large scale, from Mr. Blackburn’s plan, in which there will be single cells, and separate apartments for faulty apprentices, etc. This prison will reflect much credit on the good sense and liberality of the hundred of Salford, in this county, which alone defrays all the costs of the building. 1787, 27 Dec., prisoners 53.”\n[From An Account of Lazarettos, p. 206.]\n\nLIVERPOOL BOROUGH GAOL\n\n Seven close dungeons in a passage eleven feet wide, ten steps underground; each six and a half feet by five feet nine inches, and six feet high. Apertures in the doors eleven inches by six. Three prisoners are commonly locked up in each of them at night. There is another dungeon, larger, but not secure. Only one day-room for criminals of both sexes. No infirmary. The keeper told me in November 1775, that after I was there last year and said his prisoners were in danger of the gaol-fever, twenty-eight of them had been ill of it at one time. What led me to think so was, the offensiveness of the dungeons, and the number of prisoners. The prison is surrounded with other buildings, and cannot be made healthy and convenient. Allowance in common on Sunday, bread 4s., beef and broth about 6s. Firing from October to May. Gaoler, Rosendale Allen, sergeant at mace, paid the widow of the late gaoler, £20 a year; and put in a deputy who paid him £65 a year.",
+        "s9": "properly underground, being on the declivity of a hill. Women have three rooms on the ground-floor, and three chambers: here is a dungeon, down nine steps, fourteen feet by thirteen; an inconvenient bath, no water in it. The iron-grate door into each court has a lock and fastenings of a contrivance singularly curious. No allowance. Keeper’s salary was raised from £25 to £60, in lieu of fees, and is now raised to £80 in lieu of the tap.\n The Act for preserving the health of prisoners, and the clauses against spirituous liquors, hung up. The keeper is a chandler, and employs some of the prisoners in spinning candlewick at three-halfpence a pound. In the front of the prison is a stone with an aperture into a box, having this inscription: “Sick, and in prison, and ye visited me not.”—Matt. xxv, 43.\n “By the spirited exertions of Mr. Bayley, and other magistrates, a new prison is building on a large scale, from Mr. Blackburn’s plan, in which there will be single cells, and separate apartments for faulty apprentices, etc. This prison will reflect much credit on the good sense and liberality of the hundred of Salford, in this county, which alone defrays all the costs of the building. 1787, 27 Dec., prisoners 53.”\n[From An Account of Lazarettos, p. 206.]\n\nLIVERPOOL BOROUGH GAOL\n\n Seven close dungeons in a passage eleven feet wide, ten steps underground; each six and a half feet by five feet nine inches, and six feet high. Apertures in the doors eleven inches by six. Three prisoners are commonly locked up in each of them at night. There is another dungeon, larger, but not secure. Only one day-room for criminals of both sexes. No infirmary. The keeper told me in November 1775, that after I was there last year and said his prisoners were in danger of the gaol-fever, twenty-eight of them had been ill of it at one time. What led me to think so was, the offensiveness of the dungeons, and the number of prisoners. The prison is surrounded with other buildings, and cannot be made healthy and convenient. Allowance in common on Sunday, bread 4s., beef and broth about 6s. Firing from October to May. Gaoler, Rosendale Allen, sergeant at mace, paid the widow of the late gaoler, £20 a year; and put in a deputy who paid him £65 a year.",
         "s10": "",
         "s11": "",
         "s12": "",
@@ -17517,10 +17752,17 @@
           "after": "",
           "time": "2026-11-20T11:53:14+00:00",
           "kind": "edit"
+        },
+        {
+          "id": "s9",
+          "before": "properly underground, being on the declivity of a hill. Women have three rooms on the ground-floor, and three chambers: here is a dungeon, down nine steps, fourteen feet by thirteen; an inconvenient bath, no water in it. The iron-grate door into each court has a lock and fastenings of a contrivance singularly curious. No allowance. Keeper’s salary was raised from £25 to £60, in lieu of fees, and is now raised to £80 in lieu of the tap.\n The Act for preserving the health of prisoners, and the clauses against spirituous liquors, hung up. The keeper is a chandler, and employs some of the prisoners in spinning candlewick at three-halfpence a pound. In the front of the prison is a stone with an aperture into a box, having this inscription: “Sick, and in prison, and ye visited me not.”—Matt. xxv, 43.\n\n“By the spirited exertions of Mr. Bayley, and other magistrates, a new prison is building on a large scale, from Mr. Blackburn’s plan, in which there will be single cells, and separate apartments for faulty apprentices, etc. This prison will reflect much credit on the good sense and liberality of the hundred of Salford, in this county, which alone defrays all the costs of the building. 1787, 27 Dec., prisoners 53.”\n[From An Account of Lazarettos, p. 206.]\n\nLIVERPOOL BOROUGH GAOL\n\n Seven close dungeons in a passage eleven feet wide, ten steps underground; each six and a half feet by five feet nine inches, and six feet high. Apertures in the doors eleven inches by six. Three prisoners are commonly locked up in each of them at night. There is another dungeon, larger, but not secure. Only one day-room for criminals of both sexes. No infirmary. The keeper told me in November 1775, that after I was there last year and said his prisoners were in danger of the gaol-fever, twenty-eight of them had been ill of it at one time. What led me to think so was, the offensiveness of the dungeons, and the number of prisoners. The prison is surrounded with other buildings, and cannot be made healthy and convenient. Allowance in common on Sunday, bread 4s., beef and broth about 6s. Firing from October to May. Gaoler, Rosendale Allen, sergeant at mace, paid the widow of the late gaoler, £20 a year; and put in a deputy who paid him £65 a year.",
+          "after": "properly underground, being on the declivity of a hill. Women have three rooms on the ground-floor, and three chambers: here is a dungeon, down nine steps, fourteen feet by thirteen; an inconvenient bath, no water in it. The iron-grate door into each court has a lock and fastenings of a contrivance singularly curious. No allowance. Keeper’s salary was raised from £25 to £60, in lieu of fees, and is now raised to £80 in lieu of the tap.\n The Act for preserving the health of prisoners, and the clauses against spirituous liquors, hung up. The keeper is a chandler, and employs some of the prisoners in spinning candlewick at three-halfpence a pound. In the front of the prison is a stone with an aperture into a box, having this inscription: “Sick, and in prison, and ye visited me not.”—Matt. xxv, 43.\n “By the spirited exertions of Mr. Bayley, and other magistrates, a new prison is building on a large scale, from Mr. Blackburn’s plan, in which there will be single cells, and separate apartments for faulty apprentices, etc. This prison will reflect much credit on the good sense and liberality of the hundred of Salford, in this county, which alone defrays all the costs of the building. 1787, 27 Dec., prisoners 53.”\n[From An Account of Lazarettos, p. 206.]\n\nLIVERPOOL BOROUGH GAOL\n\n Seven close dungeons in a passage eleven feet wide, ten steps underground; each six and a half feet by five feet nine inches, and six feet high. Apertures in the doors eleven inches by six. Three prisoners are commonly locked up in each of them at night. There is another dungeon, larger, but not secure. Only one day-room for criminals of both sexes. No infirmary. The keeper told me in November 1775, that after I was there last year and said his prisoners were in danger of the gaol-fever, twenty-eight of them had been ill of it at one time. What led me to think so was, the offensiveness of the dungeons, and the number of prisoners. The prison is surrounded with other buildings, and cannot be made healthy and convenient. Allowance in common on Sunday, bread 4s., beef and broth about 6s. Firing from October to May. Gaoler, Rosendale Allen, sergeant at mace, paid the widow of the late gaoler, £20 a year; and put in a deputy who paid him £65 a year.",
+          "time": "2026-11-25T22:34:07+00:00",
+          "kind": "edit"
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "LANCASHIRE",
           "s1": "of 2s. 6d.a week.When prisoners are convicte or Manchester,and from thence brought hither,t a shilling a mile conduct-money for each.",
@@ -17546,6 +17788,10 @@
           {
             "action": "finish",
             "time": "2026-11-20T11:54:08+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-25T22:34:10+00:00"
           }
         ],
         "after": {
@@ -19821,7 +20067,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "TABLE I",
@@ -19838,6 +20084,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:38:42+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:28:20+00:00"
           }
         ],
         "after": {
@@ -19863,7 +20113,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "Place\t1779 Debtors Men\tWom.\tFelons etc.\tPetty\t1782 Debtors Men\tWom.\tFelons etc.\tPetty\nExeter\t0\t0\t33\t0\t0\t0\t25\t0\nSheriff's Ward\t35\t1\t0\t0\t21\t2\t0\t0\nBridewell\t0\t0\t0\t27\t0\t0\t0\t43\nCity\t2\t0\t2\t0\t3\t0\t1\t0\nFlint\t1\t0\t3\t0\t9\t0\t3\t0\nFolkingham\t0\t0\t0\t2\t0\t0\t0\t2\nGainsborough\t0\t0\t0\t5\t0\t0\t0\t4\nGloucester\t15\t1\t24\t0\t33\t5\t38\t0\nCity\t1\t0\t1\t0\t\t\t\t\nGosport\t0\t0\t0\t9\t0\t0\t0\t3\nGuildford\t0\t0\t0\t3\t0\t0\t0\t3\nHalifax\t5\t0\t0\t0\t7\t0\t0\t0\nHalstead\t0\t0\t0\t5\t0\t0\t0\t0\nHaverfordwest\t1\t0\t2\t0\t6\t0\t0\t0\nTown\t0\t1\t0\t0\t1\t0\t0\t0\nHenley\t\t\t\t\t0\t0\t0\t4\nHereford\t18\t1\t9\t0\t23\t0\t6\t0\nBridewell\t\t\t\t\t0\t0\t0\t4\nCity\t4\t0\t0\t0\t0\t0\t0\t0\nHertford\t1\t0\t17\t0\t10\t0\t9\t0\nBridewell\t0\t0\t0\t1\t1\t0\t0\t3\nHitchin\t0\t0\t0\t0\t0\t0\t0\t3\nHorsham\t12\t0\t6\t0\t16\t0\t7\t0\nHull\t8\t0\t1\t0\t7\t0\t4\t0\nBridewell\t0\t0\t0\t11\t2\t0\t0\t4\nHuntingdon\t10\t1\t14\t0\t7\t0\t3\t3\nIpswich\t22\t2\t23\t0\t26\t1\t10\t0\nBridewell\t0\t0\t0\t0\t0\t0\t0\t2\nIvelchester\t32\t1\t15\t0\t35\t3\t14\t0\nKendal Bridewell\t0\t0\t0\t0\t0\t0\t0\t1\nKettering\t0\t0\t0\t2\t0\t0\t0\t0\nKingston\t3\t0\t0\t0\t3\t1\t0\t0\nBridewell\t0\t0\t0\t6\t0\t0\t0\t17\nKnaresborough\t0\t0\t0\t0\t1\t0\t0\t0\nLancaster\t67\t5\t11\t0\t55\t2\t17\t0\nLaunceston\t0\t0\t4\t0\t0\t0\t0\t0\nLavenham\t0\t0\t0\t3\t0\t0\t0\t1\nLeeds\t0\t0\t0\t0\t0\t0\t0\t1\nLeicester\t22\t1\t10\t0\t19\t1\t4\t0\nBridewell\t0\t0\t0\t8\t0\t0\t0\t2\nTown\t3\t0\t2\t0\t2\t0\t3\t0\nLewes\t0\t0\t0\t8\t0\t0\t1\t6\nLichfield\t3\t0\t1\t0\t2\t0\t0\t2\nLincoln\t22\t0\t14\t0\t28\t2\t3\t0\nCity\t1\t0\t0\t0\t1\t0\t1\t0\nLiverpool\t22\t3\t0\t0\t16\t3\t14\t0\nBridewell\t0\t0\t0\t8\t0\t0\t0\t12\nLondon Bridewell\t0\t0\t0\t13\t0\t0\t0\t32\nBorough Compter\t13\t3\t2\t0\t14\t1\t0\t3\nClerkenwell\t0\t0\t45\t0\t77\t2\t4\t5\nBridewell\t0\t0\t0\t171\t0\t0\t0\t155\nFleet\t177\t7\t0\t0\t183\t7\t0\t0\nKing's Bench\t473\t25\t0\t0\t494\t21\t0\t0\nTotal\t973\t52\t239\t262\t1102\t51\t167\t315",
@@ -19879,6 +20129,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:38:42+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:28:39+00:00"
           }
         ],
         "after": {
@@ -19906,7 +20160,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "Place\t1779 Debtors Men\tWom.\tFelons etc.\tPetty\t1782 Debtors Men\tWom.\tFelons etc.\tPetty\nReading\t8\t1\t9\t0\t18\t1\t11\t0\nBridewell\t0\t0\t0\t7\t0\t0\t0\t13\nRichmond\t6\t0\t0\t1\t12\t1\t0\t2\nRipon Liberty\t3\t0\t0\t0\t0\t0\t0\t0\nTown\t1\t0\t0\t1\t0\t0\t0\t0\nRochester\t2\t0\t0\t0\t0\t0\t0\t0\nRomney\t\t\t\t\t0\t0\t1\t0\nRuthin\t2\t0\t2\t0\t6\t2\t7\t0\nSt. Alban's Borough Gaol\t0\t0\t0\t0\t1\t0\t1\t0\nLiberty\t0\t0\t1\t0\t0\t0\t0\t0\nBridewell\t0\t0\t0\t3\t0\t0\t0\t2\nSt. George's Fields Bridewell\t0\t0\t0\t44\t0\t0\t1\t16\nSalisbury\t16\t1\t15\t0\t18\t2\t13\t3\nCity\t1\t0\t1\t0\t1\t0\t0\t0\nSheffield\t8\t0\t0\t0\t3\t0\t0\t0\nShepton-Mallet\t0\t0\t0\t19\t0\t0\t0\t12\nSherborne\t0\t0\t0\t2\t0\t0\t0\t13\nShrewsbury\t19\t4\t10\t0\t17\t2\t19\t0\nBridewell\t0\t0\t0\t8\t0\t0\t0\t16\nTown\t1\t0\t0\t8\t0\t0\t0\t12\nSouthampton Sheriff's Ward\t3\t0\t0\t0\t2\t0\t0\t0\nTown\t0\t0\t1\t0\t0\t0\t0\t0\nBridewell\t0\t0\t0\t1\t0\t0\t0\t1\nSouthwark\t20\t3\t14\t0\t21\t2\t42\t0\nSouthwell\t0\t0\t0\t17\t0\t0\t0\t9\nSpalding\t0\t0\t0\t2\t1\t0\t0\t3\nStafford\t40\t0\t14\t0\t37\t1\t20\t0\nBridewell\t0\t0\t0\t9\t0\t0\t1\t5\nStamford\t\t\t\t\t0\t0\t2\t0\nSwaffham\t0\t0\t0\t10\t0\t0\t0\t4\nTaunton\t0\t0\t0\t10\t0\t0\t0\t9\nTown\t\t\t\t\t0\t0\t0\t2\nThame\t0\t0\t0\t0\t0\t0\t0\t1\nThetford\t0\t0\t1\t0\t0\t0\t0\t0\nThirsk\t0\t0\t0\t2\t0\t0\t0\t9\nTiverton\t\t\t\t\t0\t0\t0\t5\nUsk\t0\t0\t0\t7\t0\t0\t0\t2\nWakefield\t0\t0\t0\t20\t0\t0\t0\t26\nWalsingham\t0\t0\t0\t2\t\t\t\t\nWarwick\t21\t1\t28\t0\t31\t1\t11\t0\nBridewell\t0\t0\t0\t12\t0\t0\t0\t10\nWinchcomb\t0\t0\t0\t0\t0\t0\t0\t1\nWinchester\t12\t0\t26\t0\t32\t1\t28\t0\nBridewell\t0\t0\t0\t11\t0\t0\t0\t23\nTown\t\t\t\t\t1\t0\t0\t0\nWindsor Castle\t1\t0\t0\t0\t0\t0\t0\t0\nTown\t0\t0\t1\t0\t0\t0\t0\t0\nWisbech\t1\t1\t0\t0\t0\t1\t0\t0\nWitney\t0\t0\t0\t7\t0\t0\t0\t2\nWolverhampton\t0\t0\t0\t2\t0\t0\t1\t2\nTotal\t165\t11\t123\t205\t201\t14\t158\t203",
@@ -19922,6 +20176,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:42:57+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:29:43+00:00"
           }
         ],
         "after": {
@@ -19941,7 +20199,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "Place\tDebtors Men\tWom.\tFelons etc.\tPetty Offenders\nBrought forward\t771\t35\t79\t225\nMarshalsea\t65\t6\t0\t0\nNewgate\t101\t12\t224\t0\nNew Ludgate\t14\t1\t0\t0\nPoultry Compter\t30\t0\t19\t0\nSavoy\t0\t0\t0\t56\nTothill-Fields Bridewell\t4\t2\t0\t86\nWood-Street Compter\t34\t0\t36\t0\nIn the hulks\t0\t0\t194\t0\nTotal\t1019\t56\t552\t367\n\nTABLE II\n\nAn account of the number of prisoners in the gaols and prisons of Ireland at the times they were visited in 1787 and 1788.\n\nIn this table I have omitted mentioning those prisons in which, at the times of my visiting in those two years, there were no persons confined.\n\nN.B. Where ciphers are opposite a name, it signifies that the prison was not visited that year.\n\nPlace\t1787 Debts.\t1787 Crim.\t1788 Debts.\t1788 Crim.\nArmagh\t2\t18\t0\t0\nCarlow\t0\t0\t4\t5\nCarrickfergus\t5\t21\t0\t0\nTown\t0\t1\t0\t0\nCarrick on Shannon\t0\t0\t2\t4\nCastlebar\t0\t0\t4\t6\nCavan\t1\t36\t0\t0\nClonmell\t10\t51\t19\t62\nCork\t31\t64\t23\t73\nCity\t67\t45\t76\t49\nBridewell\t2\t7\t4\t5\nDownpatrick\t9\t26\t0\t0\nDublin Bridewell\t0\t6\t0\t12\nCity Marshalsea\t92\t0\t66\t0\nFour C. Marshalsea\t150\t0\t180\t0\nNewgate\t1\t190\t0\t220\nPolice Prison\t0\t32\t0\t12\nThos. Court & Donor\t2\t0\t0\t0\nDundalk\t5\t8\t0\t0\nEnnis\t0\t0\t6\t19\nEnniskillen\t3\t15\t0\t0\nGalway\t4\t14\t0\t0\nCity\t7\t12\t0\t0\nKilkenny\t2\t13\t0\t0\nCity\t3\t7\t0\t0\nKilmainham\t7\t27\t8\t47\nLifford\t12\t20\t0\t0\nLimerick\t6\t19\t0\t0\nCity\t12\t26\t7\t10\nLondonderry\t12\t23\t0\t0\nLongford\t8\t8\t12\t20\nLoughrea Bridewell\t0\t0\t0\t3\nMaryborough\t2\t11\t1\t7\nMonaghan\t13\t33\t0\t0\nMullingar\t2\t24\t1\t19\nNaas\t3\t19\t0\t0\nOmagh\t16\t19\t0\t0\nPhilipstown\t0\t0\t3\t3\nRoscommon\t1\t33\t3\t13\nSligo\t0\t0\t2\t19\nTralee\t0\t0\t5\t35\nTrim\t0\t0\t5\t25\nWaterford\t2\t6\t2\t4\nCity\t3\t7\t4\t7\nWexford\t0\t0\t7\t12\nWicklow\t0\t0\t1\t9\n\nI have visited all the county gaols, and almost all the other prisons; yet, as there are some few of the town prisons which I did",
@@ -19957,6 +20215,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:42:58+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:30:03+00:00"
           }
         ],
         "after": {
@@ -19984,7 +20246,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "Place\tDebtors\tFelons etc.\tPetty Offenders\nGloucester\t24\t57\t0\nBridewell\t0\t0\t5\nCity\t5\t6\t0\nGosport\t0\t0\t2\nGuildford\t0\t0\t8\nHalifax\t4\t0\t0\nHaverfordwest\t3\t4\t0\nHereford\t6\t25\t0\nBridewell\t0\t0\t5\nCity\t2\t0\t1\nHertford\t8\t3\t0\nBridewell\t0\t0\t3\nHorsham\t16\t15\t0\nHull\t12\t4\t0\nBridewell\t1\t0\t3\nHuntingdon\t4\t9\t0\nBridewell\t0\t0\t2\nIpswich\t15\t18\t0\nBridewell\t0\t0\t9\nIvelchester\t57\t17\t0\nKendal Bridewell\t0\t0\t6\nKingston\t4\t0\t0\nBridewell\t0\t0\t24\nLancaster\t53\t65\t0\nLaunceston\t0\t3\t0\nLeeds\t0\t0\t1\nLeicester\t15\t14\t0\nBridewell\t0\t0\t9\nTown\t1\t1\t0\nLincoln\t20\t29\t0\nCity\t0\t5\t0\nBridewell\t0\t0\t3\nLiverpool\t18\t22\t0\nBridewell\t0\t0\t15\nLondon Bridewell\t0\t0\t29\nBorough Compter\t11\t0\t0\nClerkenwell\t0\t167\t0\nBridewell\t3\t0\t234\nFleet\t212\t0\t0\nKing's Bench\t444\t0\t0\nMarshalsea\t37\t0\t0\nNewgate\t114\t499\t0\nNew Ludgate\t24\t0\t0\nPoultry Compter\t35\t19\t0\nSavoy\t0\t0\t45\nTothill-fields Bridewell\t3\t0\t135\nTower Hamlets\t0\t0\t1\nWestminster Prison\t0\t0\t94\nWood Street Compter\t44\t48\t0\nTotal\t1195\t1030\t634\nLostwithiel\t5\t0\t0\nLudlow\t6\t0\t1\nMacclesfield\t6\t0\t0\nMaidstone\t31\t80\t0\nBridewell\t0\t0\t25\nManchester\t0\t0\t53\nMarlborough\t0\t0\t5\nMiddlewich\t0\t0\t24\nMonmouth\t6\t10\t0\nTown\t0\t2\t0\nMontgomery\t9\t12\t0\nBridewell\t0\t0\t0\nMorpeth\t15\t12\t0\nBridewell\t0\t0\t2\nNantwich\t0\t0\t2\nNewcastle\t14\t10\t0\nBridewell\t0\t0\t6\nNewport, Essex\t0\t0\t13\nNorthampton\t9\t20\t0\nTown\t0\t1\t0\nNorwich\t20\t20\t0\nCity\t16\t10\t0\nBridewell\t0\t0\t12\nNottingham\t12\t19\t0\nBridewell\t0\t0\t3\nTown\t5\t0\t1\nOakham\t0\t0\t1\nOdiam\t0\t0\t2\nOundle\t0\t0\t1\nOxford\t12\t24\t0\nCity Bridewell\t0\t0\t7\nPeterborough\t0\t1\t0\nBridewell\t0\t0\t1\nPetworth\t0\t0\t5\nPlymouth\t0\t0\t3\nPortsmouth\t3\t8\t0\nPresteign\t5\t2\t0\nPreston\t1\t0\t37\nReading\t10\t18\t0\nBridewell\t0\t0\t17\nRuthin\t12\t9\t0\nBridewell\t0\t0\t2\nSt. Alban's Borough gaol\t0\t1\t0\nLiberty\t0\t6\t0\nSt. George's Fields Bridewell\t0\t0\t34\nSalisbury\t13\t17\t0\nSheffield\t16\t0\t0\nTown\t0\t0\t1\nShepton-Mallet\t0\t0\t35\nSherborn\t0\t0\t9\nTotal\t220\t282\t302",
@@ -20000,6 +20262,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T10:42:58+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:30:16+00:00"
           }
         ],
         "after": {
@@ -20029,7 +20295,7 @@
         }
       ],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "TABLEIV",
@@ -20047,6 +20313,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:24:25+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:30:44+00:00"
           }
         ],
         "after": {
@@ -20070,7 +20340,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "TABLE V",
@@ -20088,6 +20358,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:24:25+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:32:02+00:00"
           }
         ],
         "after": {
@@ -20109,7 +20383,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "TABLE VII — continued\n\nYear\tCondemned\tExecuted\tPardoned, etc.\n1756 (peace and war)\t30\t13\t17\n1757 (war)\t37\t26\t11\n1758\t32\t20\t12\n1759\t15\t6\t9\n1760\t14\t10\t4\n1761\t22\t17\t5\n1762\t25\t15\t10\n1763 (peace and war)\t61\t32\t29\n1756–1763 total\t236\t139\t97\n1764 (peace)\t52\t31\t21\n1765\t41\t26\t15\n1766\t39\t20\t19\n1767\t49\t22\t27\n1768\t54\t27\t27\n1769\t71\t24\t47\n1770\t91\t49\t42\n1771\t60\t34\t26\n1764–1771 total\t457\t233\t224\nTOTAL (1749–1771)\t1121\t678\t443\n\nTHE RESPECTIVE OFFENCES\n\n\tMurder\tHouse-breaking\tHighway\tHorse-stealing\tForgery\tCoining\tReturning from Transportation\tDefrauding Creditors\tShop-lifting, Riot, and 12 other Crimes\tTotal\nSentenced to Death\t81\t208\t362\t90\t95\t11\t31\t3\t240\t1121\nExecuted\t72\t118\t251\t22\t71\t10\t22\t3\t109\t678\nPardoned, transported, or died in gaol\t9\t90\t111\t68\t24\t1\t9\t0\t131\t443\n\nOf the hundred and twenty sessions in the fifteen years of peace (eight in a year) only one was maiden, in 1749. Of the sixty-four sessions in the eight years of war, nine were maiden.\n\nSir Stephen intending a list only of those who were condemned to die, has not in his table a column for transport convicts. But at the bottom of the sheet he notes that there were\nTransported for seven or fourteen years\t5199\nTo which number he adds\nTransported by the king’s mercy (after receiving sentence of death)\t401\nTotal transports\t5600\nThe second number of transports 401 is, doubtless, part of the number 443, the last of the three totals above.",
@@ -20125,6 +20399,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:24:26+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:32:18+00:00"
           }
         ],
         "after": {
@@ -20143,7 +20421,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "TABLES",
           "s1": "keeper of Tothill-fields bridewell,¹ should be exposed to the unhappiness of leaving a wife, or children, or both, without any comfortable provision for their support? This object appears the more desirable, as it may now be hoped that the abolition of the tap, and the allowance of salaries in lieu of the profits which were derived from the sale of liquors, will be the means of engaging people of more credit, and who will pay greater attention to their duty, to undertake the office of gaolers or keepers of prisons. Such persons I have observed to be placed in foreign prisons; and among them, some of their wives take a very active part, looking frequently in upon the prisoners of their own sex, and paying a kind attention to them.\n\n“Should the plan take place, during my life, of establishing a permanent charity, under some such title as that at Philadelphia, viz., “A Society for alleviating the Miseries of Public Prisons,” and annuities be engrafted thereupon for the above-mentioned purpose, I would most readily stand at the bottom of a page as a subscriber of £500; or if such a society shall be constituted within three years after my death, this sum shall be paid out of my estate.”\n\n[From An Account of Lazarettos, p. 259.]\n\n1 Mr. George Smith, who died in 1786, was keeper of Tothill-fields bridewell at my first visit in April 1774; and my many subsequent visits fully convinced me of his integrity and humanity. He was a striking example of a constant, unabated zeal in the discharge of the important trust reposed in him.",
@@ -20158,6 +20436,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:55:18+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:32:39+00:00"
           }
         ],
         "after": {
@@ -20179,7 +20461,7 @@
       },
       "history": [],
       "spread_review": {
-        "state": "ready",
+        "state": "accepted",
         "before": {
           "s0": "NOTES",
           "s1": "the last century,and efforts have been made reasonable prison industries （in spite of the tra but still oakum picking and mailbag stitching pe prisons to some extent have been thrown open to and association between certain grades ofconvict prisons has been instituted,butstill a large number spend fourteen consecutive hours every day alo cells,for months, sometimes for years on end.",
@@ -20198,6 +20480,10 @@
           {
             "action": "finish",
             "time": "2026-11-24T11:55:18+00:00"
+          },
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:39:55+00:00"
           }
         ],
         "after": {
@@ -20400,7 +20686,15 @@
         "s0": "Everyman, I will go with thee, and be thy guide,\nIn thy most need to go by thy side."
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:41:04+00:00"
+          }
+        ]
+      }
     },
     "162": {
       "segments": {
@@ -20408,7 +20702,15 @@
         "s1": "EVERYMAN’S LIBRARY\nEDITED BY ERNEST RHYS\n\nSCIENCE\n\nTHE STATE OF THE PRISONS\nBY JOHN HOWARD · INTRO-\nDUCTION BY KENNETH RUCK"
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:41:23+00:00"
+          }
+        ]
+      }
     },
     "163": {
       "segments": {
@@ -20418,7 +20720,15 @@
         "s3": "LONDON: J. M. DENT & SONS LTD.\nNEW YORK: E. P. DUTTON & CO. INC."
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:42:57+00:00"
+          }
+        ]
+      }
     },
     "164": {
       "segments": {
@@ -20430,7 +20740,15 @@
         "s5": "EDITOR’S NOTE\t17\nINTRODUCTION\t19\nSECTION\nI. GENERAL VIEW OF DISTRESS IN PRISONS\t1\nII. BAD CUSTOMS IN PRISONS\t11\nIII. PROPOSED IMPROVEMENTS IN THE STRUCTURE AND MANAGEMENT OF PRISONS\t19\nIV. AN ACCOUNT OF FOREIGN PRISONS\t46\nV. PRISONERS OF WAR IN ENGLAND\t142\nVI. SCOTCH AND IRISH PRISONS\t147\nVII. A PARTICULAR ACCOUNT OF ENGLISH PRISONS\t157\nLondon, Home Circuit, Norfolk Circuit, Midland Circuit, Oxford Circuit, Western Circuit, Northern Circuit, Chester Circuit, North Wales Circuit, South Wales Circuit\nQUARANTINE IN VENICE (From An Account of Lazarettos)\t244\nREMARKS ON CHARTER SCHOOLS (From An Account of Lazarettos)\t246\nHULKS ON THE THAMES\t252\nTHE HULK AT PLYMOUTH\t254\nTHE HULK AT GOSPORT\t255\nTHE HULKS NEAR PORTSMOUTH\t255\nREMARKS ON THE GAOL-FEVER\t258\nREMARKS ON PENITENTIARY HOUSES\t260\nCONCLUSION (To The State of the Prisons)\t267\nCONCLUSION (To the Account of Lazarettos)\t268\nTABLES\t276\nNOTES\t293\nINDEX\t299"
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:43:28+00:00"
+          }
+        ]
+      }
     },
     "165": {
       "segments": {
@@ -20438,7 +20756,15 @@
         "s1": ""
       },
       "history": [],
-      "spread_review": {}
+      "spread_review": {
+        "state": "accepted",
+        "events": [
+          {
+            "action": "accept",
+            "time": "2026-11-30T13:43:46+00:00"
+          }
+        ]
+      }
     }
   }
 }
