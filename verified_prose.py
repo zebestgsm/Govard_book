@@ -2037,6 +2037,7 @@ NOTE_TARGETS[147] = {'s3': {'1': 's3'}}
 
 # Footnote destinations on printed page 288 (Table V, Clerks of Assize fees).
 NOTE_TARGETS[151] = {'s2': {'1': 's2', '2': 's2'}}
+NOTE_TARGETS[153] = {'s1': {'1': 's1'}}
 
 # Printed pages 294–295, checked against the scan. The OCR of this spread ran
 # the two columns together; the text below follows the printed order.

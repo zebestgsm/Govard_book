@@ -844,6 +844,73 @@ assert.equal(elements['text-size-value'].textContent,'110%');
             self.assertNotIn('☑ OCR', reader.quality_label(number))
             self.assertIn('verified-prose-page', reader.segment_state(number)[0])
 
+    def test_tables_145_to_155_formatting_and_roundtrip(self):
+        from html.parser import HTMLParser
+
+        class TextCapture(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.key = None; self.depth = 0; self.data = {}
+            def handle_starttag(self, tag, attrs):
+                if self.key is not None:
+                    self.depth += 1
+                elif 'data-edit-id' in dict(attrs):
+                    self.key = dict(attrs)['data-edit-id']; self.data[self.key] = ''; self.depth = 0
+            def handle_data(self, value):
+                if self.key is not None:
+                    self.data[self.key] += value
+            def handle_endtag(self, tag):
+                if self.key is not None:
+                    if self.depth:
+                        self.depth -= 1
+                    else:
+                        self.key = None
+
+        self.assertIn('.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(var(--numeric-cols),minmax(0,1fr))}', reader.STYLE)
+        self.assertIn('--numeric-cols:10', translation.render_translation(translation.BASE_TRANSLATIONS[152]))
+        for number in range(145, 156):
+            html, segs = reader.segment_state(number)
+            self.assertNotIn('<pre class="ocr-table"', html)
+            cap = TextCapture(); cap.feed(html)
+            self.assertEqual(cap.data, segs)
+            parallel_html = self.request('/parallel/' + str(number))[1]
+            self.assertNotIn('<pre class="ocr-table"', parallel_html)
+
+        html147, _ = reader.segment_state(147)
+        self.assertIn('compact-summary-table has-header', html147)
+        self.assertIn('<span class="restored-table statistical-table" role="table"', html147)
+        self.assertIn('total-row', html147)
+
+        html148, _ = reader.segment_state(148)
+        self.assertNotIn('fee-table', html148)
+        self.assertIn('<span class="restored-heading">TABLE II</span>', html148)
+        self.assertIn('<span class="restored-heading">TABLE III</span>', html148)
+
+        html149, _ = reader.segment_state(149)
+        self.assertNotIn('fee-table', html149)
+        self.assertIn('and-cell', html149)
+        self.assertIn('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span><span class="restored-cell" role="cell">\t208</span>', html149)
+
+        html150, _ = reader.segment_state(150)
+        self.assertNotIn('fee-table', html150)
+        self.assertEqual(html150.count('circuit-heading'), 8)
+        self.assertIn('book-list', html150)
+
+        html151, _ = reader.segment_state(151)
+        self.assertIn('restored-table fee-table has-header', html151)
+        self.assertIn('footnote-fee-table', html151)
+        self.assertIn('footnote-citation', html151)
+        self.assertIn('restored-table statistical-table has-header', html151)
+
+        html152, _ = reader.segment_state(152)
+        self.assertIn('offences-table has-header', html152)
+        self.assertIn('transport-summary-table', html152)
+        self.assertIn('writing-mode:vertical-rl', reader.STYLE)
+
+        html153, _ = reader.segment_state(153)
+        self.assertIn('s153-source', html153)
+        self.assertIn('s153-footnote', html153)
+        self.assertIn('href="#footnote-153-s1-1"', html153)
+
     def test_scan_replacement_and_quality_decision(self):
         self.assertIn('скан повёрнут', self.request('/spread/14')[1])
         self.assertEqual(self.form('/scan-action/14', {'action':'dismiss-scan'})[0], 200)
@@ -1061,9 +1128,11 @@ assert.equal(elements['text-size-value'].textContent,'110%');
         from html.parser import HTMLParser
         class Options(HTMLParser):
             def __init__(self):
-                super().__init__(); self.active = None; self.options = {}
+                super().__init__(); self.active = None; self.options = {}; self.in_spread = False
             def handle_starttag(self, tag, attrs):
-                if tag == 'option':
+                if tag == 'select':
+                    self.in_spread = dict(attrs).get('id') == 'spread'
+                elif tag == 'option' and self.in_spread:
                     self.active = dict(attrs).get('value')
                     self.options[self.active] = ''
             def handle_data(self, data):
@@ -1072,6 +1141,8 @@ assert.equal(elements['text-size-value'].textContent,'110%');
             def handle_endtag(self, tag):
                 if tag == 'option':
                     self.active = None
+                elif tag == 'select':
+                    self.in_spread = False
         parser = Options(); parser.feed(self.request('/spread/14')[1])
         self.assertEqual(len(parser.options), 165)
         self.assertIn('скан повёрнут', parser.options['14'])
@@ -1161,6 +1232,42 @@ assert.equal(elements['text-size-value'].textContent,'110%');
             _, segments = reader.segment_state(n)
             self.assertTrue(segments, n)
             self.assertTrue(reader.has_review(n), n)
+
+    def test_paragraph_merge_and_split_controls_and_roundtrip(self):
+        import html as html_mod
+        page = self.request('/spread/1')[1]
+        self.assertIn('id="edit-merge"', page)
+        self.assertIn('id="edit-split"', page)
+        self.assertIn('⇔ Соединить абзац', page)
+        self.assertIn('⇕ Разбить абзац', page)
+        self.assertIn('function applyPara(', page)
+
+        # Splitting a paragraph inserts \n\n and renders two verified-paragraph spans.
+        s2 = reader.segment_state(1)[1]['s2']
+        marker = 'Life for the privileged'
+        at = s2.index(marker)
+        split_s2 = s2[:at].rstrip(' ') + '\n\n' + s2[at:]
+        self.assertEqual(self.save(1, [{'id': 's2', 'old': s2, 'new': split_s2}])[0], 200)
+        rendered = self.request('/spread/1')[1]
+        first_part, second_part = split_s2.split('\n\n')
+        self.assertIn('<span class="verified-paragraph">' + html_mod.escape(first_part) + '</span>', rendered)
+        self.assertIn('<span class="verified-paragraph">' + html_mod.escape(second_part) + '</span>', rendered)
+
+        # Merging two sibling <p data-edit-id> segments joins text into s2 and empties s3.
+        s3 = reader.segment_state(1)[1]['s3']
+        merged_s2 = s2.rstrip(' \u2003') + ' ' + s3.lstrip(' \u2003')
+        self.assertEqual(
+            self.save(1, [
+                {'id': 's2', 'old': split_s2, 'new': merged_s2},
+                {'id': 's3', 'old': s3, 'new': ''},
+            ])[0],
+            200,
+        )
+        state = reader.segment_state(1)[1]
+        self.assertEqual(state['s2'], merged_s2)
+        self.assertEqual(state['s3'], '')
+        rendered_after_merge = self.request('/spread/1')[1]
+        self.assertIn('<p data-edit-id="s3"></p>', rendered_after_merge)
 
 
 class SequentialProofreadTests(unittest.TestCase):
@@ -1269,6 +1376,12 @@ class SequentialProofreadTests(unittest.TestCase):
         self.assertIn('footnote-continuation', h112)
         self.assertIn('Oxford Castle prisoners', h112)
         self.assertIn('1782. 25 Dec.\t25\t31', s112['s4'])
+        # Moving the continued footnote into s2 via user edits keeps small footnote styling.
+        moved = {'spreads': {'112': {'segments': {'s0': s112['s0'].split('\n\nhabit of idleness')[0],
+                                                  's2': 'habit of idleness' + s112['s0'].split('\n\nhabit of idleness')[1].replace('\n\n', '\n\u2003')},
+                                     'history': []}}}
+        h112_moved, _ = reader.segment_state(112, moved)
+        self.assertIn('<p data-edit-id="s2"><span class="book-footnote verified-footnote footnote-continuation">habit of idleness', h112_moved)
 
     def test_spreads_113_to_115_headings_and_notes(self):
         h113, s113 = reader.segment_state(113)
@@ -1391,8 +1504,12 @@ class SequentialProofreadTests(unittest.TestCase):
         h103, _ = reader.segment_state(103)
         self.assertIn('class="shared-brace"', h103)
         h119, _ = reader.segment_state(119)
+        self.assertIn('class="restored-heading">A TABLE of FEES AND RATES', h119)
+        self.assertIn('class="fee-subheading">From Debtors, First Class', h119)
         self.assertIn('class="fee-subheading">Second Class', h119)
+        self.assertIn('class="restored-heading">ARTICLES, REGULATIONS, and ALLOWANCES', h119)
         self.assertIn('class="book-list">I. No garnish', h119)
+        self.assertIn('class="book-list">VIII. The head gaoler', h119)
         h116, _ = reader.segment_state(116)
         self.assertIn('class="book-signature">FRANCIS NORMAN.', h116)
 
@@ -1694,12 +1811,14 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(len(translation.BASE_TRANSLATIONS), len(translation.V2))
         self.assertTrue(set(translation.BASE_TRANSLATIONS) <= set(range(1, 166)))
         panel=translation.panel(1,english_verified=False)
-        self.assertIn('из 165',panel)
+        self.assertIn('всех 165 разворотов',panel)
         self.assertIn('Прежний перевод из репозитория не используется',panel)
-        self.assertIn('перевод готовится',panel)
-        # Разворот 10 ещё не переведён заново: текста быть не должно.
-        self.assertEqual(translation.current_text(10), '')
-        self.assertIn('перевод готовится', reader.reader_page(10))
+        self.assertNotIn('перевод готовится',panel)
+        self.assertEqual(set(translation.BASE_TRANSLATIONS), set(range(1, 166)))
+        self.assertTrue(translation.current_text(165).strip())
+        # Missing translations must still be reported honestly if the layer is incomplete.
+        with patch.dict(translation.BASE_TRANSLATIONS, {1: 'тест'}, clear=True):
+            self.assertIn('перевод готовится', translation.panel(165, english_verified=True))
         # Сноска в новом слое (разворот 2) на месте.
         self.assertIn('тюремной горячки в Ньюгейте', translation.BASE_TRANSLATIONS[2])
 
@@ -1744,6 +1863,1577 @@ class TranslationTests(unittest.TestCase):
             self.assertIn('id="translation"',html)
             self.assertLess(html.index('id="editable-book"'),html.index('id="translation"'))
             self.assertIn(f'/translation-history/{number}',html)
+
+
+class EpubExportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import export_epub
+        cls.export_epub = export_epub
+        cls.epub_bytes = export_epub.build_epub_bytes()
+
+    def test_ocf_structure_and_strict_xml_validity(self):
+        import io
+        import zipfile
+        import xml.etree.ElementTree as ET
+        with zipfile.ZipFile(io.BytesIO(self.epub_bytes)) as zf:
+            names = zf.namelist()
+            self.assertEqual(names[0], 'mimetype')
+            self.assertEqual(zf.getinfo('mimetype').compress_type, zipfile.ZIP_STORED)
+            self.assertEqual(zf.read('mimetype'), b'application/epub+zip')
+            self.assertIn('META-INF/container.xml', names)
+            self.assertIn('OEBPS/content.opf', names)
+            self.assertIn('OEBPS/nav.xhtml', names)
+            self.assertIn('OEBPS/toc.ncx', names)
+            xhtml_chapters = [n for n in names if n.startswith('OEBPS/') and n.endswith('.xhtml') and n != 'OEBPS/nav.xhtml']
+            self.assertEqual(len(xhtml_chapters), 20)
+            for nm in names:
+                if nm.endswith(('.xhtml', '.opf', '.ncx', '.xml')):
+                    ET.fromstring(zf.read(nm))
+
+    def test_no_broken_links_duplicate_ids_tabs_or_running_heads(self):
+        import io
+        import re
+        import zipfile
+        from collections import Counter
+        with zipfile.ZipFile(io.BytesIO(self.epub_bytes)) as zf:
+            file_ids = {}
+            file_texts = {}
+            for nm in zf.namelist():
+                if nm.startswith('OEBPS/') and nm.endswith('.xhtml'):
+                    short = nm[len('OEBPS/'):]
+                    raw = zf.read(nm).decode('utf-8')
+                    file_texts[short] = raw
+                    ids = re.findall(r'\bid="([^"]+)"', raw)
+                    dups = [k for k, v in Counter(ids).items() if v > 1]
+                    self.assertEqual(dups, [], f'Duplicate XML IDs in {short}: {dups}')
+                    file_ids[short] = set(ids)
+                    self.assertNotIn('\t', raw, f'Tab leaked into {short}')
+                    self.assertNotIn('running-head', raw, f'Running head leaked into {short}')
+                    self.assertNotIn('scan-fold-word', raw, f'Scan fold class leaked into {short}')
+            for short, raw in file_texts.items():
+                for href in re.findall(r'\bhref="([^"]+)"', raw):
+                    if href.startswith(('http://', 'https://', 'styles.css')):
+                        continue
+                    if '#' in href:
+                        target_file, frag = href.split('#', 1)
+                        target_file = target_file or short
+                        self.assertIn(target_file, file_ids, f'Missing target file {href} in {short}')
+                        self.assertIn(frag, file_ids[target_file], f'Missing anchor {href} in {short}')
+                    else:
+                        self.assertIn(href, file_ids, f'Missing target file {href} in {short}')
+
+    def test_sentences_stitched_across_pages_and_footnotes_merged(self):
+        import io
+        import re
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(self.epub_bytes)) as zf:
+            ed_intro = re.sub(r'<[^>]+>', '', zf.read('OEBPS/02-editors-introduction.xhtml').decode('utf-8'))
+            self.assertIn('succeeding to the estate of his father', ed_intro)
+            self.assertIn('work well done when he had once inspected', ed_intro)
+
+            tables_ch = zf.read('OEBPS/18-tables.xhtml').decode('utf-8')
+            self.assertIn('<table class="epub-table">', tables_ch)
+            tables_plain = re.sub(r'<[^>]+>', '', tables_ch)
+            self.assertIn('George Smith, late keeper of Tothill-fields', tables_plain)
+
+            notes_ch = zf.read('OEBPS/19-notes.xhtml').decode('utf-8')
+            self.assertIn('href="07-section-3.xhtml#page-37"', notes_ch)
+            self.assertIn('href="18-tables.xhtml#page-289"', notes_ch)
+            notes_plain = re.sub(r'<[^>]+>', '', notes_ch)
+            self.assertIn('At the same time reasonable standards', notes_plain)
+
+            venice_ch = zf.read('OEBPS/12-quarantine-venice.xhtml').decode('utf-8')
+            self.assertIn('Tunisian privateer', venice_ch)
+
+            penitentiary_ch = zf.read('OEBPS/16-penitentiary-houses.xhtml').decode('utf-8')
+            self.assertIn('Blackstone and Eden.', penitentiary_ch)
+            self.assertIn('As I have formerly published, in a table', penitentiary_ch)
+
+            conclusion_ch = re.sub(r'<[^>]+>', '', zf.read('OEBPS/17-conclusion.xhtml').decode('utf-8'))
+            self.assertIn('consider that by the proposed dietary', conclusion_ch)
+
+            sec4_ch = zf.read('OEBPS/08-section-4.xhtml').decode('utf-8')
+            self.assertIn('Pages 86–87 are absent from the current scan set.', sec4_ch)
+
+    def test_user_edits_flow_into_epub_and_http_download_works(self):
+        import io
+        import zipfile
+        custom_edits = {'spreads': {'5': {'segments': {'s2': 'CUSTOM_EPUB_EDIT_MARKER paragraph.'}}}}
+        custom_epub = self.export_epub.build_epub_bytes(edits=custom_edits, rules_all={})
+        with zipfile.ZipFile(io.BytesIO(custom_epub)) as zf:
+            ch3 = zf.read('OEBPS/03-editors-note.xhtml').decode('utf-8')
+            self.assertIn('CUSTOM_EPUB_EDIT_MARKER paragraph.', ch3)
+
+        spread_html = reader.reader_page(1)
+        self.assertIn('id="epub-download-link" href="/export/epub" target="_blank"', spread_html)
+        self.assertIn('id="epub-iframe-helper"', spread_html)
+        parallel_html = reader.parallel_page(1)
+        self.assertIn('id="epub-download-link" href="/export/epub" target="_blank"', parallel_html)
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/export/epub') as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get('Content-Type'), 'application/epub+zip')
+                    self.assertIn('John_Howard_The_State_of_the_Prisons_EN.epub', resp.headers.get('Content-Disposition', ''))
+                    payload = resp.read()
+                    self.assertTrue(payload.startswith(b'PK'))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join()
+
+
+class DocxExportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import export_docx
+        cls.export_docx = export_docx
+        cls.docx_bytes = export_docx.build_docx_bytes()
+
+    def test_ooxml_validity_a4_setup_tables_footnotes_and_bookmarks(self):
+        import io
+        import zipfile
+        import xml.etree.ElementTree as ET
+        ns = {'w': self.export_docx.W_NS}
+        with zipfile.ZipFile(io.BytesIO(self.docx_bytes)) as zf:
+            for nm in zf.namelist():
+                ET.fromstring(zf.read(nm))
+            doc = ET.fromstring(zf.read('word/document.xml'))
+            fns = ET.fromstring(zf.read('word/footnotes.xml'))
+
+        body = doc.find('w:body', ns)
+        self.assertEqual(self.export_docx._local(list(body)[-1].tag), 'sectPr')
+
+        # Verify A4 page dimensions (11906 x 16838 twips)
+        pg_sz = body.find('.//w:sectPr/w:pgSz', ns)
+        self.assertEqual(pg_sz.attrib[f'{{{self.export_docx.W_NS}}}w'], '11906')
+        self.assertEqual(pg_sz.attrib[f'{{{self.export_docx.W_NS}}}h'], '16838')
+
+        # Verify tables have matching tblGrid and cells ending in <w:p>
+        tables = doc.findall('.//w:tbl', ns)
+        self.assertGreaterEqual(len(tables), 80)
+        for tbl in tables:
+            cols = len(tbl.findall('w:tblGrid/w:gridCol', ns))
+            for tr in tbl.findall('w:tr', ns):
+                tcs = tr.findall('w:tc', ns)
+                self.assertEqual(len(tcs), cols)
+                for tc in tcs:
+                    self.assertEqual(self.export_docx._local(list(tc)[-1].tag), 'p')
+
+        # Verify native Word footnotes match inline references 1:1
+        ref_ids = [int(r.attrib[f'{{{self.export_docx.W_NS}}}id']) for r in doc.findall('.//w:footnoteReference', ns)]
+        real_fns = [f for f in fns.findall('w:footnote', ns) if int(f.attrib[f'{{{self.export_docx.W_NS}}}id']) > 0]
+        fn_ids = [int(f.attrib[f'{{{self.export_docx.W_NS}}}id']) for f in real_fns]
+        self.assertEqual(ref_ids, fn_ids)
+        self.assertGreaterEqual(len(real_fns), 220)
+
+        # Verify zero broken internal hyperlink anchors
+        bm_names = {b.attrib[f'{{{self.export_docx.W_NS}}}name'] for b in doc.findall('.//w:bookmarkStart', ns)}
+        for hl in doc.findall('.//w:hyperlink', ns):
+            anc = hl.attrib.get(f'{{{self.export_docx.W_NS}}}anchor', '')
+            if anc:
+                self.assertIn(anc, bm_names, f'Missing bookmark anchor {anc}')
+
+        full_text = ''.join(doc.itertext())
+        self.assertIn('succeeding to the estate of his father', full_text)
+        self.assertIn('George Smith, late keeper of Tothill-fields', full_text)
+        self.assertNotIn('\t', full_text)
+
+    def test_docx_user_edits_sidebar_button_and_http_download(self):
+        import io
+        import zipfile
+        import xml.etree.ElementTree as ET
+        custom_edits = {'spreads': {'5': {'segments': {'s2': 'CUSTOM_DOCX_EDIT_MARKER paragraph.'}}}}
+        custom_docx = self.export_docx.build_docx_bytes(edits=custom_edits, rules_all={})
+        with zipfile.ZipFile(io.BytesIO(custom_docx)) as zf:
+            doc_txt = ''.join(ET.fromstring(zf.read('word/document.xml')).itertext())
+            self.assertIn('CUSTOM_DOCX_EDIT_MARKER paragraph.', doc_txt)
+
+        spread_html = reader.reader_page(1)
+        self.assertIn('id="docx-download-link" href="/export/docx" target="_blank"', spread_html)
+        parallel_html = reader.parallel_page(1)
+        self.assertIn('id="docx-download-link" href="/export/docx" target="_blank"', parallel_html)
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/export/docx') as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(
+                        resp.headers.get('Content-Type'),
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    )
+                    self.assertIn('John_Howard_The_State_of_the_Prisons_EN_A4.docx', resp.headers.get('Content-Disposition', ''))
+                    payload = resp.read()
+                    self.assertTrue(payload.startswith(b'PK'))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join()
+
+
+class CanonicalRussianTranslationTests(unittest.TestCase):
+    def test_spread_14_poem_is_note_and_saved_edits_are_preserved(self):
+        import book_document
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file = Path(tmp) / 'pages.json'
+            spread_file = Path(tmp) / 'spreads.json'
+            english_file = Path(tmp) / 'english.json'
+            page_data = {'pages': {'21': {'b0': 'ПРАВКА ОСНОВНОГО ТЕКСТА',
+                                           'b3': 'ПРАВКА СТИХА СНОСКИ',
+                                           'fn-2': 'ПРАВКА ПРИМЕЧАНИЯ'},
+                                   '22': {'b2': 'ПРАВКА ПРОДОЛЖЕНИЯ СТИХА'}},
+                         'variant_choices': {'example': 'сохранённый выбор'}}
+            page_file.write_text(json.dumps(page_data, ensure_ascii=False), encoding='utf-8')
+            spread_file.write_text(json.dumps({'version': 1, 'spreads': {}}, ensure_ascii=False), encoding='utf-8')
+            english_file.write_text(json.dumps({'version': 1, 'spreads': {}}, ensure_ascii=False), encoding='utf-8')
+            before = [x.read_bytes() for x in (page_file, spread_file, english_file)]
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file), \
+                 patch.object(inline_editor, 'EDITS_FILE', english_file):
+                english, segments = reader.segment_state(14)
+                self.assertIn('href="#footnote-14-s0-2"', english)
+                self.assertIn('id="footnote-14-s0-2"', english)
+                self.assertIn('book-verse thomson-note-verse', english)
+                self.assertIn('thomson-note-continuation', english)
+                self.assertTrue(segments['s3'].startswith('prison, 20th March'))
+                saved = {'version': 1, 'spreads': {'14': {'segments': {'s1': 'ПОЛЬЗОВАТЕЛЬСКИЕ СТРОКИ'}, 'history': []}}}
+                rendered, modified = reader.segment_state(14, edits=saved)
+                self.assertEqual(modified['s1'], 'ПОЛЬЗОВАТЕЛЬСКИЕ СТРОКИ')
+                self.assertIn('aria-label="Примечание 2: стихотворение Томсона">ПОЛЬЗОВАТЕЛЬСКИЕ СТРОКИ', rendered)
+                ru = translation.BASE_TRANSLATIONS[14]
+                self.assertIn('Флит от 20 марта 1728 года', ru)
+                self.assertLess(ru.index('² Комитет этот воспет'), ru.index('Могу ли позабыть'))
+                self.assertLess(ru.index('Могу ли позабыть'), ru.index('Слава союзу патриотов'))
+                self.assertIn('попытки к бегству.¹', ru)
+                self.assertIn('«Рассуждении о преступлениях и наказаниях»²', ru)
+                self.assertIn('² Комитет этот воспет', translation.render_translation(ru))
+                for view in ('book', 'aligned'):
+                    p21 = reader.parallel_page(21, view=view)
+                    p22 = reader.parallel_page(22, view=view)
+                    self.assertIn('doc2-joined-start', p21)
+                    self.assertIn('doc2-joined-end', p21)
+                    self.assertIn('ПРАВКА ОСНОВНОГО ТЕКСТА', p21)
+                    self.assertIn('id="en-fn-2">This committee', p21)
+                    self.assertIn('id="ru-fn-2">ПРАВКА ПРИМЕЧАНИЯ', p21)
+                    self.assertLess(p21.index('id="ru-fn-2">ПРАВКА ПРИМЕЧАНИЯ'), p21.index('ПРАВКА СТИХА СНОСКИ'))
+                    self.assertLess(p22.index('doc2-note-continuation" aria-label="Продолжение'), p22.index('ПРАВКА ПРОДОЛЖЕНИЯ СТИХА'))
+                    self.assertIn('name="b3"', p21)
+                    self.assertIn('name="b2"', p22)
+                canonical = reader.reader_page(14)
+                self.assertIn('ПРАВКА ОСНОВНОГО ТЕКСТА', canonical)
+                self.assertLess(canonical.index('ПРАВКА ПРИМЕЧАНИЯ'), canonical.index('ПРАВКА СТИХА СНОСКИ'))
+                output = reader.export_russian_translation().decode('utf-8')
+                p21txt = output[output.index('СТРАНИЦА 21 ·'):output.index('СТРАНИЦА 22 ·')]
+                p22txt = output[output.index('СТРАНИЦА 22 ·'):output.index('СТРАНИЦА 23 ·')]
+                self.assertIn('Флит от 20 марта', p21txt)
+                self.assertIn('Сноска 2. ПРАВКА ПРИМЕЧАНИЯ\nПРАВКА СТИХА СНОСКИ', p21txt)
+                self.assertIn('Продолжение сноски 2 с предыдущей страницы.\nПРАВКА ПРОДОЛЖЕНИЯ СТИХА', p22txt)
+                self.assertEqual(before, [x.read_bytes() for x in (page_file, spread_file, english_file)])
+
+    def test_spread_14_and_15_note_editing_and_fee_table(self):
+        from html.parser import HTMLParser
+        import book_document
+
+        class CaptureText(HTMLParser):
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.parts = []
+            def handle_data(self, value):
+                self.parts.append(value)
+
+        # Inline render markup must not change a single character of the
+        # editable segment, including tabs and user corrections.
+        _, segments = reader.segment_state(15)
+        original = segments['s5'].replace('Petty larceny', 'CUSTOM FEE')
+        rendered = inline_editor.render_verified_block(original, 15, 's5', '')
+        parser = CaptureText()
+        parser.feed(rendered)
+        self.assertEqual(''.join(parser.parts), original)
+        group = rendered[rendered.index('fee-note-group'):]
+        self.assertLess(group.index('footnote-15-s5-2'), group.index('The Clerk of the Peace'))
+        self.assertLess(group.index('The Clerk of the Peace'), group.index('role="table"'))
+        self.assertIn('.is-editing .spread-14 .thomson-note-verse{display:block', reader.STYLE)
+        self.assertIn('.is-editing .spread-15 .verified-footnote{display:block', reader.STYLE)
+        self.assertIn('.doc2-footnotes .doc2-note-table .doc-book-table{font:inherit}', reader.STYLE)
+        # If English pagination changes, never move unrelated page-23 prose.
+        from types import SimpleNamespace
+        changed_page = SimpleNamespace(page_num=23, blocks=[SimpleNamespace(block_id='b1', tag='p', en_text='Different prose')], footnotes=[])
+        self.assertFalse(reader.misplaced_note_fragment(23, 'b1', changed_page))
+        self.assertEqual(reader.note_interrupted_join_class(23, 'b3', changed_page), '')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file, spread_file, english_file = [Path(tmp) / n for n in ('pages.json', 'spreads.json', 'english.json')]
+            page_data = {'pages': {'21': {'b3': 'МОЙ СТИХ', 'fn-2': 'МОЯ СНОСКА'},
+                                   '22': {'b2': 'МОЁ ПРОДОЛЖЕНИЕ'},
+                                   '23': {'b1': 'МОЯ ТАКСА', 'b2': 'Побор\t£\ts.\td.\nМОЯ СТРОКА\t1\t2\t3',
+                                          'fn-2': 'МОЁ ПРИМЕЧАНИЕ'}},
+                         'variant_choices': {'example': 'выбор'}}
+            spread_value = translation.BASE_TRANSLATIONS[15].replace('Разбор тюремных дел', 'МОЯ ПРАВКА')
+            spread_data = {'version': 1, 'spreads': {'15': {'text': spread_value, 'history': [{'text': 'ИСТОРИЯ'}]}}}
+            page_file.write_text(json.dumps(page_data, ensure_ascii=False), encoding='utf-8')
+            spread_file.write_text(json.dumps(spread_data, ensure_ascii=False), encoding='utf-8')
+            english_file.write_text(json.dumps({'version': 1, 'spreads': {}}, ensure_ascii=False), encoding='utf-8')
+            before = [f.read_bytes() for f in (page_file, spread_file, english_file)]
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file), \
+                 patch.object(inline_editor, 'EDITS_FILE', english_file):
+                for view in ('book', 'aligned'):
+                    p21 = reader.parallel_page(21, view=view)
+                    p22 = reader.parallel_page(22, view=view)
+                    p23 = reader.parallel_page(23, view=view)
+                    e21 = p21.split('id="edit-doc-translation"', 1)[1]
+                    e22 = p22.split('id="edit-doc-translation"', 1)[1]
+                    e23 = p23.split('id="edit-doc-translation"', 1)[1]
+                    self.assertLess(e21.index('name="b4"'), e21.index('name="fn-2"'))
+                    self.assertLess(e21.index('name="fn-2"'), e21.index('name="b3"'))
+                    self.assertLess(e22.index('name="b8"'), e22.index('Продолжение примечания 2'))
+                    self.assertLess(e22.index('Продолжение примечания 2'), e22.index('name="b2"'))
+                    self.assertLess(e23.index('name="b3"'), e23.index('name="fn-2"'))
+                    self.assertLess(e23.index('name="fn-2"'), e23.index('name="b1"'))
+                    self.assertLess(e23.index('name="b1"'), e23.index('name="b2"'))
+                    self.assertIn('doc2-note-table', p23[p23.index('id="en-fn-2"'):p23.index('id="en-fn-3"')])
+                    self.assertLess(p23.index('id="ru-fn-2">МОЁ ПРИМЕЧАНИЕ'), p23.index('МОЯ ТАКСА'))
+                    self.assertIn('МОЯ СТРОКА', p23)
+                html = reader.reader_page(15)
+                self.assertLess(html.index('МОЁ ПРИМЕЧАНИЕ'), html.index('МОЯ ТАКСА'))
+                self.assertIn('МОЯ ПРАВКА', html)
+                fixed = translation.presentation_text(spread_value, 15)
+                self.assertLess(fixed.index('по заключению под стражу'), fixed.index('² См. таблицу'))
+                self.assertLess(fixed.index('² См. таблицу'), fixed.index('Клерк мирового суда в одном из'))
+                self.assertLess(fixed.index('Побор\t'), fixed.index('³ Клерки'))
+                ru_html = translation.render_translation(spread_value, spread_number=15)
+                self.assertIn('fee-note-group', ru_html)
+                self.assertLess(ru_html.index('fee-note-group'), ru_html.index('translation-table'))
+                self.assertEqual(translation.presentation_text(fixed, 15), fixed)
+                self.assertEqual(translation.presentation_text('мой произвольный текст', 15), 'мой произвольный текст')
+                out = reader.export_russian_translation().decode('utf-8')
+                p23txt = out[out.index('СТРАНИЦА 23 ·'):out.index('СТРАНИЦА 24 ·')]
+                self.assertIn('Сноска 2. МОЁ ПРИМЕЧАНИЕ\nМОЯ ТАКСА\nПобор\t', p23txt)
+                self.assertEqual(before, [f.read_bytes() for f in (page_file, spread_file, english_file)])
+
+    def test_page_mapping_does_not_use_chapter_start_as_page_number(self):
+        self.assertEqual(reader.book_pages_for_spread(2), [2, 3, 4])
+        self.assertEqual(reader.book_pages_for_spread(7), [9, 10, 11])
+        self.assertEqual(reader.book_pages_for_spread(9), [12, 13, 14])
+        self.assertEqual(reader.book_pages_for_spread(111), [185, 186])
+
+    def test_display_and_download_use_live_page_edits_and_keep_spread_overrides(self):
+        import json
+        import book_document
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file = Path(tmp) / 'pages.json'
+            spread_file = Path(tmp) / 'spreads.json'
+            page_data = {'pages': {'2': {'b1': 'СОХРАНЁННАЯ ПРАВКА <текст>', 'b2': ''}},
+                         'variant_choices': {'example': 'свой вариант'}}
+            spread_data = {'version': 1, 'spreads': {'2': {'text': 'ОТДЕЛЬНАЯ ПРАВКА РАЗВОРОТА',
+                                                            'history': []}}}
+            page_file.write_text(json.dumps(page_data, ensure_ascii=False), encoding='utf-8')
+            spread_file.write_text(json.dumps(spread_data, ensure_ascii=False), encoding='utf-8')
+            before = page_file.read_bytes(), spread_file.read_bytes()
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file):
+                spread = reader.reader_page(2)
+                self.assertIn('Итоговый перевод с вашими правками', spread)
+                self.assertIn('СОХРАНЁННАЯ ПРАВКА &lt;текст&gt;', spread)
+                self.assertIn('ОТДЕЛЬНАЯ ПРАВКА РАЗВОРОТА', spread)
+                self.assertIn('href="/parallel/2"', spread)
+                self.assertIn('href="/export/translation.txt"', spread)
+                parallel = reader.parallel_page(2)
+                self.assertIn('СОХРАНЁННАЯ ПРАВКА &lt;текст&gt;', parallel)
+                self.assertIn('href="/spread/2#spread-translation"', parallel)
+                self.assertIn('не объединены автоматически', parallel)
+                output = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('СОХРАНЁННАЯ ПРАВКА <текст>', output)
+                self.assertIn('[Блок b2 ожидает перевода]', output)
+                self.assertIn('ОТДЕЛЬНЫЕ ПРАВКИ РАЗВОРОТОВ', output)
+                self.assertIn('ОТДЕЛЬНАЯ ПРАВКА РАЗВОРОТА', output)
+                self.assertLess(output.index('СОХРАНЁННАЯ ПРАВКА'), output.index('ОТДЕЛЬНЫЕ ПРАВКИ'))
+                self.assertEqual(before, (page_file.read_bytes(), spread_file.read_bytes()))
+                srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                t = threading.Thread(target=srv.serve_forever, daemon=True)
+                t.start()
+                try:
+                    with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                        with urllib.request.urlopen(f'http://127.0.0.1:{srv.server_port}/export/translation.txt') as response:
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(response.headers.get_content_type(), 'text/plain')
+                            self.assertEqual(response.read().decode('utf-8'), output)
+                finally:
+                    srv.shutdown()
+                    srv.server_close()
+                    t.join()
+
+
+class Reader2ParallelBookTests(unittest.TestCase):
+    def test_assembled_document_loaded_and_two_pages_rendered(self):
+        import book_document
+        corpus = book_document.get_corpus()
+        self.assertEqual(len(corpus.chapters), 20)
+        self.assertGreaterEqual(len(corpus.pages), 200)
+
+        # Page 1: Front matter; Page 4: miles table; Page 11: Howard's Intro with footnote; Page 25: 5 tables
+        html1 = reader.parallel_page(1)
+        self.assertIn('class="doc2-open-book"', html1)
+        self.assertIn('class="doc2-page doc2-page-left" lang="en"', html1)
+        self.assertIn('class="doc2-page doc2-page-right" lang="ru"', html1)
+        self.assertIn('СОСТОЯНИЕ ТЮРЕМ', html1)
+
+        html4 = reader.parallel_page(4)
+        self.assertIn('42,033', html4)
+        self.assertIn('Первое заграничное путешествие, 1775', html4)
+
+        html11 = reader.parallel_page(11, query='Провидение')
+        self.assertIn('<mark>Провидение</mark>', html11)
+        self.assertIn('id="en-fn-1"', html11)
+        self.assertIn('id="ru-fn-1"', html11)
+
+        html25_aligned = reader.parallel_page(25, view='aligned')
+        self.assertIn('class="doc2-aligned-grid"', html25_aligned)
+        self.assertIn('12,252', html25_aligned)
+
+        # First 25 pages (Chapters 1-6) must all be completely translated by LLM
+        for p in corpus.pages[:25]:
+            _, state = book_document.get_page_translation(p)
+            self.assertIn(state, ('llm', 'user'), f'Page {p.page_num} unexpected state {state}')
+
+    def test_parallel_http_routes_edits_status_and_high_pages(self):
+        import book_document
+        import urllib.parse
+        corpus = book_document.get_corpus()
+        last_page = len(corpus.pages)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'book_edits.json'
+            status_p = Path(tmp) / 'book_status.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(book_document, 'BOOK_STATUS_PATH', status_p), \
+                 patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                t = threading.Thread(target=srv.serve_forever, daemon=True)
+                t.start()
+                base_url = f'http://127.0.0.1:{srv.server_port}'
+                try:
+                    # High page number (>165) works cleanly
+                    with urllib.request.urlopen(f'{base_url}/parallel/{last_page}') as resp:
+                        self.assertEqual(resp.status, 200)
+                        body = resp.read().decode('utf-8')
+                        self.assertIn('Алфавитный указатель', body)
+
+                    # Save user override on page 2 and verify it renders, then reset to LLM base
+                    page = corpus.pages[1]
+                    merged, _ = book_document.get_page_translation(page)
+                    ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [fn.fn_id for fn in page.footnotes]
+                    payload = {eid: merged.get(eid, '') for eid in ids}
+                    payload.update({'action': 'save', 'expected': book_document.page_translation_revision(page),
+                                    'b0': 'Пользовательский заголовок вступления',
+                                    'b1': 'Пользовательский первый абзац.'})
+                    form_data = urllib.parse.urlencode(payload).encode('utf-8')
+                    req = urllib.request.Request(f'{base_url}/parallel-translation/2', data=form_data, method='POST')
+                    req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                    with urllib.request.urlopen(req) as resp:
+                        self.assertEqual(resp.status, 200)
+                        edited_html = resp.read().decode('utf-8')
+                        self.assertIn('Пользовательский заголовок вступления', edited_html)
+                        self.assertIn('С вашими правками', edited_html)
+                        tracker = edited_html.split('<section class="tracking-card"', 1)[1].split('</section>', 1)[0]
+                        self.assertIn('<option value="2">Стр. 2', tracker)
+
+                    reset_data = urllib.parse.urlencode({'action': 'reset', 'expected': book_document.page_translation_revision(page)}).encode('utf-8')
+                    req_reset = urllib.request.Request(f'{base_url}/parallel-translation/2', data=reset_data, method='POST')
+                    req_reset.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                    with urllib.request.urlopen(req_reset) as resp:
+                        reset_html = resp.read().decode('utf-8')
+                        self.assertIn('Вступительная статья редактора', reset_html)
+                        self.assertNotIn('Пользовательский заголовок вступления', reset_html)
+                        tracker = reset_html.split('<section class="tracking-card"', 1)[1].split('</section>', 1)[0]
+                        self.assertNotIn('<option value="2">Стр. 2', tracker)
+
+                    # Status update on page 2
+                    st_data = urllib.parse.urlencode({'status': 'accepted'}).encode('utf-8')
+                    req_st = urllib.request.Request(f'{base_url}/parallel-status/2', data=st_data, method='POST')
+                    req_st.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                    with urllib.request.urlopen(req_st) as resp:
+                        st_html = resp.read().decode('utf-8')
+                        self.assertIn('принято', st_html.lower())
+                        tracker = st_html.split('<section class="tracking-card"', 1)[1].split('</section>', 1)[0]
+                        self.assertIn('<option value="2">Стр. 2', tracker)
+                        self.assertIn('Принятые страницы · 1', tracker)
+                    # Both jump forms retain the selected view and search.
+                    class NoRedirect(urllib.request.HTTPRedirectHandler):
+                        def redirect_request(self, req, fp, code, msg, headers, newurl):
+                            return None
+                    opener = urllib.request.build_opener(NoRedirect)
+                    try:
+                        opener.open(base_url + '/parallel-go?page=2&view=aligned&q=prison')
+                    except urllib.error.HTTPError as exc:
+                        self.assertEqual(exc.code, 303)
+                        self.assertEqual(exc.headers['Location'], '/parallel/2?view=aligned&q=prison')
+                    try:
+                        opener.open(base_url + '/go?spread=15&q=prison')
+                    except urllib.error.HTTPError as exc:
+                        self.assertEqual(exc.code, 303)
+                        self.assertEqual(exc.headers['Location'], '/spread/15?q=prison')
+                finally:
+                    srv.shutdown()
+                    srv.server_close()
+                    t.join()
+
+    def test_tracking_lists_follow_page_saves_choices_and_statuses(self):
+        from html.parser import HTMLParser
+        import book_document
+        class Selects(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.current = None; self.options = {}
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == 'select':
+                    self.current = attrs.get('id')
+                    self.options[self.current] = []
+                elif tag == 'option' and self.current is not None:
+                    self.options[self.current].append(attrs.get('value'))
+            def handle_endtag(self, tag):
+                if tag == 'select': self.current = None
+        def lists(html):
+            parser = Selects(); parser.feed(html); return parser.options
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p, status_p = Path(tmp) / 'edits.json', Path(tmp) / 'status.json'
+            edits_p.write_text(json.dumps({'pages': {'3': {'b1': 'правка'}, '5': {'b0': ''}, '999': {'b0': 'x'}, '8': {}},
+                                               'variant_choices': {'chosen': 'вариант'}}), encoding='utf-8')
+            status_p.write_text(json.dumps({'2': 'accepted', '3': 'accepted', '4': 'needs_work', '999': 'accepted'}), encoding='utf-8')
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(book_document, 'BOOK_STATUS_PATH', status_p):
+                corpus = book_document.get_corpus()
+                items = [{'id': 'chosen', 'page': 7}, {'id': 'missing', 'page': 9}, {'id': 'chosen', 'page': 999}]
+                def panel():
+                    return reader.page_tracking_panel(corpus, book_document.load_user_page_edits(),
+                        book_document.load_page_statuses(), book_document.load_variant_choices(), items, 'a & b', 'aligned')
+                html = panel(); selectors = lists(html)
+                self.assertEqual(selectors['doc2-edited-select'], ['', '3', '5', '7'])
+                self.assertEqual(selectors['doc2-accepted-select'], ['', '2', '3'])
+                self.assertIn('name="q" value="a &amp; b"', html)
+                self.assertIn('name="view" value="aligned"', html)
+                self.assertIn('Стр. 3 —', html)
+                self.assertIn('есть правки, принято', html)
+                book_document.set_page_status(3, 'needs_work')
+                book_document.set_page_status(5, 'accepted')
+                book_document.save_user_page_edits(3, {}, reset=True)
+                selectors = lists(panel())
+                self.assertEqual(selectors['doc2-edited-select'], ['', '5', '7'])
+                self.assertEqual(selectors['doc2-accepted-select'], ['', '2', '5'])
+                empty = reader.page_tracking_panel(corpus, {}, {}, {}, [])
+                self.assertEqual(lists(empty)['doc2-edited-select'], [''])
+                self.assertIn('Пока нет страниц', empty)
+                self.assertIn('required disabled', empty)
+
+    def test_tracking_lists_include_saved_spreads_without_calling_them_page_edits(self):
+        from html.parser import HTMLParser
+        class Selects(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.current = None; self.options = {}
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == 'select':
+                    self.current = attrs.get('id'); self.options[self.current] = []
+                elif tag == 'option' and self.current is not None:
+                    self.options[self.current].append(attrs.get('value'))
+            def handle_endtag(self, tag):
+                if tag == 'select': self.current = None
+        with tempfile.TemporaryDirectory() as tmp:
+            ef, rf, cf = Path(tmp) / 'english.json', Path(tmp) / 'russian.json', Path(tmp) / 'corrections.json'
+            ef.write_text(json.dumps({'version': 1, 'spreads': {'14': {'segments': {'s1': ''}, 'history': [], 'spread_review': {'state': 'accepted'}},
+                '15': {'segments': {}, 'history': [], 'spread_review': {'state': 'accepted'}},
+                '16': {'segments': {}, 'history': [], 'spread_review': {'state': 'needs_work'}}}}), encoding='utf-8')
+            rf.write_text(json.dumps({'version': 1, 'spreads': {'20': {'text': 'мой перевод'}, '21': {'text': ''}}}), encoding='utf-8')
+            cf.write_text(json.dumps({'17': [{'old': 'a', 'new': 'b'}]}))
+            with patch.object(inline_editor, 'EDITS_FILE', ef), patch.object(translation, 'EDITS_FILE', rf), patch.object(reader, 'CORRECTIONS_FILE', cf):
+                html = reader.spread_tracking_panel('x & y')
+                parsed = Selects(); parsed.feed(html)
+                self.assertEqual(parsed.options['spread-edited-select'], ['', '14', '17', '20'])
+                self.assertEqual(parsed.options['spread-accepted-select'], ['', '14', '15'])
+                self.assertIn('Разворот 020 — отдельный перевод', html)
+                self.assertIn('name="q" value="x &amp; y"', html)
+                self.assertIn('не объединяется с постраничными правками', html)
+
+    def test_parallel_save_conflicts_incomplete_and_unknown_blocks_are_safe(self):
+        import book_document
+        page = book_document.get_corpus().pages[21]
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'edits.json'
+            edits_p.write_text(json.dumps({'pages': {'22': {'old-block': 'НЕ ТЕРЯТЬ'}}, 'variant_choices': {}}, ensure_ascii=False))
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                thread = threading.Thread(target=srv.serve_forever, daemon=True); thread.start()
+                base = f'http://127.0.0.1:{srv.server_port}'
+                def post(data):
+                    req = urllib.request.Request(base + '/parallel-translation/22', data=urllib.parse.urlencode(data).encode(), method='POST')
+                    try:
+                        with urllib.request.urlopen(req) as response:
+                            return response.status, response.read().decode()
+                    except urllib.error.HTTPError as exc:
+                        return exc.code, exc.read().decode()
+                try:
+                    with urllib.request.urlopen(base + '/parallel/22') as response:
+                        body = response.read().decode()
+                    token = book_document.page_translation_revision(page)
+                    self.assertIn(f'name="expected" value="{token}"', body)
+                    merged, _ = book_document.get_page_translation(page)
+                    ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [fn.fn_id for fn in page.footnotes]
+                    form = {key: merged.get(key, '') for key in ids}
+                    form.update({'expected': token, 'action': 'save', 'b2': 'ПЕРВАЯ ПРАВКА'})
+                    stale = dict(form, b2='ВТОРАЯ <ПРАВКА>')
+                    self.assertEqual(post(form)[0], 200)
+                    self.assertEqual(book_document.load_user_page_edits()['22']['b2'], 'ПЕРВАЯ ПРАВКА')
+                    self.assertEqual(book_document.load_user_page_edits()['22']['old-block'], 'НЕ ТЕРЯТЬ')
+                    before = edits_p.read_bytes()
+                    status, response = post(stale)
+                    self.assertEqual(status, 409)
+                    self.assertIn('ВТОРАЯ &lt;ПРАВКА&gt;', response)
+                    self.assertEqual(edits_p.read_bytes(), before)
+                    self.assertEqual(post({'action': 'reset', 'expected': token})[0], 409)
+                    current = book_document.page_translation_revision(page)
+                    status, response = post({'action': 'save', 'expected': current, 'b2': 'НЕПОЛНАЯ'})
+                    self.assertEqual(status, 400)
+                    self.assertIn('НЕПОЛНАЯ', response)
+                    self.assertEqual(edits_p.read_bytes(), before)
+                    edits_p.write_text('{broken', encoding='utf-8')
+                    with self.assertRaises(ValueError):
+                        book_document.save_user_page_edits(22, {'b2': 'не записывать'})
+                    self.assertEqual(edits_p.read_text(), '{broken')
+                finally:
+                    srv.shutdown(); srv.server_close(); thread.join()
+
+    def test_section_3_translation_and_disputed_variants_selection(self):
+        import book_document
+        # Chapter 07 (Section III, pages 26..48) is fully translated in book_translations_ru.json
+        base = book_document.load_base_translations()
+        for p in range(26, 49):
+            self.assertIn(str(p), base)
+            self.assertTrue(base[str(p)])
+        html_p36 = reader.parallel_page(36)
+        self.assertIn('doc2-variants-panel', html_p36)
+        self.assertIn('doc2-variant-hl', html_p36)
+        self.assertIn('doc2-en-variant-hl', html_p36)
+        self.assertIn('p36-iron-dogs', html_p36)
+
+        # Spread 23 also highlights and renders disputed variants
+        spread_html = translation.panel(23, english_verified=True)
+        self.assertIn('doc2-variants-panel', spread_html)
+        self.assertIn('doc2-variant-hl', spread_html)
+        self.assertIn('p36-iron-dogs', spread_html)
+
+        # Selecting an alternative option updates both parallel page 36 and spread 23
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'book_edits.json'
+            spread_edits_p = Path(tmp) / 'spread_edits.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(translation, 'EDITS_FILE', spread_edits_p):
+                ok, _ = book_document.apply_variant_choice('p36-iron-dogs', 'в мешке на железных таганах')
+                self.assertTrue(ok)
+                updated_p36 = reader.parallel_page(36)
+                self.assertIn('в мешке на железных таганах', updated_p36)
+                self.assertIn('✓2', updated_p36)
+                updated_s23 = translation.panel(23, english_verified=True)
+                self.assertIn('в мешке на железных таганах', updated_s23)
+
+                # Custom variant via HTTP POST on /parallel-variant/36
+                with patch.object(reader.Handler, 'log_message', lambda *a, **kw: None):
+                    srv = ThreadingHTTPServer(('127.0.0.1', 0), reader.Handler)
+                    t = threading.Thread(target=srv.serve_forever, daemon=True)
+                    t.start()
+                    base_url = f'http://127.0.0.1:{srv.server_port}'
+                    try:
+                        payload = urllib.parse.urlencode({
+                            'variant_id': 'p36-iron-dogs',
+                            'action': 'custom',
+                            'custom_text': 'в мешке на чугунных печных подставках',
+                        }).encode('utf-8')
+                        req = urllib.request.Request(f'{base_url}/parallel-variant/36', data=payload, method='POST')
+                        req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+                        with urllib.request.urlopen(req) as resp:
+                            body = resp.read().decode('utf-8')
+                            self.assertEqual(resp.status, 200)
+                            self.assertIn('в мешке на чугунных печных подставках', body)
+                            self.assertIn('Выбранный вариант перевода подставлен в текст и сохранён.', body)
+                    finally:
+                        srv.shutdown()
+                        srv.server_close()
+                        t.join()
+
+    def test_section_4_foreign_prisons_part_2_and_variants(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(83, 113):
+            expected = {b.block_id for b in corpus.pages[page - 1].blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in corpus.pages[page - 1].footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(51, 68):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        # The last spread also contains the beginning of page 112.
+        self.assertIn('САН-ФЕРНАНДО', translation.BASE_TRANSLATIONS[67])
+        self.assertIn('Тюрьму обслуживают терапевт,', translation.BASE_TRANSLATIONS[67])
+        self.assertNotIn('хирург и капеллан; имеется также', translation.BASE_TRANSLATIONS[67])
+        self.assertIn('АВСТРИЙСКАЯ ФЛАНДРИЯ', translation.BASE_TRANSLATIONS[62])
+        for item in book_document.load_translation_variants():
+            if 83 <= item['page'] <= 112:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                self.assertIn(item['id'], reader.parallel_page(item['page']))
+                self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+        # Page 112 contains only the footnote heading in the page corpus;
+        # the table itself is present in spread 68 and is not invented here.
+        self.assertEqual(base['112']['fn-1'], 'ТАБЕЛЬ ПИТАНИЯ В САН-ФЕРНАНДО.')
+
+    def test_section_4_spain_and_france_continued(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(113, 131):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()))
+        for spread in range(68, 78):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip())
+        diet = translation.BASE_TRANSLATIONS[68]
+        self.assertIn('¹ ТАБЛИЦА ПИТАНИЯ В САН-ФЕРНАНДО.', diet)
+        self.assertIn('двадцать пять фунтов', diet)
+        self.assertIn('² Олья', diet)
+        self.assertIn('состоялась', translation.BASE_TRANSLATIONS[70][-100:])
+        self.assertTrue(translation.BASE_TRANSLATIONS[71].startswith('при свете факелов'))
+        self.assertIn('В комнатах\t47\nНа соломе\t209\nВ подземельях\t16\nВ лазаретах\t33\nВсего\t305', translation.BASE_TRANSLATIONS[73])
+        self.assertIn('Всего — 305', base['121']['fn-1'])
+        self.assertIn('ТЮРЬМА ДЛЯ ДОЛЖНИКОВ', base['130']['b0'].upper())
+        self.assertIn('греческих и римско-католических церквях', translation.BASE_TRANSLATIONS[77])
+        for item in book_document.load_translation_variants():
+            if 113 <= item['page'] <= 130:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                self.assertIn(item['id'], reader.parallel_page(item['page']))
+                self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                ok, _ = book_document.apply_variant_choice('p117-kings-evidence', 'свидетелем короны')
+                self.assertTrue(ok)
+                self.assertIn('свидетелем короны', reader.parallel_page(117))
+                self.assertIn('свидетелем короны', translation.panel(70, english_verified=True))
+
+    def test_section_5_and_start_section_6(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(131, 141):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(text.strip() for text in base[str(page)].values()), page)
+        for spread in range(78, 84):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('16,882\t419', translation.BASE_TRANSLATIONS[79])
+        self.assertIn('Эдинбургский Толбут\t13\t22', translation.BASE_TRANSLATIONS[81])
+        self.assertIn('РАЗДЕЛ VI', translation.BASE_TRANSLATIONS[80])
+        self.assertTrue(translation.BASE_TRANSLATIONS[81].startswith('позором'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[82].startswith('успехов в науке'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[83].startswith('ожидать страшных последствий'))
+        self.assertIn('пример полной и действенной реформы', translation.BASE_TRANSLATIONS[83])
+        for item in book_document.load_translation_variants():
+            if 131 <= item['page'] <= 140:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                self.assertIn(item['id'], reader.parallel_page(item['page']))
+                self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                ok, _ = book_document.apply_variant_choice('p133-militia', 'местное ополчение')
+                self.assertTrue(ok)
+                self.assertIn('местное ополчение', reader.parallel_page(133))
+                self.assertIn('местное ополчение', translation.panel(79, english_verified=True))
+
+    def test_irish_prisons_and_newgate_translation(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(141, 149):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(text.strip() for text in base[str(page)].values()), page)
+        for spread in range(84, 89):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('Оковы с железными перекладинами жестоки', base['141']['b9'])
+        self.assertIn('виски;²', translation.BASE_TRANSLATIONS[84])
+        self.assertIn('¹ Запрет проносить', translation.BASE_TRANSLATIONS[85])
+        self.assertTrue(translation.BASE_TRANSLATIONS[86].startswith('определённый срок'))
+        self.assertIn('¹ Следует заметить', translation.BASE_TRANSLATIONS[86])
+        self.assertIn('² Моя подробность', translation.BASE_TRANSLATIONS[86])
+        self.assertIn('НЬЮГЕЙТ¹', translation.BASE_TRANSLATIONS[87])
+        self.assertIn('1783. 22 августа\t113\t224', translation.BASE_TRANSLATIONS[87])
+        self.assertTrue(translation.BASE_TRANSLATIONS[88].startswith('этих пособий'))
+        self.assertIn('За каждый проступок\t0\t14\t10', translation.BASE_TRANSLATIONS[88])
+        self.assertIn('При поступлении каждого должника в платное отделение\t0\t3\t0', base['148']['b9'])
+        self.assertEqual(translation.BASE_TRANSLATIONS[84].count('\n\n¹ '), 2)
+        self.assertEqual(translation.BASE_TRANSLATIONS[88].count('\n\n¹ '), 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 141 <= item['page'] <= 148 or item['id'] == 'p140-bridewell':
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'особый пользовательский вариант оков'
+                ok, _ = book_document.apply_variant_choice('p141-bar-bolts', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(141))
+                self.assertIn(custom, translation.panel(85, english_verified=True))
+
+    def test_newgate_and_fleet_continued(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(149, 153):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(text.strip() for text in base[str(page)].values()), page)
+        spread89 = translation.BASE_TRANSLATIONS[89]
+        spread90 = translation.BASE_TRANSLATIONS[90]
+        self.assertIn('За каждый ордер с возможностью освобождения под залог\t3\t6\t8', spread89)
+        self.assertIn('1774. 26 апреля\t171\t71\t1782. 8 января\t62\t6', spread89)
+        self.assertIn('¹ Снесена в 1845–1846 годах.', spread89)
+        self.assertIn('² «Rules»', spread89)
+        self.assertTrue(spread89.split('\n\n¹ ')[0].endswith('и'))
+        self.assertTrue(spread90.startswith('темноватые'))
+        self.assertIn('¹ Поборы такого же рода', spread90)
+        self.assertIn('И за каждое дело сверх трёх\t0\t0\t4', spread90)
+        self.assertIn('Помимо 1s. за каждое', base['152']['b5'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 149 <= item['page'] <= 152:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'название игры по выбору читателя'
+                ok, _ = book_document.apply_variant_choice('p151-mississippi', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(151))
+                self.assertIn(custom, translation.panel(90, english_verified=True))
+
+    def test_fleet_rules_and_poultry_compter(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(153, 157):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(text.strip() for text in base[str(page)].values()), page)
+        spread91 = translation.BASE_TRANSLATIONS[91]
+        spread92 = translation.BASE_TRANSLATIONS[92]
+        self.assertIn('восемнадцати законов', spread91)
+        self.assertTrue(spread91.endswith('водостоков во'))
+        self.assertTrue(spread92.startswith('дворе. Глашатай'))
+        self.assertIn('1\t6\t8', base['155']['b0'])
+        self.assertIn('0\t0\t7½', base['155']['b1'])
+        self.assertIn('0\t0\t7½', spread92)
+        self.assertIn('ПОЛТРИ-КОМПТЕР', spread92)
+        self.assertIn('Двор маленький,', spread92)
+        self.assertIn('¹ Следовало бы пожелать', spread92)
+        self.assertIn('доктора Уильяма Смита', base['156']['fn-2'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 153 <= item['page'] <= 156:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранное читателем название должности'
+                ok, _ = book_document.apply_variant_choice('p153-tipstaff', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(153))
+                self.assertIn(custom, translation.panel(91, english_verified=True))
+
+    def test_wood_street_compter_and_bridewell(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in (157, 158):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        a, b = translation.BASE_TRANSLATIONS[93], translation.BASE_TRANSLATIONS[94]
+        self.assertTrue(a.startswith('но, поскольку он вымощен'))
+        self.assertTrue(a.split('\n\n¹ ')[0].endswith('чтобы их'))
+        self.assertTrue(b.startswith('врач, доктор Леттсом'))
+        self.assertIn('¹ В этой тюрьме', a)
+        self.assertIn('¹ Поскольку мне часто', b)
+        self.assertIn('² Словарь Джонсона.', b)
+        self.assertIn('срок заключения ограничен сорока днями', base['157']['fn-1'])
+        self.assertIn('восемь с половиной унций', base['158']['b3'])
+        self.assertTrue(b.split('\n\n¹ ')[0].endswith('должны посещать'))
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 157 <= item['page'] <= 158:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательский вариант названия сбора'
+                ok, _ = book_document.apply_variant_choice('p157-floorage', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(157))
+                self.assertIn(custom, translation.panel(93, english_verified=True))
+
+    def test_bridewell_savoy_and_kings_bench(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(159, 166):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        a, b, c = (translation.BASE_TRANSLATIONS[n] for n in (95, 96, 97))
+        self.assertTrue(a.startswith('её каждое воскресенье'))
+        self.assertTrue(a.endswith('несколько'))
+        self.assertTrue(b.startswith('более проветриваемые'))
+        self.assertTrue(b.endswith('несколько видов'))
+        self.assertTrue(c.startswith('работы для бедных'))
+        self.assertTrue(c.endswith('из моих'))
+        self.assertIn('1772\t1709\t1778\t1027', a)
+        self.assertIn('1783. 29 октября\t52', b)
+        self.assertIn('1776. 28 мая\t395 (см. замечания)', c)
+        self.assertIn('279', base['164']['b0'])
+        self.assertIn('725', base['164']['b0'])
+        self.assertTrue(translation.BASE_TRANSLATIONS[98].startswith('посещений'))
+        self.assertIn('¹ 32-й год Георга II.', translation.BASE_TRANSLATIONS[98])
+        self.assertIn('29. Заключённому', base['165']['b0'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 159 <= item['page'] <= 165:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранный читателем вариант устройства'
+                ok, _ = book_document.apply_variant_choice('p162-hemp-blocks', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(162))
+                self.assertIn(custom, translation.panel(97, english_verified=True))
+
+    def test_kings_bench_marshalsea_and_hertfordshire(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(166, 171):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        a, b, c = (translation.BASE_TRANSLATIONS[n] for n in (99, 100, 101))
+        self.assertTrue(a.startswith('в суд или к судье'))
+        self.assertTrue(a.endswith('и чтобы маршал'))
+        self.assertTrue(b.startswith('устанавливал порядок'))
+        self.assertIn('¹ Упразднена в 1849 году.', b)
+        self.assertIn('² Изначально тюрьма', b)
+        self.assertTrue(c.startswith('ХЕРТФОРДШИР'))
+        self.assertIn('¹ Мне достоверно сообщили', c)
+        self.assertIn('1776. 14 февраля\tзаключённых 2\t1782. 9 апреля\tзаключённых 1', c)
+        self.assertIn('1776. 1 марта\tзаключённых 2\t1779. 24 апреля\tзаключённых 3', c)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 166 <= item['page'] <= 170:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранный читателем вариант наказания'
+                ok, _ = book_document.apply_variant_choice('p170-gauntlet', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(170))
+                self.assertIn(custom, translation.panel(101, english_verified=True))
+
+    def test_essex_kent_sussex_and_surrey(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(171, 177):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        a, b, c = (translation.BASE_TRANSLATIONS[n] for n in (102, 103, 104))
+        self.assertTrue(a.split('\n\n¹ ')[0].endswith('у них есть'))
+        self.assertTrue(b.startswith('казарменные кровати'))
+        self.assertIn('¹ Те удобства', a)
+        self.assertIn('недостаток заботы о них', base['172']['fn-1'])
+        self.assertNotIn('недостаток заботы о них', base['173']['b0'])
+        self.assertIn('¹ Этот исправительный дом', b)
+        self.assertIn('1773. 17 декабря\t11\t7\t1779. 9 марта\t12\t6', b)
+        self.assertTrue(c.startswith('Эта тюрьма имеет два этажа'))
+        self.assertIn('подача воды из Темзы была отключена', c)
+        self.assertIn('плавучих тюрьмах', base['176']['fn-1'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 171 <= item['page'] <= 176:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранный читателем исторический термин'
+                ok, _ = book_document.apply_variant_choice('p173-hop-bagging', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(173))
+                self.assertIn(custom, translation.panel(103, english_verified=True))
+
+    def test_prisons_through_berkshire(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(177, 187):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(105, 111):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertEqual(translation.BASE_TRANSLATIONS[105].count('\n\n¹ '), 2)
+        self.assertIn('² Во время выездной сессии', translation.BASE_TRANSLATIONS[105])
+        self.assertIn('¹ Он приковывал', translation.BASE_TRANSLATIONS[107])
+        self.assertIn('² Несчастный должник', translation.BASE_TRANSLATIONS[107])
+        self.assertEqual(translation.BASE_TRANSLATIONS[109].count('\n\n¹ '), 2)
+        self.assertEqual(translation.BASE_TRANSLATIONS[110].count('\n\n¹ '), 2)
+        self.assertIn('1774. 13 декабря\tзаключённых 3\t1779. 23 сентября\tзаключённых 6', translation.BASE_TRANSLATIONS[106])
+        self.assertIn('Кузнецу за наложение и снятие оков\t0\t2\t0', translation.BASE_TRANSLATIONS[110])
+        self.assertIn('опасности помешательства или отчаяния', base['186']['fn-1'])
+        self.assertIn('двадцати мужчин и пяти женщин', base['185']['b11'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 177 <= item['page'] <= 185:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'выбранный читателем термин устройства'
+                ok, _ = book_document.apply_variant_choice('p181-thumbscrews', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(181))
+                self.assertIn(custom, translation.panel(108, english_verified=True))
+
+    def test_final_index_and_front_matter_complete_the_book(self):
+        import book_document
+        import re
+        corpus = book_document.get_corpus()
+        base = book_document.load_base_translations()
+        pattern = r'(?<![A-Za-zА-Яа-яЁё])\d+(?:[-–]\d+)?'
+        self.assertEqual(len(corpus.pages), 281)
+        for page in corpus.pages:
+            expected = {b.block_id for b in page.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in page.footnotes)
+            self.assertEqual(set(base[str(page.page_num)]), expected, page.page_num)
+            self.assertTrue(all(value.strip() for value in base[str(page.page_num)].values()), page.page_num)
+        for page in corpus.pages[274:]:
+            for block in page.blocks:
+                if block.tag == 'hr':
+                    continue
+                self.assertEqual(re.findall(pattern, block.en_text),
+                                 re.findall(pattern, base[str(page.page_num)][block.block_id]),
+                                 (page.page_num, block.block_id))
+        for n in (159, 160):
+            english = '\n'.join(v for v in reader.segment_state(n)[1].values() if v != 'INDEX')
+            self.assertEqual(re.findall(pattern, english),
+                             re.findall(pattern, translation.BASE_TRANSLATIONS[n]), n)
+            self.assertIn('translation-index', translation.panel(n, english_verified=True))
+        self.assertTrue(translation.BASE_TRANSLATIONS[159].startswith('Число жителей в Амстердаме'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[160].endswith('Зволле, 60'))
+        self.assertIn('СОДЕРЖАНИЕ', translation.BASE_TRANSLATIONS[164])
+        self.assertIn('ИЗДАТЕЛИ:', base['281']['b10'])
+        items = [x for x in book_document.load_translation_variants() if 275 <= x['page'] <= 280]
+        self.assertEqual(len(items), 10)
+        with tempfile.TemporaryDirectory() as tmp:
+            page_file, spread_file = Path(tmp) / 'pages.json', Path(tmp) / 'spreads.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', page_file), \
+                 patch.object(translation, 'EDITS_FILE', spread_file):
+                for item in items:
+                    self.assertEqual(base[str(item['page'])][item['block_id']].count(item['options'][0]), 1)
+                    self.assertEqual(translation.BASE_TRANSLATIONS[item['spread']].count(item['options'][0]), 1)
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn('spread-var-' + item['id'], translation.panel(item['spread'], english_verified=True))
+                output = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('Перевод подготовлен для всех страниц', output)
+                self.assertIn('СТРАНИЦА 281', output)
+                self.assertIn('ИЗДАТЕЛИ:', output)
+                self.assertNotIn('перевод книги ещё не завершён', output)
+                custom = 'проверенный исторический термин'
+                ok, _ = book_document.apply_variant_choice('p276-ransomers', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(276))
+                self.assertIn(custom, translation.panel(159, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
+                data = json.loads(page_file.read_text())
+                data['pages']['1'] = {'b0': ''}
+                page_file.write_text(json.dumps(data, ensure_ascii=False))
+                self.assertIn('перевод книги ещё не завершён', reader.export_russian_translation().decode('utf-8'))
+
+    def test_index_pages_and_spreads_preserve_references(self):
+        import book_document
+        import re
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        number_pattern = r'(?<![A-Za-zА-Яа-яЁё])\d+(?:[-–]\d+)?'
+        for page in range(263, 275):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            for block in source.blocks:
+                if block.tag == 'hr':
+                    continue
+                ru = base[str(page)][block.block_id]
+                self.assertTrue(ru.strip(), (page, block.block_id))
+                self.assertEqual(re.findall(number_pattern, block.en_text),
+                                 re.findall(number_pattern, ru), (page, block.block_id))
+        for n in range(156, 159):
+            english = '\n'.join(v for v in reader.segment_state(n)[1].values() if v != 'INDEX')
+            russian = translation.BASE_TRANSLATIONS[n]
+            self.assertEqual(re.findall(number_pattern, english), re.findall(number_pattern, russian), n)
+            panel = translation.panel(n, english_verified=True)
+            self.assertIn('translation-index', panel)
+            self.assertIn('\n', russian)
+        self.assertIn('.translation-index .verified-paragraph{white-space:pre-line', reader.STYLE)
+        self.assertTrue(translation.BASE_TRANSLATIONS[156].endswith('Бремен, 62\n299'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[157].startswith('Бретон, аббат'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[158].endswith('Число казней в Амстердаме, 54'))
+        self.assertIn('ro6', base['268']['b32'])
+        self.assertIn('ro2 n.', base['269']['b10'])
+        self.assertIn('g n.', base['268']['b2'])
+        items = [x for x in book_document.load_translation_variants() if 263 <= x['page'] <= 273]
+        self.assertEqual(len(items), 11)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                for item in items:
+                    self.assertEqual(base[str(item['page'])][item['block_id']].count(item['options'][0]), 1)
+                    self.assertEqual(translation.BASE_TRANSLATIONS[item['spread']].count(item['options'][0]), 1)
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn('spread-var-' + item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательский вариант записи о горячке'
+                ok, _ = book_document.apply_variant_choice('p270-missing-heading', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(270))
+                self.assertIn(custom, translation.panel(158, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
+
+    def test_transportation_tables_and_editorial_notes(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(253, 263):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+            for block in source.blocks:
+                if block.tag != 'table':
+                    continue
+                en_rows = [line.split('\t') for line in block.en_text.splitlines()]
+                ru_rows = [line.split('\t') for line in base[str(page)][block.block_id].splitlines()]
+                self.assertEqual(len(en_rows), len(ru_rows), (page, block.block_id))
+                for en, ru in zip(en_rows, ru_rows):
+                    self.assertEqual(len(en), len(ru), (page, block.block_id, en))
+                    for e, r in zip(en, ru):
+                        if not e.strip() or e.strip().isdigit() or e.strip() in ('—', '4²'):
+                            self.assertEqual(e, r, (page, block.block_id, en))
+        for spread in range(150, 156):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertTrue(translation.BASE_TRANSLATIONS[150].startswith('ТАБЛИЦА IV'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[152].endswith('Джордж Смит, бывший'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[153].startswith('смотритель исправительного дома'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[154].endswith('в конце'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[155].startswith('прошлого века'))
+        self.assertIn('«Уплачено тюремщиком графства Суррей за копию списка\t£0\t7\t6', base['254']['fn-1'])
+        self.assertIn('«И тюремщиком каждого из других графств\t0\t5\t0', translation.BASE_TRANSLATIONS[151])
+        self.assertIn('1782–1783\t—\t—\t6\t—\t52\t1\t—\t—\t49', base['256']['b10'])
+        self.assertIn('ПРИМЕЧАНИЕ F. — КАЗНИ В АНГЛИИ', translation.BASE_TRANSLATIONS[155])
+        self.assertIn('.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(var(--numeric-cols),minmax(0,1fr))}', reader.STYLE)
+        self.assertIn('--numeric-cols:10', translation.render_translation(translation.BASE_TRANSLATIONS[152]))
+        items = [x for x in book_document.load_translation_variants() if 253 <= x['page'] <= 262]
+        self.assertEqual(len(items), 10)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                for item in items:
+                    self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                    self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn('spread-var-' + item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательский судебный список'
+                ok, _ = book_document.apply_variant_choice('p254-calendar', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(254))
+                self.assertIn(custom, translation.panel(151, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
+
+    def test_conclusion_and_statistical_tables(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(243, 253):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+            for block in source.blocks:
+                if block.tag != 'table':
+                    continue
+                en_rows = [line.split('\t') for line in block.en_text.splitlines()]
+                ru_rows = [line.split('\t') for line in base[str(page)][block.block_id].splitlines()]
+                self.assertEqual(len(en_rows), len(ru_rows), (page, block.block_id))
+                for en, ru in zip(en_rows, ru_rows):
+                    self.assertEqual(len(en), len(ru), (page, block.block_id, en))
+                    for e, r in zip(en, ru):
+                        if not e.strip() or e.strip().isdigit():
+                            self.assertEqual(e, r, (page, block.block_id, en))
+        for spread in range(143, 150):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertTrue(translation.BASE_TRANSLATIONS[143].startswith('из содержащегося выше'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[143].endswith('необходимых целей,'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[144].startswith('ни какого-либо лица'))
+        self.assertIn('¹ Я не включаю тех больных осуждённых', translation.BASE_TRANSLATIONS[147])
+        self.assertIn('262', base['246']['b0'])
+        self.assertIn('282', base['248']['b1'])
+        self.assertIn('ТАБЛИЦА IV', base['252']['b2'])
+        self.assertNotIn('ТАБЛИЦА IV', translation.BASE_TRANSLATIONS[149])
+        items = [x for x in book_document.load_translation_variants() if 243 <= x['page'] <= 251]
+        self.assertEqual(len(items), 8)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                for item in items:
+                    self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                    self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                    self.assertIn(item['id'], reader.parallel_page(item['page']))
+                    self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательское обозначение заявителя'
+                ok, _ = book_document.apply_variant_choice('p243-informer', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(243))
+                self.assertIn(custom, translation.panel(144, english_verified=True))
+                self.assertIn(custom, reader.export_russian_translation().decode('utf-8'))
+
+    def test_penitentiary_regulations_and_conclusions(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(233, 243):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(138, 143):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertTrue(translation.BASE_TRANSLATIONS[138].startswith('работает на Темзе'))
+        self.assertIn('¹ Парламентский акт о пенитенциарных домах', translation.BASE_TRANSLATIONS[139])
+        self.assertIn('ЗАКЛЮЧЕНИЕ', translation.BASE_TRANSLATIONS[140])
+        self.assertIn('¹ «Сколько людей этого класса', translation.BASE_TRANSLATIONS[141])
+        self.assertIn('² «Если господа медики', translation.BASE_TRANSLATIONS[141])
+        self.assertIn('по предлагаемому рациону', translation.BASE_TRANSLATIONS[142])
+        self.assertIn('сто фунтов', base['239']['b1'])
+        self.assertIn('не менее пяти фунтов', base['240']['b0'])
+        self.assertIn('ignoramus', base['242']['b0'])
+        for item in book_document.load_translation_variants():
+            if 233 <= item['page'] <= 240:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p233-turnstiles', reader.parallel_page(233))
+                self.assertIn('p233-turnstiles', translation.panel(138, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p233-turnstiles', 'проверенные ограждения')
+                self.assertTrue(ok)
+                self.assertIn('проверенные ограждения', reader.parallel_page(233))
+                self.assertIn('проверенные ограждения', translation.panel(138, english_verified=True))
+                export = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('проверенные ограждения', export)
+                self.assertIn('СТРАНИЦА 242', export)
+
+    def test_hulks_fever_and_penitentiary_houses(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(223, 233):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(133, 138):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('в Уоррене', base['223']['b0'])
+        self.assertIn('¹ «Некоторые утверждают', translation.BASE_TRANSLATIONS[135])
+        self.assertIn('² «Тюремщик в Рединге', translation.BASE_TRANSLATIONS[135])
+        self.assertIn('Всего\t1937', translation.BASE_TRANSLATIONS[136])
+        self.assertIn('¹ Поскольку тюремная горячка', translation.BASE_TRANSLATIONS[136])
+        self.assertIn('² «Здесь, возможно, уместно', translation.BASE_TRANSLATIONS[136])
+        self.assertIn('³ «После моего возвращения', translation.BASE_TRANSLATIONS[136])
+        self.assertIn('Божественное Провидение', translation.BASE_TRANSLATIONS[137])
+        self.assertIn('Р——д У——фф\t£2\t2\t0', base['229']['fn-2'])
+        self.assertIn('У——м А——н\t2\t2\t0', translation.BASE_TRANSLATIONS[137])
+        for item in book_document.load_translation_variants():
+            if 222 <= item['page'] <= 229 and item['spread'] >= 133:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p223-warren', reader.parallel_page(223))
+                self.assertIn('p223-warren', translation.panel(133, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p223-warren', 'в названном месте')
+                self.assertTrue(ok)
+                self.assertIn('в названном месте', reader.parallel_page(223))
+                self.assertIn('в названном месте', translation.panel(133, english_verified=True))
+                export = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('в названном месте', export)
+                self.assertIn('СТРАНИЦА 232', export)
+
+    def test_quarantine_schools_and_start_of_hulks(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(213, 223):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for spread in range(129, 133):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('¹ «Эта комната была побелена', translation.BASE_TRANSLATIONS[129])
+        self.assertIn('¹ «Через несколько дней после отплытия', translation.BASE_TRANSLATIONS[130])
+        self.assertIn('¹ «Я часто упоминал', translation.BASE_TRANSLATIONS[130])
+        self.assertIn('² Говард построил', translation.BASE_TRANSLATIONS[130])
+        self.assertIn('приходящих учеников', translation.BASE_TRANSLATIONS[131])
+        self.assertIn('ОБЩИЕ ПРАВИЛА', translation.BASE_TRANSLATIONS[132])
+        self.assertIn('сто семьдесят шесть', base['222']['b1'])
+        for item in book_document.load_translation_variants():
+            if 213 <= item['page'] <= 219:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p213-foul-bill', reader.parallel_page(213))
+                self.assertIn('p213-foul-bill', translation.panel(129, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p213-foul-bill', 'с особым свидетельством')
+                self.assertTrue(ok)
+                self.assertIn('с особым свидетельством', reader.parallel_page(213))
+                self.assertIn('с особым свидетельством', translation.panel(129, english_verified=True))
+                export = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('с особым свидетельством', export)
+                self.assertIn('СТРАНИЦА 222', export)
+
+    def test_section_vii_finished_through_wales(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(207, 213):
+            source = corpus.pages[page - 1]
+            self.assertEqual(source.chapter_idx, 11)
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        self.assertEqual(corpus.pages[212].chapter_idx, 12)
+        self.assertIn('213', base)
+        for spread in range(124, 129):
+            self.assertTrue(translation.BASE_TRANSLATIONS[spread].strip(), spread)
+        self.assertIn('под землёй,²', translation.BASE_TRANSLATIONS[124])
+        self.assertIn('² В винный погреб', translation.BASE_TRANSLATIONS[124])
+        self.assertIn('¹ Над скамьёй судьи', translation.BASE_TRANSLATIONS[124])
+        self.assertIn('двадцать семь недель', translation.BASE_TRANSLATIONS[124])
+        self.assertTrue(translation.BASE_TRANSLATIONS[125].startswith('в 2s. 6d.'))
+        self.assertIn('¹ «Все постельные принадлежности', translation.BASE_TRANSLATIONS[126])
+        self.assertIn('² «В городской тюрьме Честера', translation.BASE_TRANSLATIONS[126])
+        self.assertIn('1782. 24 сентября\t3\t0', translation.BASE_TRANSLATIONS[128])
+        self.assertIn('¹ «Прежде чем оставить этот предмет', translation.BASE_TRANSLATIONS[128])
+        for item in book_document.load_translation_variants():
+            if 207 <= item['page'] <= 212:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p209-oakum', reader.parallel_page(209))
+                self.assertIn('p209-oakum', translation.panel(126, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p209-oakum', 'работой по разборке канатов')
+                self.assertTrue(ok)
+                self.assertIn('работой по разборке канатов', reader.parallel_page(209))
+                self.assertIn('работой по разборке канатов', translation.panel(126, english_verified=True))
+                export = reader.export_russian_translation().decode('utf-8')
+                self.assertIn('работой по разборке канатов', export)
+                self.assertIn('СТРАНИЦА 212', export)
+                self.assertIn('СТРАНИЦА 213', export)
+
+    def test_prisons_bodmin_through_lancaster(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(197, 207):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(fn.fn_id for fn in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for n in range(118, 124):
+            self.assertTrue(translation.BASE_TRANSLATIONS[n].strip(), n)
+        self.assertTrue(translation.BASE_TRANSLATIONS[118].startswith('семь пенсов за дюжину'))
+        self.assertIn('поскольку получают довольствие от графства,', translation.BASE_TRANSLATIONS[118])
+        self.assertTrue(translation.BASE_TRANSLATIONS[119].startswith('получают только шестую часть'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[119].endswith('Никому'))
+        self.assertTrue(translation.BASE_TRANSLATIONS[120].startswith('нельзя разрешать'))
+        self.assertIn('если нет, перед его лицом', base['202']['fn-1'])
+        self.assertNotIn('перед его лицом', base['203']['b3'])
+        self.assertIn('святой церкви', base['202']['b5'].lower())
+        self.assertIn('¹ Над скамьёй судьи', base['206']['b6'])
+        self.assertNotIn('скамьёй судьи', base['206']['fn-1'])
+        for item in book_document.load_translation_variants():
+            if 197 <= item['page'] <= 205:
+                self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'pages.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spreads.json'):
+                self.assertIn('p197-supersedeas', reader.parallel_page(197))
+                self.assertIn('p197-supersedeas', translation.panel(119, english_verified=True))
+                ok, _ = book_document.apply_variant_choice('p197-supersedeas', 'новый судебный приказ')
+                self.assertTrue(ok)
+                self.assertIn('новый судебный приказ', reader.parallel_page(197))
+                self.assertIn('новый судебный приказ', translation.panel(119, english_verified=True))
+                self.assertIn('новый судебный приказ', reader.export_russian_translation().decode('utf-8'))
+
+    def test_prisons_oxford_through_cornwall(self):
+        import book_document
+        base = book_document.load_base_translations()
+        corpus = book_document.get_corpus()
+        for page in range(187, 197):
+            source = corpus.pages[page - 1]
+            expected = {b.block_id for b in source.blocks if b.tag != 'hr'}
+            expected.update(f.fn_id for f in source.footnotes)
+            self.assertEqual(set(base[str(page)]), expected, page)
+            self.assertTrue(all(value.strip() for value in base[str(page)].values()), page)
+        for n in range(111, 118):
+            self.assertTrue(translation.BASE_TRANSLATIONS[n].strip(), n)
+        self.assertIn('опасности помешательства или отчаяния', translation.BASE_TRANSLATIONS[111])
+        self.assertIn('возникает опасность приобрести привычку', translation.BASE_TRANSLATIONS[112])
+        self.assertIn('целый скелет с лёгкими цепями', base['188']['fn-1'])
+        self.assertNotIn('целый скелет с лёгкими цепями', base['189']['b5'])
+        self.assertEqual(translation.BASE_TRANSLATIONS[113].count('\n\n¹ '), 2)
+        self.assertIn('¹ Магистраты могут', translation.BASE_TRANSLATIONS[114])
+        self.assertIn('² Знаменитому устройству', translation.BASE_TRANSLATIONS[114])
+        self.assertIn('³ Письмо старшего доктора', translation.BASE_TRANSLATIONS[114])
+        self.assertIn('¹ Этот господин', translation.BASE_TRANSLATIONS[115])
+        self.assertIn('² Воскресные школы', translation.BASE_TRANSLATIONS[115])
+        self.assertIn('¹ Палата общин получила бы много таких отчётов', translation.BASE_TRANSLATIONS[116])
+        self.assertIn('1778.\tНичего не потрачено,\tничего не заработано\t6\t4', translation.BASE_TRANSLATIONS[116])
+        self.assertTrue(translation.BASE_TRANSLATIONS[117].endswith('по четыре —'))
+        self.assertIn('пятьдесят два фута на сорок четыре', base['196']['b4'])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(book_document, 'BOOK_EDITS_PATH', Path(tmp) / 'book.json'), \
+                 patch.object(translation, 'EDITS_FILE', Path(tmp) / 'spread.json'):
+                for item in book_document.load_translation_variants():
+                    if 186 <= item['page'] <= 195:
+                        self.assertIn(item['options'][0], base[str(item['page'])][item['block_id']])
+                        self.assertIn(item['options'][0], translation.BASE_TRANSLATIONS[item['spread']])
+                        self.assertIn(item['id'], reader.parallel_page(item['page']))
+                        self.assertIn(item['id'], translation.panel(item['spread'], english_verified=True))
+                custom = 'пользовательский вариант исторического термина'
+                ok, _ = book_document.apply_variant_choice('p193-henges', custom)
+                self.assertTrue(ok)
+                self.assertIn(custom, reader.parallel_page(193))
+                self.assertIn(custom, translation.panel(116, english_verified=True))
+
+    def test_section_4_foreign_prisons_part_1_and_variants(self):
+        import book_document
+        base = book_document.load_base_translations()
+        for p in range(49, 83):
+            self.assertIn(str(p), base)
+            self.assertTrue(base[str(p)])
+        for s in range(31, 51):
+            self.assertTrue(translation.current_text(s).strip())
+
+        # Amsterdam table on page 55 / spread 35 and Russia chapters on pages 72..78
+        html_p55 = reader.parallel_page(55)
+        self.assertIn('288', html_p55)
+        self.assertIn('АМСТЕРДАМ', html_p55)
+
+        html_p72 = reader.parallel_page(72)
+        self.assertIn('РОССИЯ', html_p72)
+        self.assertIn('p72-catherine-nakaz', html_p72)
+        self.assertIn('doc2-variants-panel', html_p72)
+
+        html_p77 = reader.parallel_page(77)
+        self.assertIn('Бутырках', html_p77)
+        self.assertIn('Квас', html_p77)
+
+        spread_45 = translation.panel(45, english_verified=True)
+        self.assertIn('p72-catherine-nakaz', spread_45)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            edits_p = Path(tmp) / 'book_edits.json'
+            spread_edits_p = Path(tmp) / 'spread_edits.json'
+            with patch.object(book_document, 'BOOK_EDITS_PATH', edits_p), \
+                 patch.object(translation, 'EDITS_FILE', spread_edits_p):
+                nakaz_opt = (
+                    'Не должно сажать в одно место: 1) обвиняемого, против которого суть токмо вероятности; '
+                    '2) изобличённого во преступлении; 3) осуждённого к заключению в темницу в наказание.'
+                )
+                ok, _ = book_document.apply_variant_choice('p72-catherine-nakaz', nakaz_opt)
+                self.assertTrue(ok)
+                self.assertIn('суть токмо вероятности', reader.parallel_page(72))
+                self.assertIn('суть токмо вероятности', translation.panel(45, english_verified=True))
 
 
 if __name__ == '__main__':

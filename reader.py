@@ -16,6 +16,7 @@ import os
 import re
 from functools import lru_cache
 import inline_editor
+import book_document
 import omission_detection
 import reference_sources
 import translation
@@ -277,6 +278,20 @@ STYLE = '''
 @media(max-width:760px){.chapter-cover{min-height:280px;padding:38px 22px}.chapter-cover .cover-title{font-size:26px}}
 /* Verified printed footnote; marker is CSS-generated so the editable text is unchanged. */
 .footnote-ref{color:var(--green);text-decoration:none}.footnote-ref::after{content:"1";font:600 .7em Arial,sans-serif;vertical-align:super;margin-left:1px}.book-footnote{display:block;border-top:1px solid #d8d4c8;margin-top:1.2em;padding-top:.8em;font:14px/1.55 Georgia,serif;white-space:pre-line;scroll-margin-top:20px}
+/* Thomson's verse on spread 14 is part of footnote 2, not the main prose. */
+.thomson-note-verse{font-size:.78em;line-height:1.5;margin:.25em auto .5em}
+.thomson-note-continuation{border-top:1px solid #d8d4c8;padding-top:.8em;margin-top:1em}
+.thomson-note-continuation::before{content:"Примечание 2 с левой страницы · продолжение";display:block;font:600 10px/1.4 Arial,sans-serif;color:var(--green);margin-bottom:.45em}
+.translation-text .verified-footnote{white-space:pre-line}
+/* The note was split out of the middle of two sentences by the EPUB paginator. */
+.doc2-joined-start,.doc2-joined-end,.doc2-joined-start>p,.doc2-joined-end>p{display:inline}
+.doc2-note-verse{white-space:pre-line;font-size:.96em;margin:.55em 0}
+.doc2-note-table{font:inherit;margin:.45em 0}
+.doc2-note-table .doc2-block{font:inherit}
+.doc2-note-table .doc-book-table{font:inherit}
+.doc2-edit-note-heading{font:600 13px/1.4 Arial,sans-serif;color:var(--green);margin:1em 0 .3em}
+.doc2-note-verse blockquote,.doc2-note-verse p{margin:.2em 0}
+.doc2-note-continuation>strong{display:block;font:600 11px/1.4 Arial,sans-serif;color:var(--green)}
 /* In-place editing keeps the book and its scan visible side by side. */
 .edit-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.edit-status{font:12px/1.5 Arial,sans-serif;color:#52664f;margin:10px 15px;padding:10px 12px;background:#eff5ea;border-radius:5px}.is-editing [data-edit-id]{outline:1px dashed #a1b49b;outline-offset:3px;cursor:text;white-space:pre-wrap}.is-editing [data-edit-id]:empty{display:block;min-height:1.4em}.is-editing [data-edit-id]:empty:before{content:"Пустой фрагмент — нажмите, чтобы добавить текст";color:#999;font:12px Arial,sans-serif}.is-editing [data-edit-id]:focus{outline:2px solid #52664f;background:#f5faef;border-radius:2px}.button[hidden],.edit-status[hidden]{display:none}.button:disabled{opacity:.5;cursor:not-allowed}.history-item{margin-bottom:14px}.history-values{display:grid;grid-template-columns:1fr 1fr;gap:12px}.history-text{font:15px/1.6 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f5ef;padding:12px;border-radius:5px}.history-text strong{display:block;font:600 10px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#777;margin-bottom:8px}@media(max-width:700px){.history-values{grid-template-columns:1fr}}
 .history-review{border-top:1px solid var(--line);margin-top:15px;padding-top:8px}.history-review form{display:flex;flex-wrap:wrap;gap:8px}.history-review .button[disabled]{opacity:.6;cursor:default}
@@ -387,6 +402,8 @@ STYLE = '''
 .spread-140:nth-child(2) .running-head{display:none}
 .spread-140:nth-child(2)::after{content:"267";display:block;text-align:center;font:14px Georgia,serif;margin-top:1.5em}
 .spread-138:nth-child(2) .restored-heading{font-size:15px;line-height:1.35;margin:2em 0 1em}
+.spread-119 .restored-heading{font-size:15px;line-height:1.35;letter-spacing:.04em;max-width:30em;margin:1em auto .55em}
+.spread-119 .book-list{padding-left:0;font-size:.88em;line-height:1.55}
 .spread-140:nth-child(2) .restored-heading:first-child{margin-top:2em}
 
 /* Full-workspace scan viewer. The original image link remains usable without JS. */
@@ -397,13 +414,13 @@ STYLE = '''
 @media(max-width:650px){.scan-fullscreen-bar{padding:8px;gap:5px}.scan-fullscreen-title{flex-basis:100%}.scan-fullscreen-help{display:none}}
 
 /* Sequential transcription: paragraph breaks, page-local notes and poetry. */
-.translation-panel{margin-top:18px}.translation-text{font:16px/1.65 Georgia,serif}.translation-text .verified-paragraph{display:block;margin:0 0 .85em}.translation-edit{margin-top:12px}.translation-textarea{width:100%;min-height:220px;font:14px/1.5 Georgia,serif;white-space:pre-wrap}.translation-panel .fee-table{font-size:13px}.verified-prose-page p:empty{display:none}.verified-prose-page .verified-paragraph{display:block;margin:0 0 .85em;white-space:pre-line}.verified-prose-page .verified-paragraph:last-child{margin-bottom:0}.book-page [data-edit-id]{white-space:pre-line}.verified-prose-page .verified-footnote{font-size:.78em;line-height:1.5;margin-top:1em}.verified-note-ref{vertical-align:super;font-size:.72em;line-height:0;color:var(--green);scroll-margin-top:20px}.verified-footnote{scroll-margin-top:20px}.book-verse{display:block;white-space:pre-line;font-size:.86em;line-height:1.5;margin:1.2em auto;max-width:34em}.diet-note{border:0;padding-top:0}.regulation-extract{font-size:.88em;line-height:1.55}.book-list{display:block;white-space:pre-line;padding-left:1em;line-height:1.55}.is-editing .book-list{display:inline}.inscription{text-align:center}.fee-table{font:14px/1.5 Georgia,serif;margin:.5em 0 1em}.fee-table .restored-row{grid-template-columns:minmax(0,1fr) repeat(var(--numeric-cols),minmax(0,.18fr));padding:3px 0}.fee-table .restored-cell{padding:3px 2px}.fee-table.has-header .restored-row:first-child{font-weight:700;border-bottom:1px solid #aaa797}.is-editing .verified-prose-page p:empty{display:block}.is-editing .verified-paragraph,.is-editing .book-verse{display:inline}.is-editing .verified-footnote{display:inline;border:0;margin:0;padding:0;font:inherit;font-size:.78em}.is-editing .verified-note-ref{vertical-align:baseline;font:inherit}
+.translation-panel{margin-top:18px}.translation-text{font:16px/1.65 Georgia,serif}.translation-text .verified-paragraph{display:block;margin:0 0 .85em}.translation-edit{margin-top:12px}.translation-textarea{width:100%;min-height:220px;font:14px/1.5 Georgia,serif;white-space:pre-wrap}.translation-panel .fee-table{font-size:13px}.verified-prose-page p:empty,.book-page p[data-edit-id]:empty{display:none}.verified-prose-page .verified-paragraph{display:block;margin:0 0 .85em;white-space:pre-line}.verified-prose-page .verified-paragraph:last-child{margin-bottom:0}.book-page [data-edit-id]{white-space:pre-line}.verified-prose-page .verified-footnote{font-size:.78em;line-height:1.5;margin-top:1em}.verified-note-ref{vertical-align:super;font-size:.72em;line-height:0;color:var(--green);scroll-margin-top:20px}.verified-footnote{scroll-margin-top:20px}.book-verse{display:block;white-space:pre-line;font-size:.86em;line-height:1.5;margin:1.2em auto;max-width:34em}.diet-note{border:0;padding-top:0}.regulation-extract{font-size:.88em;line-height:1.55}.book-list{display:block;white-space:pre-line;padding-left:1em;line-height:1.55}.is-editing .book-list{display:inline}.inscription{text-align:center}.fee-table{font:14px/1.5 Georgia,serif;margin:.5em 0 1em}.fee-table .restored-row{grid-template-columns:minmax(0,1fr) repeat(var(--numeric-cols),minmax(0,.18fr));padding:3px 0}.fee-table .restored-cell{padding:3px 2px}.fee-table.has-header .restored-row:first-child{font-weight:700;border-bottom:1px solid #aaa797}.is-editing .verified-prose-page p:empty,.is-editing .book-page p[data-edit-id]:empty{display:block}.is-editing .book-page [data-edit-id].is-merged-empty:empty{display:none}.is-editing .verified-paragraph,.is-editing .book-verse{display:inline}.is-editing .verified-footnote{display:inline;border:0;margin:0;padding:0;font:inherit;font-size:.78em}.is-editing .verified-note-ref{vertical-align:baseline;font:inherit}
 /* Segments split by OCR remain parts of the same printed paragraphs. */
 .spread-19 p[data-edit-id="s2"],.spread-19 p[data-edit-id="s3"],.spread-19 p[data-edit-id="s6"],.spread-19 p[data-edit-id="s7"]{display:inline;margin:0}
 .spread-19 p[data-edit-id="s2"] .verified-paragraph,.spread-19 p[data-edit-id="s3"] .verified-paragraph:first-child,.spread-19 p[data-edit-id="s6"] .verified-paragraph:last-child,.spread-19 p[data-edit-id="s7"] .verified-paragraph:first-child{display:inline;margin:0}
 .spread-19 p[data-edit-id="s3"]::before,.spread-19 p[data-edit-id="s7"]::before{content:" "}
 .spread-19 p[data-edit-id="s6"] .verified-paragraph:first-child{display:block;margin:0}
-.spread-25 .footnote-continuation{white-space:pre-line}
+.spread-25 .footnote-continuation{white-space:pre-line}.footnote-continuation~.footnote-continuation{border-top:0;margin-top:.4em;padding-top:0}
 .spread-137 .previous-page-note::before{content:"Сноска 3 · продолжение с предыдущего разворота";display:block;font:600 10px/1.4 Arial,sans-serif;color:var(--green);margin-bottom:.45em}.spread-137 .long-note-part{display:block;font-size:.78em;line-height:1.5;margin:.6em 0;white-space:pre-line}
 /* The printed Rotterdam dietary regulation is one note with a small table. */
 .spread-33 .diet-regulation{white-space:pre-line}.spread-33 .beer-allowance{font:inherit;white-space:normal;margin:.5em 0}.spread-33 .beer-allowance .restored-row{grid-template-columns:minmax(0,1fr) minmax(2.6em,.12fr)}.spread-33 .beer-allowance .restored-cell:last-child{text-align:right}
@@ -412,6 +429,14 @@ STYLE = '''
 .spread-36 .verified-footnote,.spread-37 .verified-footnote{white-space:pre-line}
 /* On spread 17 the first rows are data, not column headings. */
 .spread-17 .fee-table .restored-row:first-child{font-weight:normal;border-bottom:1px solid #e7e3d9}
+.is-editing .spread-14 .thomson-note-verse{display:block;font-size:.78em;line-height:1.5;margin:.25em auto .5em}
+.is-editing .spread-14 .thomson-note-continuation{border-top:1px solid #d8d4c8;padding-top:.8em;margin-top:1em}
+.is-editing .spread-14 .verified-footnote,.is-editing .spread-15 .verified-footnote{display:block;border-top:1px solid #d8d4c8;margin-top:1em;padding-top:.8em;font:14px/1.55 Georgia,serif;font-size:.78em}
+.spread-15 .fee-note-group .verified-footnote,.is-editing .spread-15 .fee-note-group .verified-footnote,.translation-text .fee-note-group .verified-footnote{display:inline;border:0;margin:0;padding:0;font:inherit}
+.spread-15 .fee-note-group .verified-paragraph,.is-editing .spread-15 .fee-note-group .verified-paragraph,.translation-text .fee-note-group .verified-paragraph{display:block;font:inherit;margin:.45em 0}
+.spread-15 .fee-note-group .fee-table,.translation-text .fee-note-group .fee-table{font:inherit;margin:.35em 0}
+.is-editing .spread-15 .fee-note-group{display:block}
+.doc2-footnotes .doc2-note-table .doc-book-table{font:inherit}
 @media(max-width:650px){.restored-table{font-size:10px}.restored-row{grid-template-columns:minmax(40px,2fr) repeat(var(--numeric-cols),minmax(0,1fr))}.restored-cell{padding:3px 0}.fee-table{font-size:13px}.fee-table .restored-row{grid-template-columns:minmax(0,1fr) repeat(var(--numeric-cols),minmax(0,.22fr))}.mixed-table .restored-row{grid-template-columns:minmax(0,1fr) repeat(var(--numeric-cols),minmax(0,1fr))}.diet-table .restored-row{grid-template-columns:minmax(64px,1fr) minmax(0,2.4fr)}.statistical-table .restored-row{grid-template-columns:minmax(44px,2.2fr) repeat(8,minmax(0,1fr))}}
 .restored-cell.count-cell{display:flex;align-items:baseline;gap:.3em;min-width:0}.count-label{min-width:0}.count-number{margin-left:auto;white-space:nowrap;text-align:right}
 /* Prison digests: retain printed lines and align labels without hard-coded spaces. */
@@ -448,6 +473,9 @@ STYLE = '''
 .spread-89 [data-edit-id="s7"]{white-space:pre-wrap}
 .spread-89 [data-edit-id="s7"] .fleet-title{text-align:center;display:block;font:600 14px/1.4 Georgia,serif;letter-spacing:.06em}
 .spread-89 .verified-footnote{font-size:.78em;line-height:1.5;white-space:pre-line}
+/* Fleet Number table: two date/count groups side by side, as printed. */
+.spread-89 [data-edit-id="s7"] .fee-table .restored-row[style="--numeric-cols:5"]{grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.7fr) minmax(0,.8fr)}
+.spread-89 [data-edit-id="s7"] .fee-table .restored-row[style="--numeric-cols:5"] .restored-cell:nth-child(4){text-align:left}
 /* Compact dated counts on the Hertfordshire and Horsham pages. */
 .spread-101 .mixed-table,.spread-103 .mixed-table,.spread-106 .mixed-table{font:clamp(10px,.75vw,13px)/1.4 Georgia,serif;max-width:100%;margin:.7em 0}
 .spread-106 .count-number,.spread-112 .count-number{white-space:normal}
@@ -480,15 +508,142 @@ STYLE = '''
 .context-notes summary{cursor:pointer;font:600 12px/1.5 Arial,sans-serif;letter-spacing:.04em;color:#5d6650}
 .context-notes ul{margin:8px 0 0;padding-left:20px}.context-notes li{margin:0 0 .55em}.context-notes .small{font:12px/1.5 Arial,sans-serif;color:#77705e;margin:8px 0 0}
 @media(max-width:650px){.context-notes{margin:0 16px 14px;padding:9px 12px}}
+.translation-index .verified-paragraph{white-space:pre-line;line-height:1.55}
 .translation-table{margin:.7em 0 1.2em}
 .translation-table.statistical-table{font-size:12px;line-height:1.4}
-.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(8,minmax(0,1fr))}
+.translation-table.statistical-table .restored-row{grid-template-columns:minmax(58px,2.4fr) repeat(var(--numeric-cols),minmax(0,1fr))}
 .translation-table .table-group-header{background:#f3f1e8;font-weight:700}
 .translation-table .group-start{border-left:1px solid #d8d4c8;padding-left:4px}
 .translation-table .restored-cell{padding:4px 2px}
 .footnote-continuation{border-top:1px solid #d8d4c8}
 .footnote-continuation::before{content:"Сноска 1 · продолжение с левой страницы";display:block;font:600 10px/1.4 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--green);margin-bottom:.45em}
-@media(max-width:650px){.translation-panel>.translation-text{padding:20px 16px}.translation-tools{padding:0 16px 14px}.translation-coverage{padding:0 16px 16px}.translation-table.statistical-table{font-size:10px}.translation-table.statistical-table .restored-row{grid-template-columns:minmax(44px,2.2fr) repeat(8,minmax(0,1fr))}.translation-table .restored-cell{padding:3px 1px}}
+@media(max-width:650px){.translation-panel>.translation-text{padding:20px 16px}.translation-tools{padding:0 16px 14px}.translation-coverage{padding:0 16px 16px}.translation-table.statistical-table{font-size:10px}.translation-table.statistical-table .restored-row{grid-template-columns:minmax(44px,2.2fr) repeat(var(--numeric-cols),minmax(0,1fr))}.translation-table .restored-cell{padding:3px 1px}}
+
+/* Spreads 145–155: clean book typography and adaptive grids for Tables I–VIII. */
+.table-spread-page pre.table151-text,.table151-page pre.table151-text{font:16px/1.62 Georgia,serif;background:transparent;padding:0;margin:0;overflow-wrap:break-word}
+.table-spread-page:not(.is-editing) pre.table151-text{white-space:normal}
+.table151-page pre.table151-text,.is-editing.table-spread-page pre.table151-text,.is-editing .table-spread-page pre.table151-text{white-space:pre-wrap}
+.table151-page .restored-table{margin:.2em 0 .35em}
+.restored-table.statistical-table{font:clamp(11.5px,.85vw,13.5px)/1.44 Georgia,serif;margin:.55em 0 1.15em}
+.table151-page .restored-table.statistical-table{margin:.2em 0 .45em}
+.statistical-table .restored-row{grid-template-columns:minmax(105px,2.2fr) repeat(var(--numeric-cols),minmax(0,1fr));column-gap:6px;padding:2px 0;border-bottom:1px solid #efece2;align-items:baseline}
+.statistical-table .restored-row[style="--numeric-cols:2"]{grid-template-columns:minmax(140px,2.2fr) repeat(2,minmax(56px,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:3"]{grid-template-columns:minmax(130px,2.2fr) repeat(3,minmax(54px,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:4"]{grid-template-columns:minmax(120px,1.9fr) repeat(4,minmax(56px,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:7"]{grid-template-columns:minmax(105px,1.75fr) repeat(7,minmax(0,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:8"]{grid-template-columns:minmax(110px,2.25fr) repeat(8,minmax(0,1fr))}
+.statistical-table .restored-row[style="--numeric-cols:8"] .restored-cell:nth-child(6){border-left:1px solid #dcd8ca;padding-left:6px}
+.statistical-table .restored-row[style="--numeric-cols:9"]{grid-template-columns:minmax(82px,1.35fr) repeat(9,minmax(0,1fr))}
+.statistical-table.compact-summary-table{max-width:440px;margin:.75em auto 1.15em}
+.statistical-table.has-header .restored-row:first-child{font-weight:700;border-bottom:1.5px solid #9d998b;align-items:end;padding:4px 0 5px;background:#faf8f0}
+.statistical-table .restored-cell{overflow-wrap:break-word;word-break:normal;padding:2px 3px;font-variant-numeric:tabular-nums}
+.fee-table .restored-cell{font-variant-numeric:tabular-nums}
+.statistical-table .restored-row:not(:first-child):not(.total-row):hover{background:#f5f3e9}
+.restored-row.total-row{border-top:1px solid #8c887a;border-bottom:1.5px solid #8c887a;font-weight:600;padding-top:4px;margin-top:1px;background:#faf8f1}
+.restored-cell.and-cell{text-align:center;font-style:italic;font-weight:400}
+.offences-table .restored-row[style="--numeric-cols:10"]{grid-template-columns:minmax(130px,2.5fr) repeat(10,minmax(0,1fr));column-gap:4px}
+:not(.is-editing) .offences-table.has-header .restored-row:first-child .restored-cell:not(:first-child){writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;justify-self:end;align-self:end;padding:4px 2px;line-height:1.2;max-height:170px;white-space:normal}
+.table-spread-page .restored-heading{margin:1.1em 0 .45em}
+.table-spread-page .circuit-heading{font-size:14px;letter-spacing:.09em;margin:1.15em 0 .35em}
+.subtable-heading{font-size:15px;letter-spacing:.07em}
+:not(.is-editing) .heading-indent{font-size:0}
+.circuit-group-start{border-top:1px solid #dedad0;padding-top:6px}
+.footnote-fee-table{font-size:12.5px;margin:.35em 0 .35em 1.2em;max-width:44em}
+.transport-summary-table{max-width:38em;margin:.25em auto}
+.footnote-citation{display:block;text-align:right;font-style:italic;margin-top:.25em}
+.s153-page .s153-footnote{border-top:1px solid #dedad0;padding-top:.55em;margin-top:.8em}
+.is-editing .restored-heading,.is-editing .footnote-citation{display:inline}
+.parallel-stat-table{table-layout:auto;font-variant-numeric:tabular-nums}
+.parallel-stat-table th,.parallel-stat-table td{padding:5px 7px;overflow-wrap:break-word;word-break:normal}
+.parallel-stat-table th:last-child,.parallel-stat-table td:last-child{width:auto}
+.parallel-stat-table .num-col{text-align:right;white-space:nowrap}
+.parallel-stat-table thead th{border-bottom:1.5px solid #9d998b;background:#faf8f0;vertical-align:bottom}
+.parallel-stat-table tr.total-row td{border-top:1px solid #8c887a;border-bottom:1.5px solid #8c887a;font-weight:600;background:#faf8f1}
+@media(max-width:650px){.statistical-table .restored-row,.statistical-table .restored-row[style]{grid-template-columns:minmax(64px,1.9fr) repeat(var(--numeric-cols),minmax(0,1fr));column-gap:3px}.restored-table.statistical-table{font-size:10.5px}}
+
+/* Читалка 2.0: двухстраничный книжный разворот (Оригинал EN | Перевод LLM RU) */
+.doc2-progress-card{background:#f7f5ee;border:1px solid #d7d2c5;border-radius:8px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;font:13px/1.45 Arial,sans-serif}
+.doc2-progress-bar{flex:1;min-width:160px;height:8px;background:#e5e1d6;border-radius:999px;overflow:hidden}
+.doc2-progress-fill{height:100%;background:#4a6741;border-radius:999px}
+.doc2-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.doc2-toolbar form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.tracking-card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 14px}
+.tracking-card h3{font:600 14px/1.3 Arial,sans-serif;margin:0 0 10px}
+.tracking-lists{display:flex;flex-wrap:wrap;gap:12px 20px}
+.tracking-lists form{display:flex;flex:1 1 260px;min-width:0;gap:8px;align-items:end;margin:0}
+.tracking-lists label{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;font:600 12px/1.4 Arial,sans-serif;color:var(--green)}
+.tracking-lists select{width:100%;min-width:0;max-width:100%;font-weight:400}
+.tracking-card p{margin:9px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+.doc2-open-book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #cfc9bc;border-radius:10px;background:#fffefa;box-shadow:0 10px 28px rgba(45,40,30,.07);overflow:hidden;margin:14px 0 18px}
+.doc2-page{padding:28px clamp(18px,2.4vw,36px) 26px;display:flex;flex-direction:column;min-height:600px;min-width:0}
+.doc2-page-left{border-right:1px solid #d9d3c6;background:linear-gradient(to right,#fffefa 96.5%,#f4f0e5 100%)}
+.doc2-page-right{background:linear-gradient(to left,#fffefa 96.5%,#f4f0e5 100%)}
+@media(max-width:960px){.doc2-open-book{grid-template-columns:minmax(0,1fr)}.doc2-page-left{border-right:0;border-bottom:2px solid #d9d3c6;background:#fffefa}.doc2-page-right{background:#fffefa}}
+.doc2-running-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #e3ded2;padding-bottom:9px;margin-bottom:20px;font:600 11.5px/1.35 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#666258}
+.doc2-running-lang{color:#3f563b;white-space:nowrap}
+.doc2-body{font:16.5px/1.68 Georgia,"Times New Roman",serif;color:#1f1e1b;flex:1;min-width:0}
+.doc2-body h1{font:normal 23px/1.3 Georgia,serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin:.3em 0 .9em;color:#1a1916}
+.doc2-body h2{font:normal 18px/1.35 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:1em 0 .75em;color:#262420}
+.doc2-body h3{font:600 15.5px/1.4 Georgia,serif;text-align:center;margin:.9em 0 .55em}
+.doc2-body p{margin:0 0 .72em;text-indent:1.35em;text-align:left;overflow-wrap:break-word}
+.doc2-block:first-child p,.doc2-heading-block+.doc2-block p,.doc2-body p.fee-subheading,.doc2-body p.note-reference,.doc2-body p.editorial-gap{text-indent:0}
+.doc2-body p.right-note{text-indent:0;text-align:right;font-style:italic}
+.doc2-body p.editorial-gap{padding:10px 12px;background:#fbf4e4;border-left:3px solid #b58d3d;font-size:14.5px}
+.doc2-body .front-box{border:1px solid #cbc4b4;background:#faf7ef;padding:14px 18px;margin:.75em auto;max-width:32em;text-align:center}
+.doc2-body .front-box p{text-indent:0;text-align:center;margin:.25em 0;font-size:15px;letter-spacing:.03em}
+.doc2-body blockquote{margin:.9em 1.1em;padding:.2em .9em;border-left:2px solid #d4cebf;font-size:15.2px;line-height:1.6;color:#2c2a26}
+.doc2-body blockquote p{text-indent:0;margin:0 0 .4em}
+.doc2-body blockquote.verse{font-style:italic;border-left:0;text-align:center}
+.doc2-body .book-list p,.doc2-body .prison-profile p{text-indent:0;margin:0 0 .35em;font-size:15px}
+.doc-section-rule{border:0;border-top:1px solid #dfd9cb;width:36%;margin:1.1em auto}
+.doc-table-wrap{overflow-x:auto;margin:.85em 0 1em}
+.doc-book-table{width:100%;border-collapse:collapse;font:13.5px/1.42 Georgia,serif;font-variant-numeric:tabular-nums}
+.doc-book-table th,.doc-book-table td{padding:5px 7px;border-bottom:1px solid #e6e1d5;text-align:left;vertical-align:top;overflow-wrap:break-word}
+.doc-book-table thead th{border-bottom:1.5px solid #9e998b;background:#faf7ee;font-weight:600;vertical-align:bottom}
+.doc-book-table td.num,.doc-book-table th.num{text-align:right;white-space:nowrap}
+.doc-fn-ref{text-decoration:none;color:#3d5a37;font-weight:600;padding:0 1px}
+.doc-fn-ref:hover{text-decoration:underline}
+.doc2-footnotes{margin-top:22px;padding-top:12px;border-top:1px solid #dcd6c9;font:13.3px/1.52 Georgia,serif;color:#43413b}
+.doc2-footnotes ol{margin:0;padding-left:1.35em}
+.doc2-footnotes li{margin:0 0 .45em;scroll-margin-top:24px}
+.doc2-folio{margin-top:18px;padding-top:8px;text-align:center;font:13px/1 Georgia,serif;color:#7a756a;letter-spacing:.08em}
+.doc2-block{border-radius:4px;transition:background-color .12s ease}
+.doc2-block.is-paired-hover{background:rgba(205,184,118,.18)}
+.doc-untranslated-block{padding:8px 12px;margin:.45em 0;border:1px dashed #cfc9ba;border-radius:6px;background:#faf8f2;color:#746f64;font:13px/1.45 Arial,sans-serif}
+.doc2-empty-leaf{margin:auto 0;padding:28px 22px;text-align:center;border:1px dashed #d5cfc0;border-radius:8px;background:#faf8f1;color:#5e5a50;font:14px/1.6 Arial,sans-serif}
+.doc2-aligned-grid{border:1px solid #cfc9bc;border-radius:10px;background:#fffefa;box-shadow:0 10px 28px rgba(45,40,30,.07);overflow:hidden;margin:14px 0 18px}
+.doc2-aligned-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid #ebe6da}
+.doc2-aligned-cell{padding:12px clamp(16px,2vw,30px);min-width:0}
+.doc2-aligned-cell:first-child{border-right:1px solid #d9d3c6;background:#fffefa}
+.doc2-aligned-cell:last-child{background:#fdfbf5}
+@media(max-width:960px){.doc2-aligned-row{grid-template-columns:minmax(0,1fr)}.doc2-aligned-cell:first-child{border-right:0;border-bottom:1px dashed #e3ded2}}
+.doc2-edit-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid #e7e3d9;align-items:start}
+@media(max-width:860px){.doc2-edit-item{grid-template-columns:minmax(0,1fr)}}
+.doc2-edit-en{font:13.5px/1.55 Georgia,serif;color:#3d3b36;background:#f8f6ef;padding:10px 12px;border-radius:6px;border:1px solid #e4dfd3;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc2-variant-hl{background:#fff3c4;border-bottom:2px dashed #c47e09;border-radius:3px;padding:0 3px;color:inherit;text-decoration:none;cursor:pointer;transition:background-color .15s ease}
+.doc2-variant-hl:hover{background:#ffe694}
+.doc2-variant-hl.is-chosen{background:#e7f3e4;border-bottom:1.5px solid #558b4d}
+.doc2-en-variant-hl{background:#f7efd6;border-bottom:1.5px dotted #b68425;border-radius:3px;padding:0 2px;color:inherit;text-decoration:none;cursor:pointer}
+.doc2-en-variant-hl.is-chosen{background:#eef5ec;border-bottom:1px dotted #689460}
+.doc2-var-badge{font:700 10px/1 Arial,sans-serif;color:#8c5400;margin-left:2px;letter-spacing:0}
+.doc2-variant-hl.is-chosen .doc2-var-badge,.doc2-en-variant-hl.is-chosen .doc2-var-badge{color:#2f6829}
+.doc2-variants-panel{margin:14px 0;padding:14px 16px;background:#fffdf6;border:1.5px solid #dfc98b;border-radius:9px;box-shadow:0 3px 10px rgba(80,60,15,.05)}
+.doc2-variants-summary{cursor:pointer;font:600 15px/1.4 Arial,sans-serif;color:#4a3810}
+.doc2-var-list{display:grid;gap:10px;margin-top:8px}
+.doc2-var-card{padding:11px 13px;background:#ffffff;border:1px solid #e5d8b0;border-left:4px solid #d18d17;border-radius:7px;scroll-margin-top:24px}
+.doc2-var-card.is-chosen{border-color:#c6dcc2;border-left-color:#4e8646;background:#fbfefb}
+.doc2-var-head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:5px;font:13.5px/1.4 Arial,sans-serif}
+.doc2-var-jump{font-weight:700;font-size:12px;padding:2px 7px;border-radius:5px;background:#fff1bf;color:#6e4200;text-decoration:none;border:1px solid #e0be67}
+.doc2-var-card.is-chosen .doc2-var-jump{background:#e4f2e1;color:#275822;border-color:#9fc599}
+.doc2-var-en{color:#3c3932}
+.doc2-var-note{margin:4px 0 8px;font:13px/1.48 Arial,sans-serif;color:#575247}
+.doc2-var-form{margin:0;display:grid;gap:7px}
+.doc2-var-opts{display:flex;flex-wrap:wrap;gap:6px}
+.doc2-var-opt-btn{appearance:none;border:1px solid #cfc8b6;background:#faf8f2;color:#23211d;border-radius:6px;padding:5px 10px;font:13.5px/1.35 Georgia,serif;cursor:pointer;text-align:left;transition:all .12s ease}
+.doc2-var-opt-btn:hover{border-color:#9e7b2f;background:#fff7df}
+.doc2-var-opt-btn.is-active{border-color:#4e7348;background:#eaf3e7;font-weight:600;color:#1d351a}
+.doc2-var-opt-num{font:600 11.5px/1 Arial,sans-serif;color:#6e685c;margin-right:3px}
+.doc2-var-custom{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 
 '''
 
@@ -735,12 +890,41 @@ def render_pages(number, body, query):
         out.append('<article class="' + page_class + '" lang="en"><header class="running-head"><span class="running-title">' + highlighted(running, query) + '</span><span class="running-page" aria-label="Страница ' + escape(label_text) + '">' + escape(label_text) + '</span></header>' + title_html + render_block(lines, number, i, query) + '</article>')
     return '<div class="book-spread">' + ''.join(out) + '</div>'
 
-def shell(content, number=1, query='', active='reader'):
-    options = ''.join(f'<option value="{i}"' + (' selected' if i == number else '') + f'>Разворот {i:03}' + (' — ' + escape(scan_dropdown_label(i)) if scan_dropdown_label(i) else '') + '</option>' for i in range(1, len(PAGES) + 1))
+@lru_cache(maxsize=1)
+def _active_git_branch():
+    try:
+        head = (ROOT / '.git' / 'HEAD').read_text(encoding='utf-8').strip()
+        if head.startswith('ref: refs/heads/'):
+            return head[len('ref: refs/heads/'):]
+    except Exception:
+        pass
+    return 'main'
+
+
+def shell(content, number=1, query='', active='reader', parallel_target=None):
+    branch_name = SYNC.branch if SYNC and getattr(SYNC, 'branch', '') else _active_git_branch()
+    gh_base = f'https://github.com/zebestgsm/Govard_book/raw/{quote(branch_name, safe="/-")}'
+    gh_epub_url = f'{gh_base}/John_Howard_The_State_of_the_Prisons_EN.epub'
+    gh_docx_url = f'{gh_base}/John_Howard_The_State_of_the_Prisons_EN_A4.docx'
+    spread_num = max(1, min(len(PAGES), int(number or 1)))
+    if parallel_target is not None:
+        parallel_href = f'/parallel/{int(parallel_target)}'
+    elif spread_num == 1:
+        parallel_href = '/parallel/1'
+    else:
+        parallel_href = f'/parallel?from_spread={spread_num}'
+    options = ''.join(f'<option value="{i}"' + (' selected' if i == spread_num else '') + f'>Разворот {i:03}' + (' — ' + escape(scan_dropdown_label(i)) if scan_dropdown_label(i) else '') + '</option>' for i in range(1, len(PAGES) + 1))
     return f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The State of the Prisons — электронная книга</title><style>{STYLE}</style></head><body id="top">
 <header class="header"><a href="/" class="logo"><i>✳</i> Howard Archive</a><span class="header-note">ЦИФРОВАЯ КОЛЛЕКЦИЯ &nbsp; / &nbsp; JOHN HOWARD</span><span id="sync-status" role="status" style="font:12px Arial,sans-serif;margin-left:auto">GitHub: проверка сохранения…</span></header>
-<div class="layout"><aside class="sidebar"><span class="eyebrow">Электронная книга</span><h1>The State of<br>the Prisons</h1><div class="author">John Howard</div><hr class="divider"><div class="sidebar-links"><a class="{'current' if active == 'reader' else ''}" href="/spread/{number}">◧ &nbsp; Читать книгу</a><a class="{'current' if active == 'parallel' else ''}" href="/parallel/{number}">◫ &nbsp; Читалка 2.0</a><a class="{'current' if active == 'search' else ''}" href="/search">⌕ &nbsp; Поиск по книге</a><a class="{'current' if active == 'quality' else ''}" href="/quality">⚠ &nbsp; Проверка сканов</a><a class="{'current' if active == 'followup' else ''}" href="/followup">✎ &nbsp; Требуют доработки</a></div><hr class="divider"><form action="/search" method="get"><label class="label" for="query">Поиск по тексту</label><input class="input" id="query" name="q" type="search" placeholder="Слово в книге или переводе…" value="{escape(query, quote=True)}" maxlength="200"><button class="button primary" type="submit">Найти</button></form><hr class="divider"><form action="/go" method="get"><label class="label" for="spread">Перейти к развороту</label><select id="spread" name="spread">{options}</select><button class="button" type="submit">Открыть</button></form><p class="small">Каждый разворот соответствует одному исходному PDF-файлу.</p></aside><main class="content">{content}</main></div><script>
-(function(){{const el=document.getElementById('sync-status'); async function update(){{try{{const r=await fetch('/api/sync-status',{{cache:'no-store'}});const d=await r.json();el.textContent=({{saved:'GitHub: сохранено',pending:'GitHub: ожидает сохранения',syncing:'GitHub: сохранение…',error:'GitHub: ошибка отправки, повторяем',disabled:'GitHub: автосохранение не включено'}})[d.state]||'GitHub: состояние неизвестно';el.style.color=d.state==='error'?'#a22':'';}}catch(e){{el.textContent='GitHub: нет связи с читалкой';el.style.color='#a22';}}}}update();setInterval(update,3000);}})();
+<div class="layout"><aside class="sidebar"><span class="eyebrow">Электронная книга</span><h1>The State of<br>the Prisons</h1><div class="author">John Howard</div><hr class="divider"><div class="sidebar-links"><a class="{'current' if active == 'reader' else ''}" href="/spread/{spread_num}">◧ &nbsp; Читать книгу</a><a class="{'current' if active == 'parallel' else ''}" href="{parallel_href}">◫ &nbsp; Читалка 2.0</a><a class="{'current' if active == 'search' else ''}" href="/search">⌕ &nbsp; Поиск по книге</a><a class="{'current' if active == 'quality' else ''}" href="/quality">⚠ &nbsp; Проверка сканов</a><a class="{'current' if active == 'followup' else ''}" href="/followup">✎ &nbsp; Требуют доработки</a><a href="/export/translation.txt" target="_blank" rel="noopener">⬇ &nbsp; Скачать перевод с правками (TXT)</a><a id="epub-download-link" href="/export/epub" target="_blank" rel="noopener">⬇ &nbsp; Скачать английский EPUB</a><a id="docx-download-link" href="/export/docx" target="_blank" rel="noopener">🖨 &nbsp; Скачать английский DOCX (A4)</a></div><hr class="divider"><form action="/search" method="get"><label class="label" for="query">Поиск по тексту</label><input class="input" id="query" name="q" type="search" placeholder="Слово в книге или переводе…" value="{escape(query, quote=True)}" maxlength="200"><button class="button primary" type="submit">Найти</button></form><hr class="divider"><form action="/go" method="get"><label class="label" for="spread">Перейти к развороту</label><select id="spread" name="spread">{options}</select><button class="button" type="submit">Открыть</button></form><p class="small">Каждый разворот соответствует одному исходному PDF-файлу.</p></aside><main class="content"><div id="epub-iframe-helper" hidden style="background:#eef4ec;border:1px solid #8fa389;border-radius:8px;padding:14px 16px;margin-bottom:18px;font:13px/1.55 Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><strong id="epub-helper-title">⬇ Прямая ссылка на скачивание</strong><button type="button" class="button" id="epub-helper-close" style="padding:4px 9px">✕</button></div><p style="margin:0 0 8px;color:#3b3b35">Если загрузка не началась автоматически, скопируйте прямую ссылку ниже и вставьте её в адресную строку новой вкладки браузера:</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="epub-direct-url" class="input" type="text" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12px;padding:8px 10px" value="{escape(gh_epub_url, quote=True)}"><button type="button" class="button primary" id="epub-copy-url">Скопировать ссылку</button></div></div>{content}</main></div><script>
+(function(){{const el=document.getElementById('sync-status'); async function update(){{try{{const r=await fetch('/api/sync-status',{{cache:'no-store'}});const d=await r.json();el.textContent=({{saved:'GitHub: сохранено',pending:'GitHub: ожидает сохранения',syncing:'GitHub: сохранение…',error:'GitHub: ошибка отправки, повторяем',disabled:'GitHub: автосохранение не включено'}})[d.state]||'GitHub: состояние неизвестно';el.style.color=d.state==='error'?'#a22':'';}}catch(e){{el.textContent='GitHub: нет связи с читалкой';el.style.color='#a22';}}}}update();setInterval(update,3000);
+const dl=document.getElementById('epub-download-link'),dlDocx=document.getElementById('docx-download-link'),box=document.getElementById('epub-iframe-helper'),ttl=document.getElementById('epub-helper-title'),inp=document.getElementById('epub-direct-url'),cp=document.getElementById('epub-copy-url'),cl=document.getElementById('epub-helper-close');
+const ghUrl={json.dumps(gh_epub_url)},ghDocxUrl={json.dumps(gh_docx_url)};
+let inFrame=false;try{{inFrame=window.self!==window.top;}}catch(_e){{inFrame=true;}}
+if(dl){{if(inFrame)dl.href=ghUrl;dl.addEventListener('click',function(){{if(inFrame&&box&&inp){{if(ttl)ttl.textContent='⬇ Прямая ссылка на скачивание EPUB';inp.value=ghUrl;box.hidden=false;}}}});}}
+if(dlDocx){{if(inFrame)dlDocx.href=ghDocxUrl;dlDocx.addEventListener('click',function(){{if(inFrame&&box&&inp){{if(ttl)ttl.textContent='🖨 Прямая ссылка на скачивание DOCX (A4)';inp.value=ghDocxUrl;box.hidden=false;}}}});}}
+if(cp&&inp)cp.addEventListener('click',async function(){{inp.focus();inp.select();let ok=false;try{{ok=document.execCommand('copy');}}catch(_e){{}}if(!ok&&navigator.clipboard){{try{{await navigator.clipboard.writeText(inp.value);ok=true;}}catch(_e){{}}}}cp.textContent=ok?'✓ Скопировано!':'Выделите и нажмите Ctrl+C';setTimeout(()=>{{cp.textContent='Скопировать ссылку';}},2500);}});
+if(cl&&box)cl.addEventListener('click',function(){{box.hidden=true;}});}})();
 </script></body></html>'''
 
 def segment_state(number, edits=None, query='', rules=None):
@@ -752,7 +936,7 @@ def segment_state(number, edits=None, query='', rules=None):
     token = _current_corrections.set(rules)
     try:
         base = render_pages(number, PAGES[number - 1][1], '')
-        if 1 <= number <= 4 or 7 <= number <= 143 or number in (68, 79, 88, 90, 91, 95, 106, 107, 112, 119, 144, 145, 146, 147, 148, 149, 150):
+        if 1 <= number <= 4 or 7 <= number <= 143 or number in (68, 79, 88, 90, 91, 95, 106, 107, 112, 119, 144):
             base = base.replace('<article class="book-page"', '<article class="book-page verified-prose-page spread-' + str(number) + '"')
         if number in INDEX_LINES:
             # The OCR ran the columns together; these pages were transcribed
@@ -765,9 +949,10 @@ def segment_state(number, edits=None, query='', rules=None):
                                     '<div class="book-spread index-spread single-page-spread">', 1)
         if number in (145, 146, 147, 148, 149, 150):
             base = base.replace('<div class="book-spread">', '<div class="book-spread wide-table-spread">', 1)
-        if number in (145, 146, 147, 148, 149, 150):
+            base = base.replace('<article class="book-page"', '<article class="book-page table-spread-page verified-prose-page spread-' + str(number) + '"')
             # Both pages now have restored, scan-checked cells, not raw OCR.
             base = base.replace('<p class="table-warning">Табличная разметка OCR утрачена; строки приведены без восстановления ячеек. Сверяйте со сканом.</p>', '')
+            base = base.replace('<pre class="ocr-table">', '<pre class="table151-text">')
         if number in (5, 6):
             base = base.replace('<article class="book-page"', '<article class="book-page chapter-start-page spread-' + str(number) + '"', 1)
             base = base.replace('</article></div>', '<div class="chapter-start-number">' + ('17' if number == 5 else '19') + '</div></article></div>', 1)
@@ -781,7 +966,7 @@ def segment_state(number, edits=None, query='', rules=None):
         if number in (154, 155):
             base = base.replace('<article class="book-page"', '<article class="book-page verified-prose-page spread-' + str(number) + '"')
             base = base.replace('<p class="table-warning">Табличная разметка OCR утрачена; строки приведены без восстановления ячеек. Сверяйте со сканом.</p>', '')
-        if number in (150, 151, 152):
+        if number in (151, 152):
             base = base.replace('<div class="book-spread">', '<div class="book-spread wide-table-spread">', 1)
             base = base.replace('<article class="book-page"', '<article class="book-page table151-page verified-prose-page spread-' + str(number) + '"')
             base = base.replace('<p class="table-warning">Табличная разметка OCR утрачена; строки приведены без восстановления ячеек. Сверяйте со сканом.</p>', '')
@@ -896,9 +1081,269 @@ def followup_page():
     return shell(content, active='followup')
 
 
+def _english_ngrams(text):
+    """Four-word shingles for finding related book pages, not for merging text."""
+    words = re.findall(r'[a-z0-9]+', text.lower())
+    return set(zip(words, words[1:], words[2:], words[3:]))
+
+
+def book_pages_for_spread(number, segments=None):
+    """Find the strongest consecutive run of pages corresponding to a scan.
+
+    Matching is approximate: a book page can straddle scan boundaries and
+    repeated English passages can occur in distant chapters. Never use this
+    mapping to write, split or merge user translations.
+    """
+    corpus = book_document.get_corpus()
+    if segments is None:
+        _, segments = segment_state(number)
+    spread_words = _english_ngrams(' '.join(segments.values()))
+    hits = []
+    for page in corpus.pages:
+        source = ' '.join([b.en_text for b in page.blocks if b.tag != 'hr'] +
+                          [fn.en_text for fn in page.footnotes])
+        words = _english_ngrams(source)
+        score = len(words & spread_words)
+        if score >= 5 and score / max(1, len(words)) >= .045:
+            hits.append((page.page_num, score))
+    groups = []
+    for page_num, score in hits:
+        if not groups or page_num != groups[-1][-1][0] + 1:
+            groups.append([])
+        groups[-1].append((page_num, score))
+    if not groups:
+        return []
+    return [n for n, _ in max(groups, key=lambda group: sum(score for _, score in group))]
+
+
+def _has_fee_note_fragments(page):
+    """Only use the page-23 mapping while the source still has this layout.
+
+    English edits can change pagination; do not reclassify unrelated blocks.
+    """
+    if page is None or page.page_num != 23:
+        return False
+    blocks = {block.block_id: block for block in page.blocks}
+    return (all(key in blocks for key in ('b0', 'b1', 'b2', 'b3'))
+            and blocks['b1'].en_text.startswith('The Clerk of the Peace in one county')
+            and blocks['b2'].tag == 'table'
+            and any(fn.num == '2' and fn.en_text.startswith('See the table of the fees') for fn in page.footnotes))
+
+
+def misplaced_note_fragment(page_num, block_id, page=None):
+    """Note fragments misplaced by the EPUB paginator; retain editable IDs."""
+    return ((page_num == 21 and block_id == 'b3')
+            or (page_num == 22 and block_id in ('b2', 'b3', 'b4'))
+            or (page_num == 23 and block_id in ('b1', 'b2') and _has_fee_note_fragments(page)))
+
+
+def note_interrupted_join_class(page_num, block_id, page=None):
+    """Join the prose on either side of the misplaced note blocks visually."""
+    if (page_num, block_id) in ((21, 'b2'), (22, 'b1')) or (page_num == 23 and block_id == 'b0' and _has_fee_note_fragments(page)):
+        return ' doc2-joined-start'
+    if (page_num, block_id) in ((21, 'b4'), (22, 'b5')) or (page_num == 23 and block_id == 'b3' and _has_fee_note_fragments(page)):
+        return ' doc2-joined-end'
+    return ''
+
+
+def _note_verse_html(parts):
+    return '<div class="doc2-note-verse">' + ''.join(parts) + '</div>' if parts else ''
+
+
+def _note_fragment_html(parts, page_num):
+    if page_num == 23:
+        return '<div class="doc2-note-table">' + ''.join(parts) + '</div>' if parts else ''
+    return _note_verse_html(parts)
+
+
+def _note_continuation_html(parts, lang):
+    if not parts:
+        return ''
+    label = 'Continuation of note 2 on the previous page' if lang == 'en' else 'Продолжение примечания 2 с предыдущей страницы'
+    return ('<aside class="doc2-footnotes doc2-note-continuation" aria-label="' + escape(label, quote=True) + '">'
+            '<strong>' + escape(label) + '</strong>' + _note_verse_html(parts) + '</aside>')
+
+
+def canonical_translation_panel(number, segments):
+    """Display whole book pages with their live overrides, without rewriting either store."""
+    corpus = book_document.get_corpus()
+    pages = book_pages_for_spread(number, segments)
+    base = book_document.load_base_translations()
+    edits = book_document.load_user_page_edits()
+    sections = []
+    for n in pages:
+        page = corpus.pages[n - 1]
+        merged = {**base.get(str(n), {}), **edits.get(str(n), {})}
+        blocks = []
+        note_fragments = []
+        for block in page.blocks:
+            value = merged.get(block.block_id, '')
+            if block.tag != 'hr' and not isinstance(value, str):
+                value = value.get('text', '') if isinstance(value, dict) else ''
+            rendered = book_document.render_ru_block_html(block, value)
+            if misplaced_note_fragment(n, block.block_id, page):
+                note_fragments.append(rendered)
+            else:
+                join_class = note_interrupted_join_class(n, block.block_id, page)
+                prefix = ' ' if join_class == ' doc2-joined-end' else ''
+                blocks.append('<div class="doc2-block' + join_class + '">' + prefix + rendered + '</div>' if join_class else rendered)
+        if n == 22:
+            blocks.append(_note_continuation_html(note_fragments, 'ru'))
+        if page.footnotes:
+            notes = []
+            for fn in page.footnotes:
+                value = merged.get(fn.fn_id, '')
+                if isinstance(value, dict):
+                    value = value.get('text', '')
+                verse = _note_fragment_html(note_fragments, n) if n in (21, 23) and fn.num == '2' else ''
+                notes.append('<li>' + escape(value or '[Сноска ожидает перевода]') + verse + '</li>')
+            blocks.append('<aside class="doc2-footnotes"><ol>' + ''.join(notes) + '</ol></aside>')
+        label = ' · ваши правки' if str(n) in edits else ''
+        sections.append(f'<section class="doc2-body" lang="ru"><h3>Книжная страница {n}{label}</h3>'
+                        + ''.join(blocks) + f'<p><a class="button" href="/parallel/{n}">'
+                        'Открыть и редактировать в Читалке 2.0</a></p></section>')
+    if not sections:
+        sections.append('<p class="notice">Автоматически сопоставить книжные страницы с этим разворотом не удалось. '
+                        'Откройте Читалку 2.0, чтобы найти нужную страницу.</p>')
+    return ('<section class="panel translation-panel" id="translation"><div class="panel-header">'
+            '<span class="panel-title">Итоговый перевод с вашими правками</span></div>'
+            '<p class="notice">Это тот же постраничный текст, что в Читалке 2.0, включая сохранённые правки. '
+            'Страницы сопоставлены со сканом автоматически и показаны целиком: они могут начинаться или '
+            'заканчиваться за пределами разворота. Сверяйте границы по оригиналу. '
+            'Редактируйте итоговый текст в Читалке 2.0.</p>' + ''.join(sections) + '</section>')
+
+
+def export_russian_translation():
+    """Snapshot canonical pages and keep separate spread-only versions visibly separate."""
+    corpus = book_document.get_corpus()
+    base = book_document.load_base_translations()
+    edits = book_document.load_user_page_edits()
+    spread_edits = translation.load_edits()['spreads']
+    translated = [int(n) for n in set(base) | set(edits) if str(n).isdigit() and int(n) <= len(corpus.pages)]
+    last = max(translated, default=0)
+    parts = ['Джон Говард. Состояние тюрем', '']
+    complete = last == len(corpus.pages)
+    for page in corpus.pages[:last]:
+        merged = {**base.get(str(page.page_num), {}), **edits.get(str(page.page_num), {})}
+        parts.append(f'СТРАНИЦА {page.page_num} · {page.chapter_title_ru}')
+        note_fragments = []
+        for block in page.blocks:
+            if block.tag == 'hr':
+                continue
+            value = merged.get(block.block_id, '')
+            if isinstance(value, dict):
+                value = value.get('text', '')
+            if not isinstance(value, str) or not value.strip():
+                complete = False
+            text = value if isinstance(value, str) and value.strip() else f'[Блок {block.block_id} ожидает перевода]'
+            if misplaced_note_fragment(page.page_num, block.block_id, page):
+                note_fragments.append(text)
+            elif note_interrupted_join_class(page.page_num, block.block_id, page) == ' doc2-joined-end' and parts:
+                parts[-1] = parts[-1].rstrip() + ' ' + text.lstrip()
+            else:
+                parts.append(text)
+        if page.page_num == 22 and note_fragments:
+            parts.append('Продолжение сноски 2 с предыдущей страницы.\n' + '\n'.join(note_fragments))
+        for fn in page.footnotes:
+            value = merged.get(fn.fn_id, '')
+            if isinstance(value, dict):
+                value = value.get('text', '')
+            if not isinstance(value, str) or not value.strip():
+                complete = False
+            text = f'Сноска {fn.num}. ' + (value if isinstance(value, str) and value.strip() else '[Ожидает перевода]')
+            if page.page_num in (21, 23) and fn.num == '2' and note_fragments:
+                text += '\n' + '\n'.join(note_fragments)
+            parts.append(text)
+    parts[1] = ('Постраничный перевод с сохранёнными правками Читалки 2.0. ' +
+                ('Перевод подготовлен для всех страниц и предназначен для ручной вычитки.' if complete
+                 else 'Незаполненные места отмечены; перевод книги ещё не завершён.'))
+    overrides = [(int(n), entry['text']) for n, entry in spread_edits.items()
+                 if n.isdigit() and isinstance(entry.get('text'), str) and entry['text'].strip()]
+    if overrides:
+        parts.append('ОТДЕЛЬНЫЕ ПРАВКИ РАЗВОРОТОВ — НЕ ОБЪЕДИНЕНЫ С ПОСТРАНИЧНЫМ ТЕКСТОМ\n'
+                     'Эти версии сохранены в основной читалке. Они могут пересекаться с правками выше; '
+                     'автоматически объединять их небезопасно. Сверьте их вручную в Читалке 2.0.')
+        for n, text in sorted(overrides):
+            parts.extend([f'РАЗВОРОТ {n}', translation.presentation_text(text, n)])
+    return ('\n\n'.join(parts) + '\n').encode('utf-8')
+
+
+def _tracking_dropdown(select_id, label, entries, action, parameter, hidden=''):
+    """Server-rendered jump form; works with or without JavaScript."""
+    empty = not entries
+    placeholder = 'Пока нет страниц' if empty else 'Выберите из списка…'
+    options = '<option value="" selected>' + placeholder + '</option>'
+    options += ''.join(f'<option value="{n}">{escape(title)}</option>' for n, title in entries)
+    disabled = ' disabled' if empty else ''
+    return (f'<form action="{action}" method="get">{hidden}'
+            f'<label for="{select_id}">{escape(label)} · {len(entries)}'
+            f'<select id="{select_id}" class="input" name="{parameter}" required{disabled}>{options}</select></label>'
+            f'<button class="button" type="submit"{disabled}>Открыть</button></form>')
+
+
+def spread_tracking_panel(query=''):
+    """Track saved spread layers separately from page-based translations."""
+    english = inline_editor.load_edits()['spreads']
+    russian = translation.load_edits()['spreads']
+    corrections = load_corrections()
+    entries, accepted = [], []
+    for n in range(1, len(PAGES) + 1):
+        en = english.get(str(n), {})
+        ru = russian.get(str(n), {})
+        tags = []
+        if isinstance(en.get('segments'), dict) and en['segments']:
+            tags.append('английский текст')
+        if corrections.get(str(n)):
+            tags.append('правила замены')
+        if isinstance(ru.get('text'), str) and ru['text'].strip():
+            tags.append('отдельный перевод')
+        is_accepted = en.get('spread_review', {}).get('state') == 'accepted'
+        label = f'Разворот {n:03}'
+        if tags:
+            entries.append((n, label + ' — ' + ', '.join(tags) + (' · принято' if is_accepted else '')))
+        if is_accepted:
+            accepted.append((n, label + (' · есть сохранённый текст' if tags else '')))
+    hidden = f'<input type="hidden" name="q" value="{escape(query, quote=True)}">' if query else ''
+    return ('<section class="tracking-card" aria-label="Сохранения и проверка разворотов"><h3>Сохранения и проверка разворотов</h3>'
+            '<div class="tracking-lists">'
+            + _tracking_dropdown('spread-edited-select', 'Развороты с сохранённым текстом', entries, '/go', 'spread', hidden)
+            + _tracking_dropdown('spread-accepted-select', 'Принятые развороты', accepted, '/go', 'spread', hidden)
+            + '</div><p>Сохранённый английский текст может включать сверенную транскрипцию; отдельный перевод разворота не объединяется с постраничными правками. «Принято» — решение по развороту.</p></section>')
+
+
+def page_tracking_panel(corpus, user_all, statuses, choices, variant_items, query='', view='book'):
+    """Use explicit saved overrides, variant choices and page review statuses."""
+    total = len(corpus.pages)
+    edited = {int(key) for key, blocks in user_all.items()
+              if str(key).isdigit() and 1 <= int(key) <= total and isinstance(blocks, dict) and blocks}
+    for item in variant_items:
+        page_num = item.get('page')
+        if (isinstance(page_num, int) and 1 <= page_num <= total
+                and str(item.get('id', '')) in choices):
+            edited.add(page_num)
+    accepted = {n for n, state in statuses.items() if isinstance(n, int) and 1 <= n <= total and state == 'accepted'}
+    def label(n):
+        title = corpus.pages[n - 1].chapter_title_ru
+        flags = []
+        if n in edited:
+            flags.append('есть правки')
+        if n in accepted:
+            flags.append('принято')
+        return f'Стр. {n} — {title}' + (' · ' + ', '.join(flags) if flags else '')
+    edits_entries = [(n, label(n)) for n in sorted(edited)]
+    accepted_entries = [(n, label(n)) for n in sorted(accepted)]
+    hidden = (f'<input type="hidden" name="view" value="aligned">' if view == 'aligned' else '')
+    hidden += (f'<input type="hidden" name="q" value="{escape(query, quote=True)}">' if query else '')
+    return ('<section class="tracking-card" aria-label="Мои страницы"><h3>Мои страницы</h3>'
+            '<div class="tracking-lists">'
+            + _tracking_dropdown('doc2-edited-select', 'Страницы с моими правками', edits_entries, '/parallel-go', 'page', hidden)
+            + _tracking_dropdown('doc2-accepted-select', 'Принятые страницы', accepted_entries, '/parallel-go', 'page', hidden)
+            + '</div><p>Правки — сохранённый постраничный перевод и выбранные варианты. «Принято» — ваша отметка проверки страницы. Отдельные версии разворотов учитываются в основной читалке.</p></section>')
+
+
 def _reader_page(number, query=''):
     filename, body = PAGES[number-1]
-    paragraphs, _ = segment_state(number, query=query)
+    paragraphs, segments = segment_state(number, query=query)
     suffix = '?q=' + quote(query) if query else ''
     prev = f'<a class="button" href="/spread/{number-1}{suffix}">← Назад</a>' if number > 1 else '<span class="button disabled">← Назад</span>'
     next_ = f'<a class="button" href="/spread/{number+1}{suffix}">Вперёд →</a>' if number < len(PAGES) else '<span class="button disabled">Вперёд →</span>'
@@ -948,128 +1393,558 @@ def _reader_page(number, query=''):
     scan_controls = f'<div class="scan-controls"><details><summary class="button">Заменить скан</summary><form action="/scan-upload/{number}" method="post" enctype="multipart/form-data"{upload_confirm}><label for="scan-file-{number}">Файл целого разворота: JPG, PNG или одностраничный PDF, до 20 МБ</label><input id="scan-file-{number}" name="scan" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" required><button class="button primary" type="submit">Загрузить скан</button></form></details>{restore_scan}{issue_control}<p class="small">{source_note}</p></div>'
     pilot_link = f'<a class="button" href="/review/{number}">Проверка OCR</a>' if has_review(number) else ''
     omissions_link = f'<a class="button" href="/omissions/{number}">Возможные пропуски</a>'
-    translation_panel = translation.panel(number, query, english_verified=number in VERIFIED_SPREADS)
+    translation_panel = (canonical_translation_panel(number, segments)
+                         + '<p class="notice">Ниже — отдельная версия перевода по разворотам. '
+                           'Её правки не объединяются автоматически с итоговым постраничным текстом выше.</p>'
+                         + translation.panel(number, query, english_verified=number in VERIFIED_SPREADS)
+                           .replace('id="translation"', 'id="spread-translation"', 1)
+                           .replace('>Русский перевод</span>', '>Отдельная версия разворота</span>', 1))
     spread_decision = spread_review_panel(number)
-    content = f'''<div class="heading-row"><div><span class="eyebrow">Режим чтения</span><h2>Книжный разворот</h2><p>Читайте разворот слева и сверяйте его со сканом справа.</p>{badge}</div><div class="top-actions edit-actions"><button type="button" id="edit-toggle" class="button primary">✎ Редактировать текст</button><button type="button" id="edit-save" class="button primary" hidden>Сохранить</button><button type="button" id="edit-cancel" class="button" hidden>Отмена</button><a class="button" href="/history/{number}">История правок</a>{pilot_link}{omissions_link}<a class="button" href="#translation">Русский перевод</a><a class="button" href="#original-scan">К скану</a><a class="button" href="{scan}" target="_blank" rel="noopener">Открыть PDF ↗</a></div></div>
+    tracking_panel = spread_tracking_panel(query)
+    content = f'''<div class="heading-row"><div><span class="eyebrow">Режим чтения</span><h2>Книжный разворот</h2><p>Читайте разворот слева и сверяйте его со сканом справа.</p>{badge}</div><div class="top-actions edit-actions"><button type="button" id="edit-toggle" class="button primary">✎ Редактировать текст</button><button type="button" id="edit-save" class="button primary" hidden>Сохранить</button><button type="button" id="edit-cancel" class="button" hidden>Отмена</button><button type="button" id="edit-merge" class="button" hidden title="Соединить абзац с соседним (курсор в тексте)">⇔ Соединить абзац</button><button type="button" id="edit-split" class="button" hidden title="Разбить абзац в месте курсора">⇕ Разбить абзац</button><a class="button" href="/history/{number}">История правок</a>{pilot_link}{omissions_link}<a class="button" href="#translation">Русский перевод</a><a class="button" href="#original-scan">К скану</a><a class="button" href="{scan}" target="_blank" rel="noopener">Открыть PDF ↗</a></div></div>
 <nav class="nav" aria-label="Перелистывание"><div class="nav-group">{prev}{next_}</div><span class="muted">Разворот {number:03} / {len(PAGES)}</span></nav>
-{spread_decision}<p id="edit-status" class="edit-status" role="status" aria-live="polite" hidden></p><noscript><p class="notice">Для редактирования прямо в тексте включите JavaScript или используйте <a href="/edit/{number}"><u>замену слов</u></a>.</p></noscript><div class="reader"><section class="panel"><div class="panel-header"><span class="panel-title">Распознанный текст</span><span class="panel-subtitle">{text_status}</span></div><div class="text-size-tools" id="text-size-tools" role="group" aria-label="Размер распознанного текста" hidden><span>Размер текста</span><button class="button" type="button" id="text-size-down" aria-label="Уменьшить размер текста">А−</button><output id="text-size-value" aria-live="polite">100%</output><button class="button" type="button" id="text-size-up" aria-label="Увеличить размер текста">А+</button><button class="button" type="button" id="text-size-reset">Обычный</button></div>{page_notice}<div class="book-text" id="editable-book" data-spread="{number}" lang="en">{paragraphs}</div></section><section class="panel scan-panel" id="original-scan"><div class="panel-header"><span class="panel-title">{source_label}</span><span class="panel-subtitle">{escape(filename) if not replacement else "замена"}</span></div><div class="scan-zoom-toolbar" id="scan-zoom-toolbar" role="group" aria-label="Масштаб скана" hidden><button class="button" type="button" id="scan-zoom-out" aria-label="Уменьшить скан">−</button><output id="scan-zoom-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-zoom-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-zoom-reset">По ширине</button><span class="scan-zoom-hint">Прокручивайте увеличенный скан</span></div><div class="scan-wrap scan-zoom-viewport" id="scan-zoom-viewport" tabindex="0" aria-label="Скан: прокручиваемая область"><a id="scan-zoom-link" href="{image_url}&amp;detail=1" target="_blank" rel="noopener" title="Открыть скан на весь экран рабочей области"><img class="scan-frame scan-zoom-image" id="scan-zoom-image" src="{image_url}" data-detail-src="{image_url}&amp;detail=1" alt="Скан разворота {number}." loading="lazy"></a></div>{scan_controls}<p class="scan-fallback">Нажмите на скан, чтобы открыть его на всю рабочую область · <a href="{image_url}&amp;detail=1" target="_blank" rel="noopener"><u>Открыть скан отдельно ↗</u></a> · <a href="{scan}" target="_blank" rel="noopener"><u>Открыть оригинальный PDF ↗</u></a></p></section></div><section class="scan-fullscreen" id="scan-fullscreen" role="dialog" aria-modal="true" aria-labelledby="scan-fullscreen-title" hidden><div class="scan-fullscreen-bar"><span id="scan-fullscreen-title" class="scan-fullscreen-title">Скан · разворот {number:03}</span><button class="button" type="button" id="scan-fullscreen-out" aria-label="Уменьшить скан">−</button><output id="scan-fullscreen-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-fullscreen-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-fullscreen-fit">Вместить</button><span class="scan-fullscreen-help">Прокручивайте изображение · Esc — закрыть</span><button class="button" type="button" id="scan-fullscreen-close">Закрыть ✕</button></div><div class="scan-fullscreen-view" id="scan-fullscreen-view" tabindex="0" aria-label="Увеличенный скан, прокручиваемая область"><div class="scan-fullscreen-stage"><img id="scan-fullscreen-image" class="scan-fullscreen-image" alt="Скан разворота {number}" draggable="false"></div></div></section>{translation_panel}<nav class="nav bottom-nav" aria-label="Перелистывание в конце"><div class="nav-group">{prev}{next_}</div><a href="#top" class="muted">↑ В начало</a></nav><p class="notice book-note">{text_note} Скан показан рядом для сверки; на узких экранах — ниже. Номера страниц вводной части переведены из римских цифр в арабские; границы по OCR могут быть неточными.</p>'''
+{spread_decision}{tracking_panel}<p id="edit-status" class="edit-status" role="status" aria-live="polite" hidden></p><noscript><p class="notice">Для редактирования прямо в тексте включите JavaScript или используйте <a href="/edit/{number}"><u>замену слов</u></a>.</p></noscript><div class="reader"><section class="panel"><div class="panel-header"><span class="panel-title">Распознанный текст</span><span class="panel-subtitle">{text_status}</span></div><div class="text-size-tools" id="text-size-tools" role="group" aria-label="Размер распознанного текста" hidden><span>Размер текста</span><button class="button" type="button" id="text-size-down" aria-label="Уменьшить размер текста">А−</button><output id="text-size-value" aria-live="polite">100%</output><button class="button" type="button" id="text-size-up" aria-label="Увеличить размер текста">А+</button><button class="button" type="button" id="text-size-reset">Обычный</button></div>{page_notice}<div class="book-text" id="editable-book" data-spread="{number}" lang="en">{paragraphs}</div></section><section class="panel scan-panel" id="original-scan"><div class="panel-header"><span class="panel-title">{source_label}</span><span class="panel-subtitle">{escape(filename) if not replacement else "замена"}</span></div><div class="scan-zoom-toolbar" id="scan-zoom-toolbar" role="group" aria-label="Масштаб скана" hidden><button class="button" type="button" id="scan-zoom-out" aria-label="Уменьшить скан">−</button><output id="scan-zoom-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-zoom-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-zoom-reset">По ширине</button><span class="scan-zoom-hint">Прокручивайте увеличенный скан</span></div><div class="scan-wrap scan-zoom-viewport" id="scan-zoom-viewport" tabindex="0" aria-label="Скан: прокручиваемая область"><a id="scan-zoom-link" href="{image_url}&amp;detail=1" target="_blank" rel="noopener" title="Открыть скан на весь экран рабочей области"><img class="scan-frame scan-zoom-image" id="scan-zoom-image" src="{image_url}" data-detail-src="{image_url}&amp;detail=1" alt="Скан разворота {number}." loading="lazy"></a></div>{scan_controls}<p class="scan-fallback">Нажмите на скан, чтобы открыть его на всю рабочую область · <a href="{image_url}&amp;detail=1" target="_blank" rel="noopener"><u>Открыть скан отдельно ↗</u></a> · <a href="{scan}" target="_blank" rel="noopener"><u>Открыть оригинальный PDF ↗</u></a></p></section></div><section class="scan-fullscreen" id="scan-fullscreen" role="dialog" aria-modal="true" aria-labelledby="scan-fullscreen-title" hidden><div class="scan-fullscreen-bar"><span id="scan-fullscreen-title" class="scan-fullscreen-title">Скан · разворот {number:03}</span><button class="button" type="button" id="scan-fullscreen-out" aria-label="Уменьшить скан">−</button><output id="scan-fullscreen-level" aria-live="polite">100%</output><button class="button" type="button" id="scan-fullscreen-in" aria-label="Увеличить скан">+</button><button class="button" type="button" id="scan-fullscreen-fit">Вместить</button><span class="scan-fullscreen-help">Прокручивайте изображение · Esc — закрыть</span><button class="button" type="button" id="scan-fullscreen-close">Закрыть ✕</button></div><div class="scan-fullscreen-view" id="scan-fullscreen-view" tabindex="0" aria-label="Увеличенный скан, прокручиваемая область"><div class="scan-fullscreen-stage"><img id="scan-fullscreen-image" class="scan-fullscreen-image" alt="Скан разворота {number}" draggable="false"></div></div></section>{translation_panel}<nav class="nav bottom-nav" aria-label="Перелистывание в конце"><div class="nav-group">{prev}{next_}</div><a href="#top" class="muted">↑ В начало</a></nav><p class="notice book-note">{text_note} Скан показан рядом для сверки; на узких экранах — ниже. Номера страниц вводной части переведены из римских цифр в арабские; границы по OCR могут быть неточными.</p>'''
     return shell(content, number, query).replace('</body>', inline_editor.SCRIPT + TEXT_SIZE_SCRIPT + SCAN_ZOOM_SCRIPT + '</body>')
 
-def parallel_page(number, query=''):
-    with _CORRECTIONS_LOCK:
-        _, segments = segment_state(number)
-        # Для интерлиньяжа пропускаем колонтитулы/заголовки — оставляем только содержательные абзацы
-        # (обложка s0 и колонтитул EDITOR'S INTRODUCTION s1 не считаем абзацем, как на скане)
-        en_blocks_raw = []
-        for seg_id in sorted(segments, key=lambda s: int(s[1:])):
-            txt = segments[seg_id]
-            if not txt or not txt.strip():
-                continue
-            if seg_id in ('s0', 's1'):
-                continue
-            if heading_line(txt.strip()):
-                continue
-            if '\t' in txt:
-                # Смешанный сегмент (проза + маленькие таблицы как в 084): режем по абзацам,
-                # проза → <p>, табличные блоки → настоящая <table>, иначе был один <pre> на весь s5
-                for sub in txt.split('\n\n'):
-                    if not sub.strip():
-                        continue
-                    if '\t' in sub:
-                        rows = []
-                        for line in sub.split('\n'):
-                            if not line.strip():
-                                continue
-                            cells = line.split('\t')
-                            tds = ''.join(f'<td>{(inline_editor.highlight(c, query) if query else escape(c))}</td>' for c in cells)
-                            rows.append(f'<tr>{tds}</tr>')
-                        if rows:
-                            table_html = f'<div class="table-wrap" data-seg="{seg_id}"><table class="book-table"><tbody>{"".join(rows)}</tbody></table></div>'
-                            en_blocks_raw.append((seg_id, table_html, sub))
-                    else:
-                        highlighted = inline_editor.highlight(sub, query) if query else escape(sub)
-                        # сохраняем одиночные переносы внутри абзаца как на скане (Rix / списки)
-                        if '\n' in sub:
-                            highlighted = highlighted.replace('\n', '<br>')
-                        en_blocks_raw.append((seg_id, f'<p data-seg="{seg_id}">{highlighted}</p>', sub))
+def _parallel_render_mixed_block(sub, query, seg_id=None):
+    """Split mixed prose/tab lines into <p> and structured <table class="book-table">."""
+    seg_attr = f' data-seg="{seg_id}"' if seg_id else ''
+    pieces = []
+    prose_buf = []
+    tab_buf = []
+
+    def flush_prose():
+        if not prose_buf:
+            return
+        text_chunk = '\n'.join(prose_buf)
+        prose_buf.clear()
+        h = inline_editor.highlight(text_chunk, query) if query else escape(text_chunk)
+        if '\n' in text_chunk:
+            h = h.replace('\n', '<br>')
+        pieces.append((f'<p{seg_attr}>{h}</p>', text_chunk))
+
+    def flush_tabs():
+        if not tab_buf:
+            return
+        lines = list(tab_buf)
+        tab_buf.clear()
+        col_count = max(len(ln.split('\t')) for ln in lines)
+        first = lines[0]
+        has_hdr = (len(lines) > 1
+                   and not first.startswith(('From foregoing', 'С предыдущ', '“Paid by', '«Уплачено', 'Transported', 'Сослано'))
+                   and (first.startswith(('Place\t', 'Место\t', 'Year\t', 'Год\t', 'Sessions\t', 'Сессии\t',
+                                          'PEACE\t', 'МИР\t', 'Circuit / fee\t', 'Округ', 'London prisons', 'Лондонские'))
+                        or first.startswith('\t1779\t') or first.startswith('\tMurder\t') or first.startswith('\tУбийство\t')
+                        or first.startswith('\t£\t')))
+        insert_and_gap = col_count == 8 and any('\tAnd\t' in ln for ln in lines)
+        thead_html = ''
+        body_rows = []
+        for idx, ln in enumerate(lines):
+            cells = ln.split('\t')
+            if insert_and_gap and len(cells) == 7:
+                cells = cells[:4] + [''] + cells[4:]
+            if len(cells) < col_count:
+                cells = cells + [''] * (col_count - len(cells))
+            cell_htmls = []
+            for c_idx, c in enumerate(cells):
+                h = inline_editor.highlight(c, query) if query else escape(c)
+                cls = ' class="num-col"' if c_idx > 0 and c != 'And' else ''
+                tag = 'th' if idx == 0 and has_hdr else 'td'
+                cell_htmls.append(f'<{tag}{cls}>{h}</{tag}>')
+            if idx == 0 and has_hdr:
+                thead_html = f'<thead><tr>{"".join(cell_htmls)}</tr></thead>'
             else:
-                highlighted = inline_editor.highlight(txt, query) if query else escape(txt)
-                if '\n' in txt:
-                    highlighted = highlighted.replace('\n', '<br>')
-                en_blocks_raw.append((seg_id, f'<p data-seg="{seg_id}">{highlighted}</p>', txt))
-        # Сегменты берём как сохранено в принятых правках (text_edits.json) — без хаков.
-        # Для 001 правка s5+s6 уже сохранена в данных (см. accepted_english), поэтому здесь просто список.
-        en_blocks = [html for _, html, _ in en_blocks_raw]
-        en_html = ''.join(en_blocks) or '<p class="empty">Нет английского текста</p>'
-        ru_text, _, _ = translation.translation_state(number, translation.load_edits())
-        if ru_text:
-            ru_paras = ru_text.split('\n\n')
-            ru_blocks = []
-            for para in ru_paras:
-                stripped = para.strip()
-                if not stripped:
-                    continue
-                # Фильтруем короткие заголовки в переводе (как s0/s1 в оригинале) — чтобы не сбивать интерлиньяж
-                # Пример: "Редакторское вступление" (23 символа, без точки, 2 слова) — это заголовок, не абзац
-                if len(stripped) < 80 and '\t' not in stripped and '\n' not in stripped and stripped.count('.') == 0 and stripped.count('!') == 0 and stripped.count('?') == 0 and stripped.count('…') == 0 and len(stripped.split()) <= 8:
-                    # похоже на заголовок, пропускаем
-                    continue
-                if '\t' in para:
-                    h = inline_editor.highlight(para, query) if query else escape(para)
-                    ru_blocks.append(f'<pre class="ocr-table">{h}</pre>')
-                else:
-                    h = inline_editor.highlight(para, query) if query else escape(para)
-                    ru_blocks.append(f'<p>{h}</p>')
-            ru_html = ''.join(ru_blocks) if ru_blocks else '<p class="empty">Перевод пока не подготовлен — абзацы не распознаны</p>'
+                lbl = cells[0].strip().lower()
+                is_tot = bool(lbl) and (lbl in ('total', 'great total', 'grand total', 'total transports', 'итого', 'всего', 'общий итог')
+                                        or lbl.startswith(('total ', 'total (', 'итого ', 'всего ', 'общий итог'))
+                                        or lbl.endswith((' total', ' итого')))
+                tr_cls = ' class="total-row"' if is_tot else ''
+                body_rows.append(f'<tr{tr_cls}>{"".join(cell_htmls)}</tr>')
+        raw_chunk = '\n'.join(lines)
+        tbl = f'<div class="table-wrap"{seg_attr}><table class="book-table parallel-stat-table">{thead_html}<tbody>{"".join(body_rows)}</tbody></table></div>'
+        pieces.append((tbl, raw_chunk))
+
+    for line in sub.split('\n'):
+        if not line.strip():
+            continue
+        if '\t' in line:
+            flush_prose()
+            tab_buf.append(line)
         else:
-            ru_html = '<p class="empty">Перевод пока не подготовлен — появится после прогона LLM</p>'
-        en_cnt = len(re.findall(re.escape(query), ' '.join(segments.values()), re.IGNORECASE)) if query else 0
-        ru_cnt = len(re.findall(re.escape(query), ru_text, re.IGNORECASE)) if query and ru_text else 0
-        prev = f'<a class="button" href="/parallel/{number-1}?q={quote(query)}">← {number-1:03}</a>' if number > 1 else '<span class="button disabled">←</span>'
-        nxt = f'<a class="button" href="/parallel/{number+1}?q={quote(query)}">{number+1:03} →</a>' if number < len(PAGES) else '<span class="button disabled">→</span>'
-        search_val = escape(query, quote=True)
-        # статус перевода разворота
-        cur_status = get_translation_status(number)
+            flush_tabs()
+            prose_buf.append(line)
+    flush_tabs()
+    flush_prose()
+    return pieces
+
+
+def _spread_to_doc_page(spread_num: int) -> int:
+    corpus = book_document.get_corpus()
+    if spread_num in corpus.spread_to_page:
+        return corpus.spread_to_page[spread_num]
+    # Find the chapter whose start_spread is closest <= spread_num (excluding frontmatter/index special order)
+    best_page = 1
+    best_start = -1
+    for ch in corpus.chapters:
+        sp = book_document.CHAPTER_START_SPREADS.get(ch.slug, 1)
+        if sp <= 160 and sp <= spread_num and sp >= best_start:
+            best_start = sp
+            best_page = ch.start_page
+    if spread_num >= 161:
+        return 1
+    return best_page
+
+
+def parallel_page(number, query='', view='book', saved_msg=''):
+    with _CORRECTIONS_LOCK:
+        corpus = book_document.get_corpus()
+        total_pages = len(corpus.pages)
+        page_num = max(1, min(total_pages, int(number)))
+        page = corpus.pages[page_num - 1]
+        base_all = book_document.load_base_translations()
+        user_all = book_document.load_user_page_edits()
+        statuses = book_document.load_page_statuses()
+
+        # Overall & per-chapter translation progress
+        translated_total = 0
+        chapter_done: dict[int, int] = {ch.chapter_idx: 0 for ch in corpus.chapters}
+        for bp in corpus.pages:
+            _, st_kind = book_document.get_page_translation(bp)
+            if st_kind in ('llm', 'user', 'partial'):
+                translated_total += 1
+                chapter_done[bp.chapter_idx] = chapter_done.get(bp.chapter_idx, 0) + 1
+
+        pct = round(100.0 * translated_total / max(1, total_pages), 1)
+        merged_ru, state_kind = book_document.get_page_translation(page)
+        query_re = re.compile(re.escape(query), re.IGNORECASE) if query else None
+
+        # Render Left Page (English Original) and Right Page (Russian LLM Translation)
+        en_block_htmls: list[str] = []
+        ru_block_htmls: list[str] = []
+        aligned_rows: list[str] = []
+        edit_rows: list[str] = []
+        edit_note_fragments: list[str] = []
+        en_note_fragments: list[str] = []
+        ru_note_fragments: list[str] = []
+
+        en_plain_all: list[str] = []
+        ru_plain_all: list[str] = []
+
+        page_variants = book_document.variants_for_page(page_num)
+        var_choices = book_document.load_variant_choices()
+        variants_by_bid: dict[str, list[tuple[int, dict]]] = {}
+        for v_idx, v_item in page_variants:
+            v_bid = str(v_item.get('block_id', ''))
+            variants_by_bid.setdefault(v_bid, []).append((v_idx, v_item))
+
+        for blk in page.blocks:
+            is_h = blk.tag in ('h1', 'h2', 'h3', 'h4')
+            h_cls = (' doc2-heading-block' if is_h else '') + note_interrupted_join_class(page_num, blk.block_id, page)
+            blk_vars = variants_by_bid.get(blk.block_id)
+            if blk.tag == 'table' and blk.table_spec is not None and query_re is not None:
+                en_rendered = book_document.render_table_from_spec(blk.table_spec, blk.en_text, lang='en', query_re=query_re)
+            else:
+                en_rendered = book_document.highlight_en_html(blk.en_html, query_re, block_variants=blk_vars, choices=var_choices)
+
+            ru_val = merged_ru.get(blk.block_id, '')
+            ru_rendered = book_document.render_ru_block_html(blk, ru_val, query_re=query_re, block_variants=blk_vars, choices=var_choices)
+
+            en_plain_all.append(blk.en_text)
+            if ru_val:
+                ru_plain_all.append(ru_val)
+
+            join_space = ' ' if note_interrupted_join_class(page_num, blk.block_id, page) == ' doc2-joined-end' else ''
+            en_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{join_space}{en_rendered}</div>'
+            ru_wrapped = f'<div class="doc2-block{h_cls}" data-bid="{blk.block_id}">{join_space}{ru_rendered}</div>'
+            if misplaced_note_fragment(page_num, blk.block_id, page):
+                en_note_fragments.append(en_wrapped)
+                ru_note_fragments.append(ru_wrapped)
+            else:
+                en_block_htmls.append(en_wrapped)
+                ru_block_htmls.append(ru_wrapped)
+                aligned_rows.append(
+                    f'<div class="doc2-aligned-row">'
+                    f'<div class="doc2-aligned-cell doc2-body" lang="en">{en_wrapped}</div>'
+                    f'<div class="doc2-aligned-cell doc2-body" lang="ru">{ru_wrapped}</div>'
+                    f'</div>'
+                )
+
+            if blk.tag != 'hr':
+                rows_hint = max(2, min(14, len(blk.en_text) // 90 + blk.en_text.count('\n') + 1))
+                kind_lbl = 'Таблица (ячейки через Tab)' if blk.tag == 'table' else f'Блок {blk.block_id} (<{blk.tag}>)'
+                edit_item = (
+                    f'<div class="doc2-edit-item">'
+                    f'<div><span class="small">Оригинал · {escape(kind_lbl)}</span>'
+                    f'<div class="doc2-edit-en" lang="en">{escape(blk.en_text)}</div></div>'
+                    f'<div><label class="small" for="ru-{blk.block_id}">Русский перевод · {escape(blk.block_id)}</label>'
+                    f'<textarea id="ru-{blk.block_id}" class="input" name="{blk.block_id}" rows="{rows_hint}" '
+                    f'style="width:100%;font:14.5px/1.55 Georgia,serif;white-space:pre-wrap">{escape(ru_val)}</textarea></div>'
+                    f'</div>'
+                )
+                if misplaced_note_fragment(page_num, blk.block_id, page):
+                    edit_note_fragments.append(edit_item)
+                else:
+                    edit_rows.append(edit_item)
+
+        # Footnotes at bottom of Left Page & Right Page
+        en_fn_items: list[str] = []
+        ru_fn_items: list[str] = []
+        if page_num == 22 and edit_note_fragments:
+            edit_rows.append('<h3 class="doc2-edit-note-heading">Продолжение примечания 2 с предыдущей страницы</h3>')
+            edit_rows.extend(edit_note_fragments)
+        for fn in page.footnotes:
+            fn_key = f'fn-{fn.num}'
+            fn_vars = variants_by_bid.get(fn_key)
+            en_fn_h = book_document.highlight_en_html(fn.en_html, query_re, block_variants=fn_vars, choices=var_choices)
+            en_verse = _note_fragment_html(en_note_fragments, page_num) if page_num in (21, 23) and fn.num == '2' else ''
+            en_fn_items.append(
+                f'<li id="en-fn-{escape(fn.num)}">{en_fn_h}{en_verse} '
+                f'<a class="doc-fn-ref" href="#en-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
+            )
+            en_plain_all.append(fn.en_text)
+
+            ru_fn_val = merged_ru.get(fn_key, '')
+            if ru_fn_val.strip():
+                ru_plain_all.append(ru_fn_val)
+                ru_fn_h = book_document.highlight_with_variants(ru_fn_val, query_re, block_variants=fn_vars, choices=var_choices, lang='ru')
+                ru_verse = _note_fragment_html(ru_note_fragments, page_num) if page_num in (21, 23) and fn.num == '2' else ''
+                ru_fn_items.append(
+                    f'<li id="ru-fn-{escape(fn.num)}">{ru_fn_h}{ru_verse} '
+                    f'<a class="doc-fn-ref" href="#ru-ref-{escape(fn.num)}" aria-label="К тексту">↩</a></li>'
+                )
+            else:
+                ru_verse = _note_fragment_html(ru_note_fragments, page_num) if page_num in (21, 23) and fn.num == '2' else ''
+                ru_fn_items.append(
+                    f'<li id="ru-fn-{escape(fn.num)}"><span class="muted">[Сноска {escape(fn.num)} ожидает перевода]</span>{ru_verse}</li>'
+                )
+
+            fn_rows = max(2, min(10, len(fn.en_text) // 90 + 1))
+            edit_rows.append(
+                f'<div class="doc2-edit-item">'
+                f'<div><span class="small">Сноска оригинала ¹.. ({escape(fn_key)})</span>'
+                f'<div class="doc2-edit-en" lang="en">{escape(fn.en_text)}</div></div>'
+                f'<div><label class="small" for="ru-{escape(fn_key)}">Перевод сноски {escape(fn.num)}</label>'
+                f'<textarea id="ru-{escape(fn_key)}" class="input" name="{escape(fn_key)}" rows="{fn_rows}" '
+                f'style="width:100%;font:14px/1.5 Georgia,serif;white-space:pre-wrap">{escape(ru_fn_val)}</textarea></div>'
+                f'</div>'
+            )
+            if page_num in (21, 23) and fn.num == '2' and edit_note_fragments:
+                edit_rows.append('<h3 class="doc2-edit-note-heading">Продолжение примечания 2</h3>')
+                edit_rows.extend(edit_note_fragments)
+
+        en_fn_html = f'<aside class="doc2-footnotes" aria-label="Footnotes"><ol>{"".join(en_fn_items)}</ol></aside>' if en_fn_items else ''
+        ru_fn_html = f'<aside class="doc2-footnotes" aria-label="Сноски"><ol>{"".join(ru_fn_items)}</ol></aside>' if (ru_fn_items and state_kind != 'empty') else ''
+        if page_num == 22:
+            en_fn_html = _note_continuation_html(en_note_fragments, 'en') + en_fn_html
+            if state_kind != 'empty':
+                ru_fn_html = _note_continuation_html(ru_note_fragments, 'ru') + ru_fn_html
+
+        if state_kind == 'empty':
+            ru_leaf_body = (
+                f'<div class="doc2-empty-leaf">'
+                f'<strong>Страница {page_num} ожидает очереди LLM-перевода</strong><br>'
+                f'<span class="small">Глава {page.chapter_idx}: «{escape(page.chapter_title_ru)}» '
+                f'(стр. {page.chapter_page_idx} из {page.chapter_page_count}).<br>'
+                f'Вы также можете ввести или отредактировать перевод ниже вручную.</span>'
+                f'</div>'
+            )
+            state_badge = '<span style="background:#f3f0e6;padding:2px 8px;border-radius:6px;border:1px solid #d4cebe;font-size:12px;text-transform:none;letter-spacing:0">в очереди на перевод</span>'
+        else:
+            ru_leaf_body = ''.join(ru_block_htmls)
+            state_labels = {
+                'llm': ('✓ Перевод LLM', '#e5f0e2', '#8eb086'),
+                'user': ('✎ С вашими правками', '#e6eef8', '#8aa8cc'),
+                'partial': ('◐ Частичный перевод', '#fbf2dd', '#d4b675'),
+            }
+            slbl, sbg, sbdr = state_labels.get(state_kind, ('Перевод', '#f0eee8', '#c8c4b8'))
+            state_badge = f'<span style="background:{sbg};padding:2px 8px;border-radius:6px;border:1px solid {sbdr};font-size:12px;text-transform:none;letter-spacing:0;color:#273424">{slbl}</span>'
+
+        orig_p_note = f' · печ. с. {", ".join(page.printed_pages)}' if page.printed_pages else ''
+        en_cnt = len(query_re.findall('\n'.join(en_plain_all))) if query_re else 0
+        ru_cnt = len(query_re.findall('\n'.join(ru_plain_all))) if query_re else 0
+
+        # Query & view URL params
+        q_suffix = f'&q={quote(query)}' if query else ''
+        v_param = 'aligned' if view == 'aligned' else 'book'
+        def page_url(pnum: int, v_override: str | None = None) -> str:
+            vv = v_override or v_param
+            qs_parts = []
+            if vv == 'aligned':
+                qs_parts.append('view=aligned')
+            if query:
+                qs_parts.append(f'q={quote(query)}')
+            return f'/parallel/{pnum}' + ('?' + '&'.join(qs_parts) if qs_parts else '')
+
+        prev_btn = f'<a class="button" id="doc2-prev-link" href="{page_url(page_num - 1)}">← Стр. {page_num - 1}</a>' if page_num > 1 else '<span class="button disabled">← Начало</span>'
+        next_btn = f'<a class="button primary" id="doc2-next-link" href="{page_url(page_num + 1)}">Стр. {page_num + 1} →</a>' if page_num < total_pages else '<span class="button disabled">Конец →</span>'
+
+        # Chapter dropdown
+        ch_options = []
+        for ch in corpus.chapters:
+            done_c = chapter_done.get(ch.chapter_idx, 0)
+            mark = '✓ ' if done_c >= ch.page_count else (f'{done_c}/{ch.page_count} · ' if done_c > 0 else '')
+            sel = ' selected' if ch.chapter_idx == page.chapter_idx else ''
+            ch_options.append(
+                f'<option value="{ch.start_page}"{sel}>'
+                f'{ch.chapter_idx:02d}. {mark}{escape(ch.title_ru)} (стр. {ch.start_page}–{ch.end_page})'
+                f'</option>'
+            )
+
+        # Page review status form
+        cur_status = statuses.get(page_num, '')
         cur_label = STATUS_CHOICES.get(cur_status, 'не отмечено')
         cur_color = STATUS_COLORS.get(cur_status, '#f0eee8')
         cur_badge = f'<span style="background:{cur_color};padding:2px 8px;border-radius:6px;border:1px solid #c8c4b8;font-size:13px">{escape(cur_label)}</span>'
+        search_val = escape(query, quote=True)
         q_hidden = f'<input type="hidden" name="q" value="{search_val}">' if query else ''
+        v_hidden = f'<input type="hidden" name="view" value="{escape(v_param, quote=True)}">' if v_param == 'aligned' else ''
         clear_btn = '<button class="button" type="submit" name="status" value="">Сбросить</button>' if cur_status else ''
-        primary_accepted = ' primary' if cur_status == 'accepted' else ''
-        primary_needs = ' primary' if cur_status == 'needs_work' else ''
-        primary_redo = ' primary' if cur_status == 'redo' else ''
-        status_form = f'<form action="/translation-status/{number}" method="post" class="editor-card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0">{q_hidden}<span class="small">Статус перевода: {cur_badge}</span><button class="button{primary_accepted}" type="submit" name="status" value="accepted">✓ Принято</button><button class="button{primary_needs}" type="submit" name="status" value="needs_work">◐ Доработать</button><button class="button{primary_redo}" type="submit" name="status" value="redo">✗ Переделать</button>{clear_btn}</form>'
-        # Интерлиньяж: под каждой строкой оригинала — её перевод
-        max_blocks = max(len(en_blocks), len(ru_blocks) if ru_text else 0)
-        pairs = []
-        for i in range(max_blocks):
-            en = en_blocks[i] if i < len(en_blocks) else '<p class="empty">—</p>'
-            if ru_text:
-                ru = ru_blocks[i] if i < len(ru_blocks) else '<p class="empty">— нет пары —</p>'
-            else:
-                ru = '<p class="empty">Перевод пока не подготовлен</p>' if i == 0 else ''
-                if i > 0:
-                    ru = ''
-            # стиль: EN — обычный, RU — под ним с отступом и фоном + статус-бейдж для каждого абзаца (показывает общий статус разворота)
-            pairs.append(f'<div class="parallel-pair" style="margin:0 0 1.1em;padding:0 0 0.9em;border-bottom:1px solid #e8e6df"><div class="en-line" lang="en" style="font-size:17px;line-height:1.6">{en}</div><div class="ru-line" lang="ru" style="font-size:17px;line-height:1.6;background:#f9f8f3;border-left:3px solid #52664f;padding:6px 10px;margin-top:6px">{ru}</div></div>')
-        interleaved = ''.join(pairs) if pairs else '<p class="empty">Нет текста</p>'
-        # форма редактирования перевода прямо в параллельной читалке (чтобы не ходить в старую)
-        current_ru = ru_text or ''
-        expected = translation.revision(number, translation.load_edits())
-        safe_ru = escape(current_ru)
-        # подсказка: покажем количество абзацев и что пустая строка — разделитель
-        ru_edit_form = f'''<section class="editor-card" id="edit-parallel-translation" style="margin-top:18px"><h3>Редактировать перевод этого разворота</h3><p class="small">Правьте прямо здесь, в «Читалке 2.0». Абзацы отделяйте <b>пустой строкой</b> (двойной перенос). Сохраняется в тот же файл <code>translation_edits.json</code>, что и в старой читалке. История доступна по кнопке рядом.</p><form method="post" action="/translation/{number}"><input type="hidden" name="expected" value="{expected}"><input type="hidden" name="next" value="parallel"><input type="hidden" name="q" value="{search_val}"><label class="label" for="parallel-translation-{number}">Текст перевода</label><textarea id="parallel-translation-{number}" class="input translation-textarea" name="text" rows="12" style="min-height:220px;font:14px/1.6 Georgia,serif;white-space:pre-wrap">{safe_ru}</textarea><p class="small">Пустое поле вернёт подготовленный перевод; прежние варианты — в истории. В таблицах ячейки — через табуляцию.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="button primary" type="submit">Сохранить перевод</button><a class="button" href="/translation-history/{number}">История перевода</a><a class="button" href="/spread/{number}#translation">Старая панель перевода</a></div></form></section>'''
-        content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Интерлиньяж</span><h2>Разворот {number:03} — построчно</h2><p>Под каждой строкой оригинала — её перевод. Поиск подсвечивает слово в обоих.</p></div><div class="top-actions"><a class="button" href="/spread/{number}">← К скану (старая)</a><a class="button" href="/parallel/{number+1}">Далее →</a></div></div>
-<nav class="nav"><div class="nav-group">{prev}{nxt}</div><span class="muted">Разворот {number:03} / {len(PAGES)}</span><a href="/spread/{number}" class="button">К привычной читалке</a></nav>
-<form action="/parallel/{number}" method="get" class="editor-card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><label style="flex:1">Подсветить слово в обоих текстах<input class="input" name="q" value="{search_val}" placeholder="напр. abuse или злоупотребление" maxlength="200"></label><button class="button primary" type="submit">Подсветить</button>{f'<span class="small">Найдено: EN {en_cnt} · RU {ru_cnt}</span>' if query else ''}</form>
-{status_form}
-<div class="reader" style="display:block">
-<section class="panel"><div class="panel-header"><span class="panel-title">Интерлиньяж EN → RU</span><span class="panel-subtitle">под каждой строкой оригинала — перевод · {len(en_blocks)} EN · {len(ru_blocks) if ru_text else 0} RU · {cur_badge}</span></div><div class="book-text" style="font-size:16px;padding-top:18px">{interleaved}</div></section>
+
+        status_form = (
+            f'<form action="/parallel-status/{page_num}" method="post" class="editor-card" '
+            f'style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">'
+            f'{q_hidden}{v_hidden}'
+            f'<span class="small">Проверка страницы {page_num}: {cur_badge}</span>'
+            f'<button class="button{" primary" if cur_status == "accepted" else ""}" type="submit" name="status" value="accepted">✓ Принято</button>'
+            f'<button class="button{" primary" if cur_status == "needs_work" else ""}" type="submit" name="status" value="needs_work">◐ Доработать</button>'
+            f'<button class="button{" primary" if cur_status == "redo" else ""}" type="submit" name="status" value="redo">✗ Переделать</button>'
+            f'{clear_btn}'
+            f'</form>'
+        )
+
+        # Open-book two-page view vs paragraph-aligned two-page view
+        if v_param == 'aligned':
+            book_html = (
+                f'<div class="doc2-aligned-grid" aria-label="Две страницы с выравниванием абзацев">'
+                f'<div class="doc2-aligned-row" style="background:#f5f2e8;border-bottom:1.5px solid #cfc9bc">'
+                f'<div class="doc2-aligned-cell"><div class="doc2-running-head" style="border:0;margin:0;padding:0">'
+                f'<span class="doc2-running-lang">Страница оригинала · EN</span>'
+                f'<span>{escape(page.chapter_title_en)}{escape(orig_p_note)}</span></div></div>'
+                f'<div class="doc2-aligned-cell"><div class="doc2-running-head" style="border:0;margin:0;padding:0">'
+                f'<span class="doc2-running-lang">Русский перевод · RU</span>'
+                f'<span>{state_badge}</span></div></div>'
+                f'</div>'
+                f'{"".join(aligned_rows)}'
+                f'{f"""<div class="doc2-aligned-row"><div class="doc2-aligned-cell">{en_fn_html}</div><div class="doc2-aligned-cell">{ru_fn_html}</div></div>""" if en_fn_items else ""}'
+                f'</div>'
+            )
+        else:
+            book_html = (
+                f'<div class="doc2-open-book" aria-label="Двухстраничный разворот: оригинал и русский перевод">'
+                f'<article class="doc2-page doc2-page-left" lang="en">'
+                f'<header class="doc2-running-head">'
+                f'<span class="doc2-running-lang">Текст оригинала · EN</span>'
+                f'<span>{escape(page.chapter_title_en)}{escape(orig_p_note)}</span>'
+                f'</header>'
+                f'<div class="doc2-body">{"".join(en_block_htmls)}</div>'
+                f'{en_fn_html}'
+                f'<footer class="doc2-folio">— {page_num} —</footer>'
+                f'</article>'
+                f'<article class="doc2-page doc2-page-right" lang="ru">'
+                f'<header class="doc2-running-head">'
+                f'<span class="doc2-running-lang">Русский перевод · LLM</span>'
+                f'<span>{escape(page.chapter_title_ru)} &nbsp; {state_badge}</span>'
+                f'</header>'
+                f'<div class="doc2-body">{ru_leaf_body}</div>'
+                f'{ru_fn_html}'
+                f'<footer class="doc2-folio">— {page_num} —</footer>'
+                f'</article>'
+                f'</div>'
+            )
+
+        has_user_override = str(page_num) in user_all
+        reset_override_btn = (
+            '<button class="button" type="submit" name="action" value="reset">Сбросить мои правки к переводу LLM</button>'
+            if has_user_override else ''
+        )
+        alert_html = f'<p class="editor-message" role="status">{escape(saved_msg)}</p>' if saved_msg else ''
+        view_toggle = (
+            f'<a class="button{" primary" if v_param == "book" else ""}" href="{page_url(page_num, "book")}">◫ Две страницы (книга)</a>'
+            f'<a class="button{" primary" if v_param == "aligned" else ""}" href="{page_url(page_num, "aligned")}">☰ Вровень по абзацам</a>'
+        )
+
+        # Interactive disputed-moments & translation-variants panel
+        var_cards: list[str] = []
+        pending_vars_on_page = 0
+        for v_idx, v_item in page_variants:
+            v_bid = str(v_item.get('block_id', ''))
+            cur_blk_txt = merged_ru.get(v_bid, '')
+            matched_phrase, is_chosen = book_document.resolve_variant_in_text(v_item, cur_blk_txt, var_choices)
+            if not matched_phrase:
+                continue
+            if not is_chosen:
+                pending_vars_on_page += 1
+            vid = str(v_item.get('id', ''))
+            en_src = str(v_item.get('en', ''))
+            note_txt = str(v_item.get('note', ''))
+            opts = [str(o).strip() for o in v_item.get('options', []) if str(o).strip()]
+            c_cls = ' is-chosen' if is_chosen else ''
+            jump_lbl = f'✓{v_idx} Выбрано' if is_chosen else f'?{v_idx} На выбор'
+            bid_lbl = f'сноска {v_bid.split("-", 1)[1]}' if v_bid.startswith('fn-') else f'блок {v_bid}'
+            opt_btns = []
+            for o_i, opt in enumerate(opts, 1):
+                active = (opt == matched_phrase)
+                act_cls = ' is-active' if active else ''
+                suffix = ' ✓' if (active and is_chosen) else (' (текущий)' if active else '')
+                opt_btns.append(
+                    f'<button type="submit" name="chosen_text" value="{escape(opt, quote=True)}" '
+                    f'class="doc2-var-opt-btn{act_cls}">'
+                    f'<span class="doc2-var-opt-num">{o_i}.</span> {escape(opt)}{suffix}</button>'
+                )
+            unres_btn = (
+                '<button type="submit" name="action" value="unresolve" class="button" style="font-size:12px;padding:4px 9px">Сбросить выбор</button>'
+                if is_chosen else ''
+            )
+            var_cards.append(
+                f'<div class="doc2-var-card{c_cls}" id="var-card-{escape(vid)}">'
+                f'<div class="doc2-var-head">'
+                f'<a class="doc2-var-jump" href="#ru-var-{escape(vid)}">{escape(jump_lbl)}</a>'
+                f'<span class="small">({escape(bid_lbl)})</span>'
+                f'<span class="doc2-var-en">Оригинал: <b lang="en">“{escape(en_src)}”</b></span>'
+                f'</div>'
+                f'{f"""<p class="doc2-var-note">{escape(note_txt)}</p>""" if note_txt else ""}'
+                f'<form method="post" action="/parallel-variant/{page_num}" class="doc2-var-form">'
+                f'{q_hidden}{v_hidden}'
+                f'<input type="hidden" name="variant_id" value="{escape(vid, quote=True)}">'
+                f'<div class="doc2-var-opts">{"".join(opt_btns)}</div>'
+                f'<div class="doc2-var-custom">'
+                f'<input class="input" type="text" name="custom_text" placeholder="Свой вариант перевода…" style="max-width:290px;font-size:13px;padding:4px 8px">'
+                f'<button class="button" type="submit" name="action" value="custom" style="font-size:12px;padding:4px 10px">Применить свой</button>'
+                f'{unres_btn}'
+                f'</div></form></div>'
+            )
+
+        if var_cards:
+            v_sub = f'ждут вашего выбора: {pending_vars_on_page}' if pending_vars_on_page else 'все проверены ✓'
+            variants_panel = (
+                f'<details class="doc2-variants-panel" id="doc2-variants-panel" open>'
+                f'<summary class="doc2-variants-summary">'
+                f'Спорные моменты и варианты перевода на стр. {page_num} · {len(var_cards)} ({v_sub})'
+                f'</summary>'
+                f'<p class="small" style="margin:6px 0 10px">Спорные места подсвечены прямо на обеих страницах '
+                f'(значки <b>?1</b>, <b>?2</b>…). Нажмите на выбранный вариант — он сразу подставится в текст и сохранится.</p>'
+                f'<div class="doc2-var-list">{"".join(var_cards)}</div>'
+                f'</details>'
+            )
+        else:
+            variants_panel = ''
+
+        # Quick jump dropdown across all pages that have disputed moments
+        all_var_items = book_document.load_translation_variants()
+        pages_with_vars: dict[int, list[dict]] = {}
+        for vit in all_var_items:
+            vp = int(vit.get('page', 0) or 0)
+            if 1 <= vp <= total_pages:
+                pages_with_vars.setdefault(vp, []).append(vit)
+        var_jump_html = ''
+        if pages_with_vars:
+            v_opts = ['<option value="">Спорные места по страницам…</option>']
+            for vp in sorted(pages_with_vars):
+                vlist = pages_with_vars[vp]
+                unrev = sum(1 for x in vlist if str(x.get('id', '')) not in var_choices)
+                mark_s = f'?{unrev} из {len(vlist)}' if unrev else f'✓ все {len(vlist)}'
+                sel_v = ' selected' if vp == page_num else ''
+                v_opts.append(f'<option value="{vp}"{sel_v}>Стр. {vp} ({mark_s})</option>')
+            var_jump_html = (
+                f'<form action="/parallel-go" method="get">'
+                f'{v_hidden}{q_hidden}'
+                f'<label class="small" for="doc2-var-select">Спорные места:</label>'
+                f'<select id="doc2-var-select" class="input" name="page" style="max-width:230px" onchange="if(this.value)this.form.submit()">{"".join(v_opts)}</select>'
+                f'</form>'
+            )
+
+        tracking_panel = page_tracking_panel(corpus, user_all, statuses, var_choices, all_var_items, query, v_param)
+
+        full_chs = [ch.chapter_idx for ch in corpus.chapters if chapter_done.get(ch.chapter_idx, 0) >= ch.page_count]
+        if full_chs and full_chs == list(range(1, len(full_chs) + 1)):
+            last_done_page = corpus.chapters[len(full_chs) - 1].end_page
+            done_summary_lbl = f'Готовы главы 1–{len(full_chs)} (стр. 1–{last_done_page})'
+        else:
+            done_summary_lbl = f'Переведено {translated_total} стр.'
+
+        edit_section = (
+            f'<details class="editor-card" id="edit-doc-translation" style="margin-top:16px">'
+            f'<summary style="cursor:pointer;font-weight:600;font-size:15px">'
+            f'✎ Редактировать русский перевод страницы {page_num} ({len(edit_rows)} блок.)'
+            f'</summary>'
+            f'<p class="small" style="margin:8px 0 12px">Ваши изменения сохраняются в <code>book_translation_edits.json</code> '
+            f'(синхронизируются с GitHub) и имеют приоритет над базовым переводом LLM, не затираясь при переводе следующих глав.</p>'
+            f'<form method="post" action="/parallel-translation/{page_num}">'
+            f'{q_hidden}{v_hidden}'
+            f'<input type="hidden" name="expected" value="{book_document.page_translation_revision(page)}">'
+            f'{"".join(edit_rows)}'
+            f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'
+            f'<button class="button primary" type="submit" name="action" value="save">Сохранить перевод страницы</button>'
+            f'{reset_override_btn}'
+            f'</div></form></details>'
+        )
+
+        separate_spreads = []
+        for key, entry in translation.load_edits()['spreads'].items():
+            if (key.isdigit() and 1 <= int(key) <= len(PAGES)
+                    and isinstance(entry.get('text'), str) and entry['text'].strip()
+                    and page_num in book_pages_for_spread(int(key))):
+                separate_spreads.append(int(key))
+        separate_notice = ''
+        if separate_spreads:
+            links = ', '.join(f'<a href="/spread/{n}#spread-translation">разворот {n}</a>'
+                              for n in sorted(separate_spreads))
+            separate_notice = ('<p class="notice">Для этой страницы могут существовать отдельные '
+                               'сохранённые правки в основной читалке: ' + links + '. '
+                               'Они не объединены автоматически с постраничным переводом. '
+                               'Сверьте их и при необходимости перенесите нужное в текст этой страницы.</p>')
+
+        content = f'''<div class="heading-row"><div><span class="eyebrow">Читалка 2.0 · Параллельное издание (EN ⇄ RU)</span><h2>Глава {page.chapter_idx}. {escape(page.chapter_title_ru)}</h2><p>Слева — выверенный документ оригинала, справа — точный перевод LLM (стр. {page.chapter_page_idx} из {page.chapter_page_count} в главе · стр. {page_num} из {total_pages} книги).</p></div><div class="top-actions">{view_toggle}<a class="button" href="/spread/{page.source_spread}">← К скану ({page.source_spread:03})</a></div></div>
+{alert_html}{separate_notice}
+<div class="doc2-progress-card"><strong>Прогресс перевода книги (LLM):</strong><span><b>{translated_total}</b> из <b>{total_pages}</b> страниц ({pct}%)</span><div class="doc2-progress-bar" role="progressbar" aria-valuenow="{translated_total}" aria-valuemin="0" aria-valuemax="{total_pages}"><div class="doc2-progress-fill" style="width:{pct}%"></div></div><span class="small">{escape(done_summary_lbl)}</span></div>
+<div class="doc2-toolbar">
+  <div class="nav-group">{prev_btn}{next_btn}</div>
+  <form action="/parallel-go" method="get">
+    {v_hidden}{q_hidden}
+    <label class="small" for="doc2-ch-select">Оглавление:</label>
+    <select id="doc2-ch-select" class="input" name="page" style="max-width:310px" onchange="this.form.submit()">{"".join(ch_options)}</select>
+  </form>
+  {var_jump_html}
+  <form action="/parallel-go" method="get">
+    {v_hidden}{q_hidden}
+    <label class="small" for="doc2-page-input">Стр.:</label>
+    <input id="doc2-page-input" class="input" type="number" name="page" min="1" max="{total_pages}" value="{page_num}" style="width:74px">
+    <button class="button" type="submit">Перейти</button>
+  </form>
 </div>
-{ru_edit_form}
-<nav class="nav bottom-nav"><div class="nav-group">{prev}{nxt}</div><a href="#top" class="muted">↑ В начало</a></nav>
-<p class="notice">Подсказка: введите <code>abuse</code> — увидите все вхождения на этом развороте в оригинале и как переведено каждое в русском. После сохранения страница остаётся в «Читалке 2.0» с тем же поисковым запросом.</p>'''
-        return shell(content, number, query, active='parallel')
+{tracking_panel}
+<form action="/parallel/{page_num}" method="get" class="editor-card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px">{v_hidden}<label style="flex:1">Подсветить слово на обеих страницах<input class="input" name="q" value="{search_val}" placeholder="напр. prison, fever, бейлиф, тюремная горячка…" maxlength="200"></label><button class="button primary" type="submit">Подсветить</button>{f'<a class="button" href="{page_url(page_num).split("?")[0] + ("?view=aligned" if v_param == "aligned" else "")}">Сбросить</a><span class="small">Найдено: EN {en_cnt} · RU {ru_cnt}</span>' if query else ''}</form>
+{book_html}
+{variants_panel}
+{status_form}
+{edit_section}
+<nav class="nav bottom-nav"><div class="nav-group">{prev_btn}{next_btn}</div><span class="muted">Книжная страница {page_num} / {total_pages}</span><a href="#top" class="muted">↑ Наверх</a></nav>
+<script>
+(function(){{
+  const blocks = document.querySelectorAll('.doc2-block[data-bid]');
+  blocks.forEach(el => {{
+    const bid = el.getAttribute('data-bid');
+    el.addEventListener('mouseenter', () => {{
+      document.querySelectorAll('.doc2-block[data-bid="' + bid + '"]').forEach(x => x.classList.add('is-paired-hover'));
+    }});
+    el.addEventListener('mouseleave', () => {{
+      document.querySelectorAll('.doc2-block.is-paired-hover').forEach(x => x.classList.remove('is-paired-hover'));
+    }});
+  }});
+  document.addEventListener('keydown', function(e) {{
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft') {{
+      const prev = document.getElementById('doc2-prev-link');
+      if (prev) window.location.href = prev.href;
+    }} else if (e.key === 'ArrowRight') {{
+      const nxt = document.getElementById('doc2-next-link');
+      if (nxt) window.location.href = nxt.href;
+    }}
+  }});
+}})();
+</script>'''
+        return shell(content, page.source_spread, query, active='parallel', parallel_target=page_num)
 
 def reader_page(number, query=''):
     # Keep replacement rules and per-segment edits in one consistent snapshot.
@@ -1849,6 +2724,155 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError, OSError):
             self.send_error(400)
 
+    def handle_parallel_status(self, page_num):
+        total = len(book_document.get_corpus().pages)
+        if not 1 <= page_num <= total:
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 4096:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=8)
+            status = params.get('status', [''])[0]
+            if status and status not in STATUS_CHOICES:
+                return self.send_error(400, 'Неизвестный статус')
+            with _CORRECTIONS_LOCK:
+                book_document.set_page_status(page_num, status)
+            qs = []
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if params.get('q', [''])[0]:
+                qs.append('q=' + quote(params['q'][0]))
+            dest = f'/parallel/{page_num}' + ('?' + '&'.join(qs) if qs else '')
+            self.send_response(303)
+            self.send_header('Location', dest)
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
+    def handle_parallel_translation(self, page_num):
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 262144:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=200)
+            action = params.get('action', ['save'])[0]
+            if action not in ('save', 'reset'):
+                return self.send_error(400)
+            with _CORRECTIONS_LOCK:
+                corpus = book_document.get_corpus()
+                if not 1 <= page_num <= len(corpus.pages):
+                    return self.send_error(404)
+                page = corpus.pages[page_num - 1]
+                expected_ids = [b.block_id for b in page.blocks if b.tag != 'hr'] + [fn.fn_id for fn in page.footnotes]
+                # Preserve submitted text in the response even if a stale page
+                # or an incomplete form cannot be saved safely.
+                submitted = {key: values[0] for key, values in params.items()
+                             if re.fullmatch(r'(?:b\d+|fn-\d+)', key) and len(values) == 1}
+                def rejected(message, status):
+                    fields = ''.join('<label class="label">' + escape(key) + '</label>'
+                                     + '<textarea class="input translation-textarea" readonly rows="4">'
+                                     + escape(value) + '</textarea>' for key, value in submitted.items())
+                    content = ('<div class="editor"><h2>Перевод не сохранён</h2><p class="notice">'
+                               + escape(message) + '</p><p>Ваши отправленные данные ниже: скопируйте нужное перед закрытием страницы.</p>'
+                               + fields + f'<p><a class="button" href="/parallel/{page_num}" target="_blank" rel="noopener">Открыть актуальную версию в новой вкладке</a></p></div>')
+                    return self._html_response(shell(content).encode('utf-8'), status)
+                if params.get('expected', [''])[0] != book_document.page_translation_revision(page):
+                    return rejected('Страница уже изменилась или форма устарела. Новая версия не перезаписана.', 409)
+                if action == 'reset':
+                    try:
+                        book_document.save_user_page_edits(page_num, {}, reset=True)
+                    except (OSError, ValueError):
+                        return rejected('Не удалось безопасно прочитать или записать файл перевода.', 500)
+                    saved_flag = 'reset'
+                else:
+                    if any(eid not in params or len(params[eid]) != 1 for eid in expected_ids):
+                        return rejected('Форма неполная: сохранение отменено, чтобы не потерять данные.', 400)
+                    new_blocks = {eid: params[eid][0] for eid in expected_ids}
+                    if any('\x00' in val or len(val) > 30000 for val in new_blocks.values()):
+                        return rejected('В одном из блоков недопустимый символ или слишком длинный текст.', 400)
+                    try:
+                        book_document.save_user_page_edits(page_num, new_blocks, reset=False)
+                    except (OSError, ValueError):
+                        return rejected('Не удалось безопасно прочитать или записать файл перевода.', 500)
+                    saved_flag = 'saved'
+            qs = [f'msg={saved_flag}']
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if params.get('q', [''])[0]:
+                qs.append('q=' + quote(params['q'][0]))
+            dest = f'/parallel/{page_num}?' + '&'.join(qs)
+            self.send_response(303)
+            self.send_header('Location', dest)
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
+    def handle_parallel_variant(self, page_num):
+        corpus = book_document.get_corpus()
+        if not 1 <= page_num <= len(corpus.pages):
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 16384:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=12)
+            vid = params.get('variant_id', [''])[0].strip()
+            act = params.get('action', ['choose'])[0].strip()
+            chosen = params.get('custom_text', [''])[0].strip() if act == 'custom' else params.get('chosen_text', [''])[0].strip()
+            if '\x00' in chosen or len(chosen) > 2000 or not vid:
+                return self.send_error(400)
+            with _CORRECTIONS_LOCK:
+                if act == 'unresolve':
+                    ok, _ = book_document.apply_variant_choice(vid, '', unresolve=True)
+                    msg_flag = 'variant_reset'
+                else:
+                    if not chosen:
+                        return self.send_error(400)
+                    ok, _ = book_document.apply_variant_choice(vid, chosen, unresolve=False)
+                    msg_flag = 'variant'
+            if not ok:
+                return self.send_error(404)
+            qs = [f'msg={msg_flag}']
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if params.get('q', [''])[0]:
+                qs.append('q=' + quote(params['q'][0]))
+            dest = f'/parallel/{page_num}?' + '&'.join(qs) + f'#var-card-{quote(vid)}'
+            self.send_response(303)
+            self.send_header('Location', dest)
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
+    def handle_spread_variant(self, spread_num):
+        if not 1 <= spread_num <= len(PAGES):
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if self.headers.get_content_type() != 'application/x-www-form-urlencoded' or not 0 < length <= 16384:
+                return self.send_error(400)
+            params = parse_qs(self.rfile.read(length).decode('utf-8'), keep_blank_values=True, max_num_fields=12)
+            vid = params.get('variant_id', [''])[0].strip()
+            act = params.get('action', ['choose'])[0].strip()
+            chosen = params.get('custom_text', [''])[0].strip() if act == 'custom' else params.get('chosen_text', [''])[0].strip()
+            if '\x00' in chosen or len(chosen) > 2000 or not vid:
+                return self.send_error(400)
+            with _CORRECTIONS_LOCK:
+                if act == 'unresolve':
+                    ok, _ = book_document.apply_variant_choice(vid, '', unresolve=True)
+                else:
+                    if not chosen:
+                        return self.send_error(400)
+                    ok, _ = book_document.apply_variant_choice(vid, chosen, unresolve=False)
+            if not ok:
+                return self.send_error(404)
+            self.send_response(303)
+            self.send_header('Location', f'/spread/{spread_num}#spread-var-card-{quote(vid)}')
+            self.end_headers()
+        except (ValueError, UnicodeDecodeError, OSError):
+            self.send_error(400)
+
     def do_POST(self):
         if SYNC:
             SYNC.changed()
@@ -1884,6 +2908,18 @@ class Handler(SimpleHTTPRequestHandler):
         translation_status_route = re.fullmatch(r'/translation-status/(\d+)', path)
         if translation_status_route:
             return self.handle_translation_status(int(translation_status_route.group(1)))
+        parallel_status_route = re.fullmatch(r'/parallel-status/(\d+)', path)
+        if parallel_status_route:
+            return self.handle_parallel_status(int(parallel_status_route.group(1)))
+        parallel_trans_route = re.fullmatch(r'/parallel-translation/(\d+)', path)
+        if parallel_trans_route:
+            return self.handle_parallel_translation(int(parallel_trans_route.group(1)))
+        parallel_var_route = re.fullmatch(r'/parallel-variant/(\d+)', path)
+        if parallel_var_route:
+            return self.handle_parallel_variant(int(parallel_var_route.group(1)))
+        spread_var_route = re.fullmatch(r'/spread-variant/(\d+)', path)
+        if spread_var_route:
+            return self.handle_spread_variant(int(spread_var_route.group(1)))
         api = re.fullmatch(r'/api/edits/(\d+)', path)
         restore = re.fullmatch(r'/restore/(\d+)', path)
         if api or restore:
@@ -2014,13 +3050,77 @@ class Handler(SimpleHTTPRequestHandler):
             if not head_only:
                 self.wfile.write(image)
             return
+        if path == '/export/translation.txt':
+            with _CORRECTIONS_LOCK:
+                payload = export_russian_translation()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Disposition', 'attachment; filename="Howard_translation_RU_with_edits.txt"')
+            self.send_header('Content-Length', str(len(payload)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(payload)
+            return
+        if path == '/export/epub':
+            import export_epub
+            with _CORRECTIONS_LOCK:
+                edits_snapshot = inline_editor.load_edits()
+                rules_snapshot = load_corrections()
+                epub_bytes = export_epub.build_epub_bytes(edits=edits_snapshot, rules_all=rules_snapshot)
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/epub+zip')
+            self.send_header('Content-Disposition', 'attachment; filename="John_Howard_The_State_of_the_Prisons_EN.epub"')
+            self.send_header('Content-Length', str(len(epub_bytes)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(epub_bytes)
+            return
+        if path == '/export/docx':
+            import export_docx
+            with _CORRECTIONS_LOCK:
+                edits_snapshot = inline_editor.load_edits()
+                rules_snapshot = load_corrections()
+                docx_bytes = export_docx.build_docx_bytes(edits=edits_snapshot, rules_all=rules_snapshot)
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+            self.send_header('Content-Disposition', 'attachment; filename="John_Howard_The_State_of_the_Prisons_EN_A4.docx"')
+            self.send_header('Content-Length', str(len(docx_bytes)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(docx_bytes)
+            return
         if path == '/followup':
             return self._html_response(followup_page().encode('utf-8'), head_only=head_only)
         if path == '/go':
             number = params.get('spread', ['1'])[0]
             dest = '/spread/' + number if number.isdigit() and 1 <= int(number) <= len(PAGES) else '/'
+            if query and dest != '/':
+                dest += '?q=' + quote(query)
             self.send_response(303)
             self.send_header('Location', dest)
+            self.end_headers()
+            return
+        if path in ('/parallel', '/parallel/'):
+            from_sp = params.get('from_spread', [''])[0]
+            dest_p = _spread_to_doc_page(int(from_sp)) if from_sp.isdigit() and 1 <= int(from_sp) <= len(PAGES) else 1
+            self.send_response(303)
+            self.send_header('Location', f'/parallel/{dest_p}')
+            self.end_headers()
+            return
+        if path == '/parallel-go':
+            raw_p = params.get('page', ['1'])[0]
+            total_doc = len(book_document.get_corpus().pages)
+            dest_p = max(1, min(total_doc, int(raw_p))) if raw_p.isdigit() else 1
+            qs = []
+            if params.get('view', [''])[0] == 'aligned':
+                qs.append('view=aligned')
+            if query:
+                qs.append('q=' + quote(query))
+            self.send_response(303)
+            self.send_header('Location', f'/parallel/{dest_p}' + ('?' + '&'.join(qs) if qs else ''))
             self.end_headers()
             return
         omission_match = re.fullmatch(r'/omissions/(\d+)', path)
@@ -2034,6 +3134,7 @@ class Handler(SimpleHTTPRequestHandler):
         history_match = re.fullmatch(r'/history/(\d+)', path)
         edit_match = re.fullmatch(r'/edit/(\d+)', path)
         translation_history_match = re.fullmatch(r'/translation-history/(\d+)', path)
+        parallel_match = re.fullmatch(r'/parallel/(\d+)', path)
         if translation_history_match:
             number = int(translation_history_match.group(1))
             if not 1 <= number <= len(PAGES):
@@ -2059,13 +3160,24 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             messages = {'saved': 'Исправление сохранено.', 'deleted': 'Исправление отменено.'}
             page = edit_page(number, messages.get(params.get('status', [''])[0], ''))
-        parallel_match = re.fullmatch(r'/parallel/(\d+)', path)
-        if parallel_match:
+        elif parallel_match:
             number = int(parallel_match.group(1))
-            if not 1 <= number <= len(PAGES):
-                self.send_error(404, 'Spread not found')
+            total_doc = len(book_document.get_corpus().pages)
+            if not 1 <= number <= total_doc:
+                self.send_error(404, 'Page not found')
                 return
-            return self._html_response(parallel_page(number, query).encode('utf-8'), head_only=head_only)
+            view_mode = params.get('view', ['book'])[0]
+            msg_code = params.get('msg', [''])[0]
+            saved_messages = {
+                'saved': 'Перевод страницы сохранён.',
+                'reset': 'Пользовательские правки сброшены к переводу LLM.',
+                'variant': 'Выбранный вариант перевода подставлен в текст и сохранён.',
+                'variant_reset': 'Отметка выбора снята; возвращён исходный вариант перевода.',
+            }
+            return self._html_response(
+                parallel_page(number, query, view=view_mode, saved_msg=saved_messages.get(msg_code, '')).encode('utf-8'),
+                head_only=head_only,
+            )
         elif path == '/' or re.fullmatch(r'/spread/\d+', path):
             number = 1 if path == '/' else int(path.rsplit('/', 1)[1])
             if not 1 <= number <= len(PAGES):
@@ -2084,7 +3196,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self._html_response(page.encode('utf-8'), head_only=head_only)
 
 if __name__ == '__main__':
-    SYNC = sync_reader.ReaderSync(ROOT, (_CORRECTIONS_LOCK, _SCAN_LOCK))
+    SYNC = sync_reader.ReaderSync(ROOT, (_CORRECTIONS_LOCK, _SCAN_LOCK, _TRANSLATION_STATUS_LOCK))
     SYNC.start()
     port = int(os.environ.get('PORT', '8080'))
     print(f'Book reader: http://0.0.0.0:{port}/ ({len(PAGES)} spreads)', flush=True)

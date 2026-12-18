@@ -1,10 +1,19 @@
 """Background GitHub backup of reader data, without staging other project files."""
 import os
+from contextlib import ExitStack
 from pathlib import Path
 import subprocess
 import threading
 
-DATA_FILES = ('text_edits.json', 'translation_edits.json', 'scan_quality.json', 'corrections.json')
+DATA_FILES = (
+    'text_edits.json',
+    'translation_edits.json',
+    'scan_quality.json',
+    'corrections.json',
+    'book_translation_edits.json',
+    'book_translation_status.json',
+    'translation_status.json',
+)
 
 
 class ReaderSync:
@@ -39,7 +48,9 @@ class ReaderSync:
             self.state = 'syncing'
         try:
             # Take a consistent snapshot of both types of data while staging.
-            with self.locks[0], self.locks[1]:
+            with ExitStack() as stack:
+                for lock in self.locks:
+                    stack.enter_context(lock)
                 if self.git('branch', '--show-current').stdout.strip() != self.branch:
                     raise RuntimeError('Ветка изменилась')
                 tracked = self.git('ls-files', '-z', '--', *DATA_FILES, 'scan_overrides/').stdout.split('\0')
@@ -63,6 +74,20 @@ class ReaderSync:
                             self.git('add', '-u', '--', *missing)
                         diff = self.git('diff', '--cached', '--quiet', '--', *paths, check=False)
                         if diff.returncode == 1:
+                            if self.root.resolve() == Path(__file__).resolve().parent:
+                                try:
+                                    import export_epub
+                                    import export_docx
+                                    epub_name = 'John_Howard_The_State_of_the_Prisons_EN.epub'
+                                    docx_name = 'John_Howard_The_State_of_the_Prisons_EN_A4.docx'
+                                    (self.root / epub_name).write_bytes(export_epub.build_epub_bytes())
+                                    (self.root / docx_name).write_bytes(export_docx.build_docx_bytes())
+                                    self.git('add', '-f', '--', epub_name, docx_name)
+                                    for extra_name in (epub_name, docx_name):
+                                        if extra_name not in paths:
+                                            paths.append(extra_name)
+                                except Exception as epub_exc:
+                                    print(f'Book export rebuild during sync skipped: {epub_exc}', flush=True)
                             self.git('commit', '--only', '-m', 'Save reader changes and review decisions', '--', *paths)
                         elif diff.returncode != 0:
                             raise RuntimeError('Не удалось проверить изменения')

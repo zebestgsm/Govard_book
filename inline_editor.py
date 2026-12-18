@@ -54,12 +54,12 @@ TABLE_META = {
     (116, 's2'): ('Berkeley bridewell returns and prisoners', 'mixed'),
     (128, 's3'): ('Carnarvon prisoners by visit date', 'mixed'),
     (136, 's1'): ('Convicts in the hulks in 1788', 'mixed'),
-    (148, 's1'): ('Table I (continued) and Table II — Ireland, 1787–1788', 'fee'),
-    (148, 's3'): ('Table III — England and Wales, 1787–1788 (part)', 'fee'),
-    (149, 's1'): ('Table III — England and Wales, continued', 'fee'),
-    (149, 's3'): ('Table III — totals and London prisons, 1788', 'fee'),
-    (150, 's2'): ('Table IV — convicts ordered for transportation, 1769–1776', 'fee'),
-    (150, 's5'): ('Table IV — convicts ordered for transportation, continued', 'fee'),
+    (148, 's1'): ('Table I (continued) and Table II — Ireland, 1787–1788', 'statistical'),
+    (148, 's3'): ('Table III — England and Wales, 1787–1788 (part)', 'statistical'),
+    (149, 's1'): ('Table III — England and Wales, continued', 'statistical'),
+    (149, 's3'): ('Table III — totals and London prisons, 1788', 'statistical'),
+    (150, 's2'): ('Table IV — convicts ordered for transportation, 1769–1776', 'statistical'),
+    (150, 's5'): ('Table IV — convicts ordered for transportation, continued', 'statistical'),
 }
 
 # Publisher imprint on the final scan: verified against the original image.
@@ -351,18 +351,27 @@ def render_verified_block(value, spread, segment_id, query):
             return ''.join(styled)
 
     output = []
+    fee_note_open = False
     for chunk in re.split(r'(\n\n)', value):
         if chunk == '\n\n' or not chunk:
             output.append(chunk)
             continue
         note = re.match(r'^([¹²³⁴⁵1-5])\s', chunk)
         marker = note.group(1) if note else ''
+        if fee_note_open and marker and marker not in ('²', '2'):
+            output.append('</span><!--fee-note-group-end-->')
+            fee_note_open = False
         number = superscripts.get(marker, marker)
         # Arabic numerals are footnotes only at explicitly mapped destinations;
         # otherwise numbered prose must remain ordinary text.
         destinations = NOTE_TARGETS.get(spread, {}).values()
         mapped_note = any(mapping.get(number) == segment_id for mapping in destinations)
         if note and (marker in superscripts or mapped_note):
+            if (spread, segment_id, number) == (15, 's5', '2'):
+                # The following introduction and fee table also belong to note 2.
+                # The group adds no text, preserving the editable segment exactly.
+                output.append('<span class="book-footnote verified-footnote fee-note-group">')
+                fee_note_open = True
             target = 'footnote-' + str(spread) + '-' + segment_id + '-' + number
             output.append('<span class="book-footnote verified-footnote" id="' + target + '">' + text_html(chunk, True) + '</span>')
         elif '\t' in chunk:
@@ -404,13 +413,28 @@ def render_verified_block(value, spread, segment_id, query):
                 # is absent. Empty visual cells carry no text, so editing and
                 # history keep the original tab-separated value intact.
                 column_count = max(len(line.rstrip('\n').split('\t')) for line in table_lines)
+                table_has_header = has_header
+                if 145 <= spread <= 150 and table_lines[0].startswith('From foregoing'):
+                    table_has_header = False
+                insert_and_gap = (spread == 149 and column_count == 8
+                                  and any('\tAnd\t' in ln for ln in table_lines))
                 for index, line in enumerate(table_lines):
                     ending = '\n' if line.endswith('\n') else ''
                     row = line[:-1] if ending else line
                     cells = row.split('\t')
-                    role = 'columnheader' if index == 0 and has_header else 'cell'
-                    rows.append('<span class="restored-row" role="row" style="--numeric-cols:' + str(column_count-1) + '">')
+                    role = 'columnheader' if index == 0 and table_has_header else 'cell'
+                    first_label = cells[0].strip().lower()
+                    is_total = (145 <= spread <= 152 and bool(first_label)
+                                and (first_label in ('total', 'great total', 'grand total', 'total transports')
+                                     or first_label.startswith(('total ', 'total ('))
+                                     or first_label.endswith(' total')))
+                    row_cls = 'restored-row' + (' total-row' if is_total else '')
+                    rows.append('<span class="' + row_cls + '" role="row" style="--numeric-cols:' + str(column_count-1) + '">')
+                    inserted_gap = False
                     for cell_index, cell in enumerate(cells):
+                        if insert_and_gap and len(cells) == 7 and cell_index == 4:
+                            rows.append('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span>')
+                            inserted_gap = True
                         cell_text = ('\t' if cell_index else '') + cell
                         # On these dated lists the printed repetition mark and
                         # the count occupy separate positions within the cell.
@@ -422,11 +446,15 @@ def render_verified_block(value, spread, segment_id, query):
                                        + '</span><span class="count-number">' + text_html(match.group(3) + match.group(4)) + '</span>')
                         else:
                             content = text_html(cell_text)
-                        rows.append('<span class="restored-cell' + (' count-cell' if match else '') + '" role="' + role + '">' + content + '</span>')
-                    rows.extend('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span>' for _ in range(column_count - len(cells)))
+                        extra_cls = (' count-cell' if match else '') + (' and-cell' if insert_and_gap and cell_index == 4 and cell == 'And' else '')
+                        rows.append('<span class="restored-cell' + extra_cls + '" role="' + role + '">' + content + '</span>')
+                    missing = column_count - len(cells) - (1 if inserted_gap else 0)
+                    rows.extend('<span class="restored-cell empty-cell" role="cell" aria-label="Пусто"></span>' for _ in range(max(0, missing)))
                     rows.append('</span>' + ending)
                 table_class = {'fee': 'fee-table', 'mixed': 'mixed-table', 'statistical': 'statistical-table', 'diet': 'diet-table'}.get(table_kind, 'fee-table')
-                output.append('<span class="restored-table ' + table_class + (' has-header' if has_header else '') + '" role="table" aria-label="' + label + '">' + ''.join(rows) + '</span>')
+                if spread in (147, 149) and column_count == 3 and table_kind == 'statistical':
+                    table_class += ' compact-summary-table'
+                output.append('<span class="restored-table ' + table_class + (' has-header' if table_has_header else '') + '" role="table" aria-label="' + label + '">' + ''.join(rows) + '</span>')
                 table_lines.clear()
             for line in chunk.splitlines(keepends=True):
                 if '\t' in line:
@@ -437,6 +465,17 @@ def render_verified_block(value, spread, segment_id, query):
                     prose_lines.append(line)
             flush_table()
             flush_prose()
+        elif spread == 148 and chunk in ('TABLE II', 'TABLE III'):
+            output.append('<span class="restored-heading">' + text_html(chunk) + '</span>')
+        elif spread == 150 and chunk.lstrip('\u2003 ') in (
+                'HOME CIRCUIT', 'NORFOLK CIRCUIT', 'MIDLAND CIRCUIT', 'NORTHERN CIRCUIT',
+                'NORTHERN CIRCUIT—continued', 'WESTERN CIRCUIT', 'OXFORD CIRCUIT', 'CHESHIRE AND WALES'):
+            lead_len = len(chunk) - len(chunk.lstrip('\u2003 '))
+            lead_html = ('<span class="heading-indent">' + text_html(chunk[:lead_len]) + '</span>'
+                         if lead_len else '')
+            output.append('<span class="restored-heading circuit-heading">' + lead_html + text_html(chunk[lead_len:]) + '</span>')
+        elif spread == 150 and segment_id == 's2' and chunk.startswith('(1) '):
+            output.append('<span class="book-list">' + text_html(chunk) + '</span>')
         elif ((spread in (155, 156) and segment_id == 's2' and chunk in ('NOTE C.—CONVICTS', 'NOTE D.—TRANSPORTATION AND THE HULKS'))
               or (spread == 155 and segment_id == 's6' and chunk in ('NOTE E.—PENITENTIARY HOUSES', 'NOTE F.—EXECUTIONS IN ENGLAND'))):
             output.append('<span class="restored-heading">' + text_html(chunk) + '</span>')
@@ -480,6 +519,7 @@ def render_verified_block(value, spread, segment_id, query):
               or (spread == 116 and segment_id == 's11' and chunk in ('WESTERN CIRCUIT', 'HAMPSHIRE', 'COUNTY GAOL AT WINCHESTER', 'WILTSHIRE', 'SALISBURY COUNTY GAOL'))
               or (spread == 117 and ((segment_id == 's1' and chunk == 'COUNTY BRIDEWELL') or (segment_id == 's4' and chunk in ('DORSETSHIRE', 'COUNTY BRIDEWELL', 'DEVONSHIRE', 'HIGH GAOL AT EXETER'))))
               or (spread == 118 and ((segment_id == 's1' and chunk == 'PLYMOUTH TOWN GAOL') or (segment_id == 's5' and chunk in ('CORNWALL', 'COUNTY GAOL AT LAUNCESTON FOR FELONS', 'COUNTY GAOL AT BODMIN'))))
+              or (spread == 119 and ((segment_id == 's3' and chunk.lstrip('\u2003 ').startswith('A TABLE of FEES AND RATES')) or (segment_id == 's9' and chunk.lstrip('\u2003 ').startswith('ARTICLES, REGULATIONS, and ALLOWANCES'))))
               or (spread == 120 and ((segment_id == 's1' and chunk == 'PENZANCE') or (segment_id == 's5' and chunk in ('SOMERSETSHIRE', 'BRISTOL NEWGATE'))))
               or (spread == 121 and ((segment_id == 's1' and chunk == 'BRIDGEWATER TOWN GAOL') or (segment_id == 's2' and chunk in ('NORTHERN CIRCUIT', 'YORKSHIRE', 'COUNTY GAOL, YORK CASTLE'))))
               or (spread == 122 and ((segment_id == 's1' and chunk == 'KNARESBOROUGH PRISON, FOR TOWN DEBTORS') or (segment_id == 's2' and chunk in ('ROTHWELL PRISON, FOR DEBTORS', 'HALIFAX PRISON¹')) or (segment_id == 's4' and chunk in ('DURHAM', 'COUNTY GAOL AT DURHAM'))))
@@ -501,14 +541,14 @@ def render_verified_block(value, spread, segment_id, query):
             output.append('<span class="restored-heading">' + text_html(chunk) + '</span>')
         elif ((spread == 102 and segment_id == 's4' and chunk.startswith('that want of care respecting them'))
               or (spread == 110 and segment_id == 's3' and chunk.startswith('Before this rigorous law'))
-              or (spread == 112 and segment_id == 's0' and chunk.startswith(('habit of idleness', '“In all manufacturing towns', '“A county magistrate said')))
+              or (spread == 112 and segment_id in ('s0', 's1', 's2') and chunk.lstrip('\u2003 ').startswith(('habit of idleness', '“In all manufacturing towns', '“A county magistrate said')))
               or (spread == 113 and segment_id == 's5' and chunk.startswith('skeleton with light chains'))
               or (spread == 122 and ((segment_id == 's2' and chunk.startswith('When any felon was here')) or (segment_id == 's4' and chunk.startswith(('not, then before his face', 'If it was a horse')))))
               or (spread == 124 and ((segment_id == 's1' and chunk.startswith('“By a letter dated 14 October')) or (segment_id == 's7' and chunk.startswith('of spinning, at which employment'))))):
             output.append('<span class="book-footnote verified-footnote footnote-continuation">' + text_html(chunk) + '</span>')
-        elif spread == 119 and segment_id in ('s3', 's4', 's5', 's8') and chunk in ('From Debtors, First Class', 'Second Class', 'Debtors in General', 'From Felons', 'From Persons Committed to Bridewell'):
+        elif spread == 119 and segment_id in ('s3', 's4', 's5', 's8') and chunk.lstrip('\u2003 ') in ('From Debtors, First Class', 'Second Class', 'Debtors in General', 'From Felons', 'From Persons Committed to Bridewell'):
             output.append('<span class="fee-subheading">' + text_html(chunk) + '</span>')
-        elif spread == 119 and segment_id == 's9' and chunk.startswith('I. No garnish'):
+        elif spread == 119 and segment_id in ('s9', 's10', 's11') and chunk.lstrip('\u2003 ').startswith(('I. No garnish', 'The stated time of labouring', 'VIII. The head gaoler')):
             output.append('<span class="book-list">' + text_html(chunk) + '</span>')
         elif spread == 92 and segment_id == 's7' and chunk.startswith('Ed. Bellamy.'):
             output.append('<span class="book-signatures">' + text_html(chunk) + '</span>')
@@ -540,10 +580,17 @@ def render_verified_block(value, spread, segment_id, query):
             output.append('<span class="book-verse inscription">' + text_html(chunk) + '</span>')
         elif spread == 35 and segment_id == 's7' and chunk == 'Virtutis est domare\nQuæ cuncti pavent.':
             output.append('<span class="book-verse">' + text_html(chunk) + '</span>')
-        elif spread == 14 and (segment_id == 's1' or chunk.startswith(('Hail Patriot Band!', 'Much still untouch’d'))):
-            output.append('<span class="book-verse">' + text_html(chunk) + '</span>')
+        elif spread == 14 and (segment_id == 's1' or
+                               (segment_id == 's3' and (chunk.startswith(('Hail Patriot Band!', 'Much still untouch’d')) or chunk == '. . .'))):
+            # Thomson's quotation belongs to note 2 on the left printed page;
+            # its remaining lines continue among the notes on the right page.
+            # Keep the existing editable segment IDs and their text unchanged.
+            continuation = ' thomson-note-continuation' if segment_id == 's3' and chunk.startswith('Hail Patriot Band!') else ''
+            output.append('<span class="book-verse thomson-note-verse' + continuation + '" aria-label="Примечание 2: стихотворение Томсона">' + text_html(chunk) + '</span>')
         else:
             output.append(prose_html(chunk))
+    if fee_note_open:
+        output.append('</span><!--fee-note-group-end-->')
     return ''.join(output)
 
 
@@ -669,11 +716,16 @@ class SegmentRenderer(HTMLParser):
                 # direct edits, history and existing segment IDs still work.
                 chunks = []
                 in_table = False
+                table_has_header = False
+                table_row_index = 0
                 notes_open = False
                 note_prefix = 'footnote-151-s2-'
                 note_starts = {'1 The Clerks of Assize': '1', '2 “We present': '2'}
                 heading_prefix = {'TABLE V': 'TABLE V', 'TABLE VI': 'TABLE VI',
                                   'TABLE VII': 'TABLE VII'}
+                circuit_starts = ('NORFOLK CIRCUIT.', 'MIDLAND CIRCUIT.',
+                                  'OXFORD CIRCUIT.', 'WESTERN CIRCUIT.',
+                                  'NORTHERN CIRCUIT.')
                 for line in value.splitlines(keepends=True):
                     ending = '\n' if line.endswith('\n') else ''
                     row = line[:-1] if ending else line
@@ -691,8 +743,16 @@ class SegmentRenderer(HTMLParser):
                             notes_open = True
                             chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
                             continue
-                        if notes_open:
-                            chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
+                        if notes_open and '\t' not in row:
+                            if in_table:
+                                chunks.append('</span>')
+                                in_table = False
+                            if row.startswith('Report of his Majesty'):
+                                chunks.append('<span class="footnote-citation">'
+                                              + highlight_with_note_refs(row, self.spread, segment_id, self.query)
+                                              + '</span>' + ending)
+                            else:
+                                chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
                             continue
                     if row in heading_prefix:
                         if in_table:
@@ -704,18 +764,47 @@ class SegmentRenderer(HTMLParser):
                     cells = row.split('\t')
                     if len(cells) > 1:
                         if not in_table:
-                            chunks.append('<span class="restored-table" role="table" aria-label="Таблица из книги">')
+                            if notes_open:
+                                table_cls = 'restored-table fee-table footnote-fee-table'
+                                table_has_header = False
+                            elif self.spread == 151 and segment_id == 's2':
+                                table_cls = 'restored-table fee-table has-header'
+                                table_has_header = True
+                            elif len(cells) == 2:
+                                table_cls = 'restored-table fee-table transport-summary-table'
+                                table_has_header = False
+                            elif len(cells) == 11:
+                                table_cls = 'restored-table statistical-table offences-table has-header'
+                                table_has_header = True
+                            else:
+                                table_cls = 'restored-table statistical-table has-header'
+                                table_has_header = True
+                            chunks.append('<span class="' + table_cls + '" role="table" aria-label="Таблица из книги">')
                             in_table = True
-                        chunks.append('<span class="restored-row" role="row" style="--numeric-cols:' + str(len(cells) - 1) + '">')
+                            table_row_index = 0
+                        first_label = cells[0].strip().lower()
+                        is_total = (bool(first_label)
+                                    and (first_label in ('total', 'great total', 'grand total', 'total transports')
+                                         or first_label.startswith(('total ', 'total ('))
+                                         or first_label.endswith(' total')))
+                        is_circuit_start = (self.spread == 151 and segment_id == 's2'
+                                            and cells[0].startswith(circuit_starts))
+                        row_cls = ('restored-row'
+                                   + (' total-row' if is_total else '')
+                                   + (' circuit-group-start' if is_circuit_start else ''))
+                        cell_role = 'columnheader' if table_row_index == 0 and table_has_header else 'cell'
+                        chunks.append('<span class="' + row_cls + '" role="row" style="--numeric-cols:' + str(len(cells) - 1) + '">')
                         for index, cell in enumerate(cells):
-                            chunks.append('<span class="restored-cell" role="cell">' + highlight_with_note_refs(('\t' if index else '') + cell, self.spread, segment_id, self.query) + '</span>')
+                            chunks.append('<span class="restored-cell" role="' + cell_role + '">' + highlight_with_note_refs(('\t' if index else '') + cell, self.spread, segment_id, self.query) + '</span>')
                         chunks.append('</span>' + ending)
+                        table_row_index += 1
                     else:
                         if in_table:
                             chunks.append('</span>')
                             in_table = False
                         if row in ('TABLE VII', 'TABLE VII — continued', 'TABLE VIII', 'THE RESPECTIVE OFFENCES'):
-                            chunks.append('<span class="restored-heading">' + highlight(row, self.query) + '</span>' + ending)
+                            extra_hd = ' subtable-heading' if row == 'THE RESPECTIVE OFFENCES' else ''
+                            chunks.append('<span class="restored-heading' + extra_hd + '">' + highlight(row, self.query) + '</span>' + ending)
                         else:
                             chunks.append(highlight_with_note_refs(row + ending, self.spread, segment_id, self.query))
                 if in_table:
@@ -747,14 +836,14 @@ class SegmentRenderer(HTMLParser):
             if self.spread == 153 and segment_id == 's1':
                 # Keep exact textContent (and the stable segment ID) while
                 # setting the source and footnote apart as on the scan.
-                source_marker = '\n\n[From An Account of Lazarettos, p. 259.]'
+                source_match = re.search(r'\n+[\u2003 ]*\[From An Account of Lazarettos, p\. 259\.\]', value)
                 footnote_marker = '\n\n1 Mr. George Smith'
-                if source_marker in value and footnote_marker in value:
-                    source_at = value.index(source_marker)
+                if source_match and footnote_marker in value:
+                    source_at = source_match.start()
                     note_at = value.index(footnote_marker, source_at)
-                    content = (highlight(value[:source_at], self.query)
+                    content = (highlight_with_note_refs(value[:source_at], self.spread, segment_id, self.query)
                                + '<span class="s153-source">' + highlight(value[source_at:note_at], self.query) + '</span>'
-                               + '<span class="s153-footnote">' + highlight(value[note_at:], self.query) + '</span>')
+                               + '<span class="s153-footnote" id="footnote-153-s1-1">' + highlight(value[note_at:], self.query) + '</span>')
             if self.spread == 154 and segment_id == 's5' and value.endswith('At the same'):
                 # The sentence continues at the top of the facing page.
                 content = highlight(value[:-len('At the same')], self.query) + '<span class="book-continuation">' + highlight('At the same', self.query) + '</span>'
@@ -836,7 +925,8 @@ SCRIPT = r'''<script>
  const area=document.getElementById('editable-book');
  const number=area.dataset.spread;
  const nodes=Array.from(area.querySelectorAll('[data-edit-id]'));
- let editing=false, saving=false, originals={};
+ const mergeBtn=document.getElementById('edit-merge'), splitBtn=document.getElementById('edit-split');
+ let editing=false, saving=false, originals={}, lastNode=null, lastOffset=-1;
  const current=n=>n.textContent;
  const changed=()=>nodes.filter(n=>current(n)!==originals[n.dataset.editId]);
  function update(){const n=changed().length;save.disabled=n===0||saving;status.textContent=n?`Изменено фрагментов: ${n}. Не забудьте сохранить.`:'Нажмите на любой текст и исправьте его. Скан справа можно использовать для сверки.';}
@@ -849,14 +939,187 @@ SCRIPT = r'''<script>
   range.setStartAfter(inserted);range.collapse(true);selection.removeAllRanges();selection.addRange(range);
   node.dispatchEvent(new Event('input',{bubbles:true}));
  }
+ // Paragraph split/merge: paragraphs are separated either by blank lines
+ // (\n\n) inside one segment or across adjacent <p data-edit-id> elements on
+ // the same book page. Operate on plain text so every change flows through
+ // history and the standard /api/edits save path.
+ function selectionNode(){
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount)return null;
+  let n=sel.getRangeAt(0).commonAncestorContainer;
+  if(n.nodeType===3)n=n.parentNode;
+  return (n&&n.closest&&n.closest('[data-edit-id]'))||null;
+ }
+ function caretOffset(node){
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount)return -1;
+  const range=sel.getRangeAt(0);
+  if(range.startContainer!==node&&!node.contains(range.startContainer))return -1;
+  const pre=range.cloneRange();
+  pre.selectNodeContents(node);
+  pre.setEnd(range.startContainer,range.startOffset);
+  return pre.toString().length;
+ }
+ function setCaret(node,pos){
+  const sel=window.getSelection();if(!sel)return;
+  const range=document.createRange();
+  let left=Math.max(0,pos);
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  let t=null;
+  while((t=walker.nextNode())){
+   if(left<=t.length){range.setStart(t,left);range.collapse(true);sel.removeAllRanges();sel.addRange(range);return;}
+   left-=t.length;
+  }
+  range.selectNodeContents(node);range.collapse(false);sel.removeAllRanges();sel.addRange(range);
+ }
+ function breaksIn(text){
+  const res=[],re=/\n{2,}/g;
+  let m;
+  while((m=re.exec(text)))res.push({start:m.index,end:m.index+m[0].length});
+  return res;
+ }
+ function lineHasTable(text,at){
+  const s=text.lastIndexOf('\n',at-1)+1;
+  let e=text.indexOf('\n',at);if(e<0)e=text.length;
+  return text.slice(s,e).indexOf('\t')>=0;
+ }
+ function joinParas(left,right){
+  const l=left.replace(/[ \u2003]+$/,''), r=right.replace(/^[\u2003 ]+/,'');
+  if(!l)return {text:r,caret:0};
+  if(!r)return {text:l,caret:l.length};
+  const sep=(l.endsWith('\n')||r.startsWith('\n'))?'':' ';
+  return {text:l+sep+r,caret:l.length+sep.length};
+ }
+ function adjacentParaNode(node,dir){
+  if(!node||node.tagName!=='P'||!node.parentElement)return null;
+  let el=dir<0?node.previousElementSibling:node.nextElementSibling;
+  while(el){
+   if(el.tagName!=='P'||!el.hasAttribute('data-edit-id'))return null;
+   const t=current(el);
+   if(!t.trim()){el=dir<0?el.previousElementSibling:el.nextElementSibling;continue;}
+   if(t.indexOf('\t')>=0)return null;
+   return el;
+  }
+  return null;
+ }
+ function paraPlan(){
+  if(!editing||!lastNode||lastOffset<0)return null;
+  const text=current(lastNode);
+  const o=Math.max(0,Math.min(lastOffset,text.length));
+  const breaks=breaksIn(text);
+  let prevIdx=-1,nextIdx=-1;
+  for(let i=breaks.length-1;i>=0;i--){if(breaks[i].start<o){prevIdx=i;break;}}
+  for(let i=0;i<breaks.length;i++){if(breaks[i].start>=o){nextIdx=i;break;}}
+  const pStart=prevIdx>=0?Math.min(breaks[prevIdx].end,o):0;
+  const pEnd=nextIdx>=0?breaks[nextIdx].start:text.length;
+  const splitOk=!lineHasTable(text,o)&&o>pStart&&o<pEnd&&text.slice(pStart,o).trim().length>0&&text.slice(o,pEnd).trim().length>0;
+  let merge=null;
+  const curChunk=text.slice(prevIdx>=0?breaks[prevIdx].end:0,pEnd);
+  if(prevIdx>=0){
+   const b=breaks[prevIdx];
+   const ls=prevIdx>0?breaks[prevIdx-1].end:0;
+   const left=text.slice(ls,b.start),right=text.slice(b.end,pEnd);
+   if(left.indexOf('\t')<0&&right.indexOf('\t')<0&&(left.trim()||right.trim())){
+    merge={kind:'internal',brk:b,label:'Соединить с предыдущим абзацем'};
+   }
+  }else if(text.trim()&&curChunk.indexOf('\t')<0){
+   const prevP=adjacentParaNode(lastNode,-1);
+   if(prevP)merge={kind:'prevNode',other:prevP,label:'Соединить с предыдущим абзацем'};
+  }
+  if(!merge&&nextIdx>=0){
+   const b=breaks[nextIdx];
+   const re=nextIdx+1<breaks.length?breaks[nextIdx+1].start:text.length;
+   const left=text.slice(prevIdx>=0?breaks[prevIdx].end:0,b.start),right=text.slice(b.end,re);
+   if(left.indexOf('\t')<0&&right.indexOf('\t')<0&&(left.trim()||right.trim())){
+    merge={kind:'internal',brk:b,label:'Соединить со следующим абзацем'};
+   }
+  }
+  if(!merge&&nextIdx<0&&text.trim()&&curChunk.indexOf('\t')<0){
+   const nextP=adjacentParaNode(lastNode,1);
+   if(nextP)merge={kind:'nextNode',other:nextP,label:'Соединить со следующим абзацем'};
+  }
+  return {splitOk,mergeOk:Boolean(merge),merge,o,text};
+ }
+ function updateParaButtons(){
+  if(!mergeBtn||!splitBtn)return;
+  if(!editing){mergeBtn.hidden=true;splitBtn.hidden=true;return;}
+  mergeBtn.hidden=false;splitBtn.hidden=false;
+  const plan=paraPlan();
+  splitBtn.disabled=!plan||!plan.splitOk;
+  mergeBtn.disabled=!plan||!plan.mergeOk;
+  splitBtn.title=plan&&plan.splitOk?'Разбить абзац в месте курсора':'Поставьте курсор внутри текста, где нужно разбить абзац';
+  mergeBtn.title=plan&&plan.merge?plan.merge.label:'Нет соседнего абзаца для соединения';
+ }
+ function syncCaret(){
+  if(!editing)return;
+  const n=selectionNode();
+  if(n){lastNode=n;lastOffset=caretOffset(n);}
+  updateParaButtons();
+ }
+ function applyPara(kind){
+  const plan=paraPlan();if(!plan)return;
+  const node=lastNode;
+  if(kind==='split'){
+   if(!plan.splitOk)return;
+   const l=plan.text.slice(0,plan.o).replace(/[ ]+$/,'').replace(/\n$/,'');
+   const r=plan.text.slice(plan.o).replace(/^\n/,'').replace(/^[ ]+/,'');
+   node.textContent=l+'\n\n'+r;
+   node.classList.remove('is-merged-empty');
+   const caret=l.length+2;
+   node.focus();setCaret(node,caret);lastOffset=caret;
+   node.dispatchEvent(new Event('input',{bubbles:true}));
+  }else{
+   if(!plan.mergeOk||!plan.merge)return;
+   const m=plan.merge;
+   if(m.kind==='internal'){
+    const joined=joinParas(plan.text.slice(0,m.brk.start),plan.text.slice(m.brk.end));
+    node.textContent=joined.text;
+    node.classList.remove('is-merged-empty');
+    node.focus();setCaret(node,joined.caret);lastOffset=joined.caret;
+    node.dispatchEvent(new Event('input',{bubbles:true}));
+   }else if(m.kind==='prevNode'){
+    const prevP=m.other;
+    const joined=joinParas(current(prevP),plan.text);
+    prevP.textContent=joined.text;
+    prevP.classList.remove('is-merged-empty');
+    node.textContent='';
+    node.classList.add('is-merged-empty');
+    node.dispatchEvent(new Event('input',{bubbles:true}));
+    prevP.focus();setCaret(prevP,joined.caret);
+    lastNode=prevP;lastOffset=joined.caret;
+    prevP.dispatchEvent(new Event('input',{bubbles:true}));
+   }else if(m.kind==='nextNode'){
+    const nextP=m.other;
+    const joined=joinParas(plan.text,current(nextP));
+    node.textContent=joined.text;
+    node.classList.remove('is-merged-empty');
+    nextP.textContent='';
+    nextP.classList.add('is-merged-empty');
+    nextP.dispatchEvent(new Event('input',{bubbles:true}));
+    node.focus();setCaret(node,joined.caret);lastOffset=joined.caret;
+    node.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+  }
+  updateParaButtons();
+ }
+ if(mergeBtn){
+  mergeBtn.addEventListener('mousedown',e=>e.preventDefault());
+  mergeBtn.addEventListener('click',()=>applyPara('merge'));
+ }
+ if(splitBtn){
+  splitBtn.addEventListener('mousedown',e=>e.preventDefault());
+  splitBtn.addEventListener('click',()=>applyPara('split'));
+ }
+ document.addEventListener('selectionchange',syncCaret);
  button.addEventListener('click',()=>{
   if(editing)return;editing=true;originals={};
-  nodes.forEach(n=>{originals[n.dataset.editId]=current(n);n.setAttribute('contenteditable','plaintext-only');n.setAttribute('role','textbox');n.setAttribute('aria-label','Редактируемый фрагмент книги');n.setAttribute('spellcheck','false');n.addEventListener('input',update);
+  nodes.forEach(n=>{originals[n.dataset.editId]=current(n);n.setAttribute('contenteditable','plaintext-only');n.setAttribute('role','textbox');n.setAttribute('aria-label','Редактируемый фрагмент книги');n.setAttribute('spellcheck','false');n.addEventListener('input',()=>{if(n.textContent)n.classList.remove('is-merged-empty');update();syncCaret()});n.addEventListener('keyup',syncCaret);n.addEventListener('mouseup',syncCaret);
    n.addEventListener('beforeinput',e=>{if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();insertPlain(n,'\n')}});
    n.addEventListener('paste',e=>{const text=e.clipboardData&&e.clipboardData.getData('text/plain');if(text!==undefined&&text!==null){e.preventDefault();insertPlain(n,text.replace(/\r\n?/g,'\n'))}})
   });
-  area.classList.add('is-editing');button.hidden=true;save.hidden=false;cancel.hidden=false;status.hidden=false;update();
-  if(nodes.length)nodes[0].focus();
+  area.classList.add('is-editing');button.hidden=true;save.hidden=false;cancel.hidden=false;status.hidden=false;update();updateParaButtons();
+  const initial=nodes.find(n=>n.tagName==='P'&&current(n).trim())||nodes[0];
+  if(initial){initial.focus();setCaret(initial,0);lastNode=initial;lastOffset=0;updateParaButtons();}
  });
  cancel.addEventListener('click',()=>{if(changed().length&&!confirm('Отменить несохранённые изменения?'))return;window.removeEventListener('beforeunload',warn);location.reload()});
  function warn(e){if(editing&&changed().length){e.preventDefault();e.returnValue='';}}
